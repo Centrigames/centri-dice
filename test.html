@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEST</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head><body style="font-family:sans-serif;padding:20px">
+<h2>Supabase Test</h2>
+<div id="out" style="background:#eee;padding:15px;border-radius:10px">Testing...</div>
+<script>
+const supabase = window.supabase.createClient(
+  "https://dksflktmnmhehmyihvls.supabase.co",
+  "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H"
+);
+async function run(){
+  const el = document.getElementById('out');
+  try{
+    const {data, error} = await supabase.from('dice_rooms').select('*').limit(1);
+    if(error) el.innerHTML = "ERROR:<br>" + error.message + "<br><br>Code: " + error.code;
+    else el.innerHTML = "SUCCESS! Connected ✅<br>Rooms found: " + data.length + "<br>" + JSON.stringify(data);
+  }catch(e){ el.innerHTML = "JS ERROR:<br>" + e.message; }
+}
+run();
+</script></body></html>
