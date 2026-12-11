@@ -2,291 +2,274 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dice Battle - Final Rules</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CENTRI DICE BATTLE - Final</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;padding:16px}
-.card{max-width:540px;margin:0 auto;background:#1e293b;border-radius:16px;padding:18px}
-h1{text-align:center;margin:0 0 4px} .sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:14px}
-.rules{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin-bottom:14px}
-input,select,button{width:100%;padding:12px;border-radius:10px;border:none;font-size:16px;margin-top:8px}
-input,select{background:#0f172a;color:#fff;border:1px solid #334155}
-button{background:#f59e0b;color:#000;font-weight:800;cursor:pointer}
-button:disabled{opacity:.5}
-.btn2{background:#22c55e;color:#000}
-.btn3{background:#25D366;color:#000}
-.btnGhost{background:#334155;color:#fff}
-.btnRed{background:#ef4444;color:#fff}
-.players{display:flex;gap:10px;margin-top:12px}
-.p{flex:1;background:#0f172a;border-radius:12px;padding:12px;text-align:center;border:2px solid transparent}
-.p.leader{border-color:#f59e0b}
-.p.host{border-color:#22c55e}
-.dice{font-size:48px;margin:8px 0}
-.score{font-size:22px;font-weight:800}
-.money{color:#4ade80;font-weight:700}
-.log{background:#0f172a;border-radius:10px;padding:10px;height:120px;overflow:auto;font-size:13px;margin-top:12px}
-.final{background:#f59e0b;color:#000;border-radius:12px;padding:12px;text-align:center;font-weight:800;margin-top:12px;display:none}
-.payout{background:#052e16;border:1px solid #22c55e;border-radius:12px;padding:14px;margin-top:12px;display:none;line-height:1.7}
-.winnerBox{background:#f59e0b;color:#000;border-radius:10px;padding:10px;text-align:center;font-weight:800;font-size:18px;margin-bottom:10px}
-.loserBox{background:#7f1d1d;border-radius:10px;padding:10px;text-align:center;font-weight:700}
-.report{background:#0f172a;border:1px dashed #94a3b8;border-radius:10px;padding:10px;margin-top:10px;font-size:13px;white-space:pre-wrap}
-.history{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-top:12px}
-.hItem{background:#1e293b;border-radius:10px;padding:10px;margin-top:8px;font-size:13px;line-height:1.6}
-.hItem b{color:#f59e0b}
+*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#151542;color:#fff;min-height:100vh;display:flex;justify-content:center;padding:12px}
+.card{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;font-size:19px}.logo span{color:#FFD700}
+.cur{display:flex;gap:4px;background:#0e0e2e;padding:3px;border-radius:99px}
+.cur button{border:0;background:transparent;color:#888;padding:6px 10px;border-radius:99px;font-weight:800;cursor:pointer}
+.cur button.on{background:#FFD700;color:#111}
+.box{background:#1a1a3a;border:1px solid #2a2a5a;border-radius:14px;padding:12px}
+.box h3{margin:0 0 8px;font-size:14px}
+input{width:100%;background:#0e0e2e;border:1px solid #2a2a5a;color:#fff;padding:11px;border-radius:10px;font-size:16px;font-weight:700;text-align:center;outline:none;margin-bottom:8px}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#FFD700;color:#111;font-weight:900;font-size:16px;cursor:pointer}
+.btn2{background:#2a2a8a;color:#fff}.btn:disabled{opacity:.5}
+.room-row{display:flex;justify-content:space-between;align-items:center;background:#0e0e2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;margin-bottom:7px}
+.room-row b{font-size:14px}.room-row small{display:block;color:#aaa;font-size:12px}
+.join-btn{background:#22c55e;border:0;color:#fff;padding:9px 14px;border-radius:99px;font-weight:900;cursor:pointer;white-space:nowrap}
+.battle{display:flex;gap:8px}
+.p{flex:1;background:#0e0e2e;border:2px solid #2a2a5a;border-radius:14px;padding:10px;text-align:center}
+.p.turn{border-color:#22c55e}
+.die{width:54px;height:54px;background:linear-gradient(145deg,#fff,#ddd);border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;margin:6px auto}
+.die.rolling{animation:shake .12s infinite}
+@keyframes shake{0%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}100%{transform:rotate(-10deg)}}
+.pip{width:9px;height:9px;border-radius:50%;background:#111;place-self:center}.pip.red{background:#e11d48}.pip.hide{opacity:0}
+.num-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.num-grid button{padding:11px 0;border:1px solid #2a2a5a;background:#0e0e2e;color:#fff;border-radius:10px;font-weight:900;font-size:16px;cursor:pointer}
+.num-grid button.sel{background:#FFD700;color:#111}.num-grid button:disabled{opacity:.4}
+.progress{height:8px;background:#0e0e2e;border-radius:99px;overflow:hidden}.progress div{height:100%;background:#FFD700;transition:width .3s}
+.score{display:flex;justify-content:space-between;font-size:13px}
+.log{font-size:13px;line-height:1.5;max-height:120px;overflow:auto}.log div{border-bottom:1px solid #222;padding:3px 0}
+.center{text-align:center}.gold{color:#FFD700}
+.hidden{display:none!important}
+.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px}
+.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;cursor:pointer;background:transparent;color:#888}
+.tabs button.on{background:#FFD700;color:#111}
+.leader-row{display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid #222;font-size:13px}
+.leader-row:first-child{background:#FFD70022;border-radius:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99}
+.modal-box{background:#1a1a3a;border:1px solid #444;padding:16px;border-radius:16px;width:100%;max-width:380px}
+.final-banner{background:#FFD700;color:#111;border-radius:10px;padding:10px;text-align:center;font-weight:900;display:none}
+.report{background:#0e0e2e;border:1px dashed #aaa;border-radius:10px;padding:10px;margin-top:10px;font-size:13px;white-space:pre-wrap;text-align:left}
 </style>
 </head>
 <body>
 <div class="card">
-<h1>🎲 DICE BATTLE</h1>
-<div class="sub">Per Round 15% of Stake • House 2% • Final Round 30%</div>
-
-<div class="rules">
-<b>Rules:</b><br>
-- Stake: Each puts same stake. Pot = Stake x 2<br>
-- Per Round Win: <b>15% of Stake</b> (E100 stake = E15)<br>
-- Tie: Split E7.50 each<br>
-- House Fee: <b>2% of Pot</b><br>
-- Champion gets Leftover Pot<br>
-- <b>FINAL ROUND:</b> If champion leads by &lt; 2 wins, 1 Final Round. Loser wins Final = Loser gets <b>30% of leftover</b>, Champion 70%. Loser loses = Champion 100%.
+<div class="top"><div class="logo">CENTRI<span>DICE BATTLE</span></div><div class="cur"><button id="cUSD" onclick="setCur('USD')">USD $</button><button id="cSZL" class="on" onclick="setCur('SZL')">SZL E</button><button id="cZAR" onclick="setCur('ZAR')">ZAR R</button></div></div>
+<div id="lobby" class="box">
+  <h3>🌐 Online Lobby — 10 Rounds • 15% per round • 2% house fee • Final Round 30%</h3>
+  <label style="font-size:12px;color:#aaa">Your Name</label><input id="myName" placeholder="e.g. Khanya">
+  <label style="font-size:12px;color:#aaa">Your MoMo Number</label><input id="myMoMo" placeholder="e.g. 76001234">
+  <label style="font-size:12px;color:#aaa">Stake</label><input id="stakeInput" type="number" value="100">
+  <button class="btn" onclick="createRoom()">➕ CREATE MY ROOM</button>
+  <div style="font-size:11px;color:#aaa;text-align:center;margin-top:6px">Host = Room Creator. Host holds Pot & pays out.</div>
+  <div class="tabs" style="margin-top:14px"><button id="tabRooms" class="on" onclick="showTab('rooms')">🔥 Open Rooms</button><button id="tabBoard" onclick="showTab('board')">🏆 Leaderboard</button></div>
+  <div id="roomsTab"><div style="display:flex;justify-content:space-between;margin:10px 0 6px"><b style="font-size:13px">Open Rooms <span id="roomCount" class="gold"></span></b><button onclick="loadRooms()" style="background:none;border:0;color:#FFD700;font-weight:800;cursor:pointer">↻ Refresh</button></div><div id="roomsList">Loading...</div></div>
+  <div id="boardTab" class="hidden"><div style="display:flex;justify-content:space-between;margin:10px 0 6px"><b style="font-size:13px">🏆 This Week</b><button onclick="loadBoard()" style="background:none;border:0;color:#FFD700;font-weight:800;cursor:pointer">↻ Refresh</button></div><div id="boardList"></div></div>
 </div>
-
-<label>Player 1 Name</label>
-<input id="p1Name" value="Fiso" oninput="updateHostOptions()">
-<label>Player 2 Name</label>
-<input id="p2Name" value="Jobe" oninput="updateHostOptions()">
-<label>Stake per player (E)</label>
-<input id="stake" type="number" value="100">
-<label>👑 Who is Host? (Who holds the Pot & pays out)</label>
-<select id="hostSelect">
-<option value="p1">Fiso (Player 1) - Host</option>
-<option value="p2">Jobe (Player 2) - Host</option>
-</select>
-<button id="startBtn" onclick="startGame()">START GAME</button>
-
-<div class="players">
-<div class="p" id="p1Card"><div id="p1Label">Fiso 👑?</div><div class="dice" id="d1">🎲</div><div class="score"><span id="w1">0</span> wins</div><div class="money">E<span id="m1">0.00</span></div></div>
-<div class="p" id="p2Card"><div id="p2Label">Jobe</div><div class="dice" id="d2">🎲</div><div class="score"><span id="w2">0</span> wins</div><div class="money">E<span id="m2">0.00</span></div></div>
+<div id="waiting" class="box hidden">
+  <h3>Room: <span id="roomCodeDisplay" class="gold" style="font-size:20px"></span></h3>
+  <div>Players: <b id="playersList"></b></div>
+  <div id="paymentInfo" style="font-size:13px;margin:8px 0;background:#0e0e2e;padding:10px;border-radius:10px"></div>
+  <button class="btn" id="startBtn" onclick="startGame()" disabled>Waiting for Player 2 + Payment...</button>
+  <button class="btn btn2" id="approveBtn" onclick="approvePayment()" style="display:none;margin-top:8px">✅ APPROVE PAYMENT & START</button>
+  <div id="waitMsg" style="font-size:12px;color:#aaa;margin-top:6px"></div>
 </div>
-
-<div style="text-align:center;margin-top:10px">Round <span id="round">0</span> / 10 <span id="finalTag"></span> • Host: <span id="hostDisplay">Fiso</span></div>
-<button id="rollBtn" onclick="roll()" disabled>ROLL DICE</button>
-<div class="final" id="finalBanner">🔥 FINAL ROUND! Loser can win 30% of leftover!</div>
-<div class="log" id="log">Press START...</div>
-
-<div class="payout" id="payout"></div>
-
-<div class="history">
-<b>📜 GAME HISTORY - Last 5 Games</b>
-<div id="historyList" style="color:#94a3b8;font-size:13px">No games yet. Play your first game!</div>
-<button class="btnGhost" onclick="shareHistory()">💬 SHARE HISTORY ON WHATSAPP</button>
-<button class="btnRed" onclick="clearHistory()">🗑️ CLEAR HISTORY</button>
+<div id="game" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+  <div class="box" style="padding:10px"><div class="score"><span>Round <b id="roundNum">1</b> / 10</span><span>Pot: <b id="potDisplay">E 0.00</b></span><span>Per Round: <b id="perRound">E 0.00</b></span></div><div class="progress" style="margin-top:6px"><div id="prog" style="width:10%"></div></div></div>
+  <div id="finalBanner" class="final-banner">🔥 FINAL ROUND! Loser can win 30% of leftover!</div>
+  <div class="battle">
+    <div class="p" id="p1Card"><div id="p1Name">Player 1</div><div style="font-size:12px">Score: <b id="p1Score">0</b> • Won: <b id="p1Won">E 0.00</b></div><div>Pick: <b id="p1Pick">-</b></div><div style="font-size:11px;color:#aaa" id="p1Status"></div></div>
+    <div class="p" id="p2Card"><div id="p2Name">Player 2</div><div style="font-size:12px">Score: <b id="p2Score">0</b> • Won: <b id="p2Won">E 0.00</b></div><div>Pick: <b id="p2Pick">-</b></div><div style="font-size:11px;color:#aaa" id="p2Status"></div></div>
+  </div>
+  <div class="box center"><div style="font-size:12px;color:#aaa">BASE NUMBER THIS ROUND</div><div id="baseNum" style="font-size:38px;font-weight:900">?</div><div style="display:flex;justify-content:center;gap:10px"><div class="die" id="die1"></div><div class="die" id="die2"></div></div><div>Dice Sum: <b id="diceSum">-</b> • <span id="roundResult" style="font-weight:800"></span></div></div>
+  <div class="box"><h3>👉 Pick YOUR number (2-12) — Closest to Dice Sum wins!</h3><div class="num-grid" id="numGrid"></div><div id="pickMsg" style="font-size:13px;text-align:center;margin-top:6px;color:#aaa"></div></div>
+  <button class="btn" id="nextBtn" onclick="nextRound()" disabled>Next Round →</button>
+  <div class="box"><h3>📜 History</h3><div class="log" id="log"></div></div>
 </div>
-
-<button onclick="location.reload()" style="background:#334155;color:#fff">RESET GAME</button>
+<div id="final" class="box hidden center">
+  <h2>🏆 GAME OVER</h2><div id="finalText" style="font-size:16px;line-height:1.6"></div>
+  <div id="reportBox" class="report"></div>
+  <button class="btn btn2" onclick="copyReport()" style="margin-top:8px">📋 COPY FINAL REPORT FOR BOTH PLAYERS</button>
+  <button class="btn" onclick="shareReportWA()" style="margin-top:8px;background:#25D366;color:#fff">💬 SHARE REPORT ON WHATSAPP</button>
+  <div id="payoutBox" style="background:#0e0e2e;border:1px solid #FFD700;border-radius:12px;padding:12px;margin-top:12px;text-align:left">
+    <h3 style="margin:0 0 8px">💳 PAYOUT</h3><div id="payoutDetails" style="font-size:14px;line-height:1.7"></div>
+    <input id="payoutTxId" placeholder="Paste MoMo TxID after you pay" style="margin-top:8px">
+    <a id="whatsappBtn" href="#" target="_blank" style="display:none;background:#25D366;color:#fff;text-align:center;padding:12px;border-radius:10px;font-weight:900;text-decoration:none;margin-top:8px">📱 Send WhatsApp Proof</a>
+    <button class="btn" onclick="confirmReceived()" style="margin-top:8px;background:#22c55e;color:#fff">✅ I RECEIVED PAYMENT</button>
+    <button class="btn" onclick="reportNotReceived()" style="margin-top:8px;background:#ef4444;color:#fff">❌ I DID NOT RECEIVE</button>
+    <div id="payoutStatus" style="font-size:12px;color:#aaa;margin-top:8px;text-align:center"></div>
+  </div>
+  <button class="btn" onclick="location.reload()" style="margin-top:12px">Play Again</button>
 </div>
-
+<div style="text-align:center;font-size:10px;color:#777">CENTRI DICE BATTLE • 10 Rounds • 15% per round • 2% house fee • Final Round 30%</div>
+</div>
+<div id="payModal" class="modal hidden"><div class="modal-box">
+  <h3 style="margin-top:0">💳 Pay Stake to Join</h3>
+  <div id="payDetails" style="font-size:14px;line-height:1.6;background:#0e0e2e;padding:12px;border-radius:10px;margin-bottom:10px"></div>
+  <label style="font-size:12px;color:#aaa">Step 1: Send via MTN MoMo</label>
+  <label style="font-size:12px;color:#aaa">Step 2: Paste your MoMo Transaction ID</label>
+  <input id="txId" placeholder="e.g. MP240123.4567.A12345">
+  <label style="font-size:12px;color:#aaa">Your MoMo number</label>
+  <input id="payMoMo" placeholder="e.g. 76001234">
+  <button class="btn" onclick="submitPayment()">✅ I HAVE PAID — SEND FOR APPROVAL</button>
+  <button class="btn btn2" onclick="closePayModal()" style="margin-top:8px">Cancel</button>
+</div></div>
 <script>
-let p1="Fiso", p2="Jobe", stake=100, pot=0, perRound=0, houseFee=0, leftover=0;
-let w1=0, w2=0, m1=0, m2=0, round=0, started=false, isFinal=false;
-let roundMoney1=0, roundMoney2=0, bonus1=0, bonus2=0, ties=0, finalInfo="";
-let hostName="Fiso", hostIsP1=true;
-
-function updateHostOptions(){
-  const n1=document.getElementById('p1Name').value||"Player 1";
-  const n2=document.getElementById('p2Name').value||"Player 2";
-  const sel=document.getElementById('hostSelect');
-  const cur=sel.value;
-  sel.innerHTML=`<option value="p1">${n1} (Player 1) - Host</option><option value="p2">${n2} (Player 2) - Host</option>`;
-  sel.value=cur;
-}
-
-function startGame(){
-  p1=document.getElementById('p1Name').value||"Player 1";
-  p2=document.getElementById('p2Name').value||"Player 2";
-  stake=parseFloat(document.getElementById('stake').value)||100;
-  hostIsP1=document.getElementById('hostSelect').value==="p1";
-  hostName=hostIsP1? p1 : p2;
-  pot=stake*2;
-  perRound=stake*0.15;
-  houseFee=pot*0.02;
-  leftover=pot - (perRound*10) - houseFee;
-  w1=0;w2=0;m1=0;m2=0;round=0;roundMoney1=0;roundMoney2=0;bonus1=0;bonus2=0;ties=0;isFinal=false;started=true;finalInfo="";
-  document.getElementById('p1Label').innerText=p1 + (hostIsP1?" 👑 HOST":"");
-  document.getElementById('p2Label').innerText=p2 + (!hostIsP1?" 👑 HOST":"");
-  document.getElementById('p1Card').classList.toggle('host', hostIsP1);
-  document.getElementById('p2Card').classList.toggle('host', !hostIsP1);
-  document.getElementById('hostDisplay').innerText=hostName;
-  document.getElementById('rollBtn').disabled=false;
-  document.getElementById('payout').style.display='none';
-  document.getElementById('finalBanner').style.display='none';
-  document.getElementById('finalTag').innerText='';
-  document.getElementById('log').innerHTML='';
-  log(`Game Started! Host: ${hostName} holds Pot E${pot.toFixed(2)} | Per Round E${perRound.toFixed(2)} | House E${houseFee.toFixed(2)} | Leftover E${leftover.toFixed(2)}`);
-  update();
-}
-function log(t){ const el=document.getElementById('log'); el.innerHTML+=`<div>${t}</div>`; el.scrollTop=el.scrollHeight; }
-function update(){
-  document.getElementById('w1').innerText=w1;
-  document.getElementById('w2').innerText=w2;
-  document.getElementById('m1').innerText=m1.toFixed(2);
-  document.getElementById('m2').innerText=m2.toFixed(2);
-  document.getElementById('round').innerText=Math.min(round,10);
-  document.getElementById('p1Card').classList.toggle('leader', w1>w2);
-  document.getElementById('p2Card').classList.toggle('leader', w2>w1);
-}
-function roll(){
-  if(!started) return;
-  if(round>=10 && !isFinal) return;
-  const d1=Math.floor(Math.random()*6)+1;
-  const d2=Math.floor(Math.random()*6)+1;
-  const faces=["","⚀","⚁","⚂","⚃","⚄","⚅"];
-  document.getElementById('d1').innerText=faces[d1];
-  document.getElementById('d2').innerText=faces[d2];
-
-  if(isFinal){
-    document.getElementById('rollBtn').disabled=true;
-    let leaderIsP1 = w1>=w2;
-    let leaderName = leaderIsP1? p1 : p2;
-    let challengerName = leaderIsP1? p2 : p1;
-    let challengerWins = leaderIsP1 ? (d2>d1) : (d1>d2);
-    log(`🔥 FINAL ROUND: ${p1} ${d1} - ${d2} ${p2}`);
-    if(challengerWins){
-      let cb = leftover*0.30, lb = leftover*0.70;
-      if(leaderIsP1){ bonus1=lb; bonus2=cb; } else { bonus2=lb; bonus1=cb; }
-      finalInfo=`Final Round: ${challengerName} WON Final, got 30% of leftover (E${cb.toFixed(2)}). ${leaderName} got 70% (E${lb.toFixed(2)})`;
-      log(`✅ ${challengerName} WON Final! +E${cb.toFixed(2)}`);
+const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";
+const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const RATES={USD:1,SZL:18.50,ZAR:18.50}, SYM={USD:'$',SZL:'E',ZAR:'R'};
+let currency='SZL', roomsCache=[], boardCache=[], pendingJoin=null;
+function fmt(u){return SYM[currency]+' '+(u*RATES[currency]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function setCur(c){currency=c;document.getElementById('cUSD').className=c==='USD'?'on':'';document.getElementById('cSZL').className=c==='SZL'?'on':'';document.getElementById('cZAR').className=c==='ZAR'?'on':'';renderRooms();renderBoardCache();}
+function showTab(t){document.getElementById('tabRooms').className=t==='rooms'?'on':'';document.getElementById('tabBoard').className=t==='board'?'on':'';document.getElementById('roomsTab').classList.toggle('hidden',t!=='rooms');document.getElementById('boardTab').classList.toggle('hidden',t!=='board');if(t==='board')loadBoard();}
+async function loadRooms(){const {data}=await supabase.from('dice_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(20);roomsCache=data||[];renderRooms();}
+function renderRooms(){const list=document.getElementById('roomsList');document.getElementById('roomCount').textContent='('+roomsCache.length+')';if(roomsCache.length===0){list.innerHTML='<div style="text-align:center;color:#aaa;padding:12px">No open rooms. Create one! 👆</div>';return;}list.innerHTML=roomsCache.map(r=>{const s=r.stake_usd*RATES[currency];const ago=Math.floor((Date.now()-new Date(r.created_at).getTime())/60000);return `<div class="room-row"><div><b>🎲 ${r.host_name}'s Room • ${r.code}</b><small>Stake: ${SYM[currency]} ${s.toFixed(0)} • Pot ${SYM[currency]} ${(s*2).toFixed(0)} • MoMo: ${r.host_momo||'...'} • ${ago}m ago</small></div><button class="join-btn" onclick="openPayModal('${r.code}','${r.host_name}',${r.stake_usd},'${r.host_momo}')">PAY & JOIN →</button></div>`;}).join('');}
+async function loadBoard(){const weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+1);const {data}=await supabase.from('dice_leaderboard').select('*').gte('created_at',weekStart.toISOString()).order('total_won_usd',{ascending:false}).limit(10);boardCache=data||[];renderBoardCache();}
+function renderBoardCache(){const el=document.getElementById('boardList');if(boardCache.length===0){el.innerHTML='<div style="text-align:center;color:#aaa;padding:10px">No games this week yet. Be first!</div>';return;}el.innerHTML=boardCache.map((r,i)=>`<div class="leader-row"><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)} <b>${r.player_name}</b></span><span>${r.rounds_won} rounds • ${r.games_won} games • <b>${fmt(r.total_won_usd)}</b></span></div>`).join('');}
+setInterval(()=>{if(!document.getElementById('lobby').classList.contains('hidden'))loadRooms();},5000);
+loadRooms();loadBoard();
+function openPayModal(code,hostName,stake,hostMoMo){const myName=document.getElementById('myName').value.trim();if(!myName)return alert('Enter your name first');pendingJoin={code,hostName,stake,hostMoMo};document.getElementById('payDetails').innerHTML=`Host: <b>${hostName}</b><br>Room: <b>${code}</b><br>Stake to pay: <b>${fmt(stake)}</b><br>Send to MoMo: <b style="color:#FFD700;font-size:18px">${hostMoMo||'Host did not set MoMo'}</b><br><span style="font-size:12px;color:#aaa">Use reference: ${code} + your name</span>`;document.getElementById('payMoMo').value=document.getElementById('myMoMo').value;document.getElementById('payModal').classList.remove('hidden');}
+function closePayModal(){document.getElementById('payModal').classList.add('hidden');}
+async function submitPayment(){const tx=document.getElementById('txId').value.trim();const momo=document.getElementById('payMoMo').value.trim();if(!tx)return alert('Paste your MoMo Transaction ID');if(!momo)return alert('Enter your MoMo number');closePayModal();await joinRoomByCode(pendingJoin.code,pendingJoin.hostName,pendingJoin.stake,tx,momo);}
+let channel=null,roomCode='',myId=Math.random().toString(36).slice(2,8),myName='',isHost=false,stakeUSD=0,myPick=null,oppPick=null,baseNum=0,round=1,p1Score=0,p2Score=0,p1WonUSD=0,p2WonUSD=0,p1Name='',p2Name='',diceSum=0,myTx='',myMoMo='',hostMoMo='',p1MoMo='',p2MoMo='';
+let isFinalRound=false, bonus1USD=0, bonus2USD=0, finalInfoText='', tiesCount=0, roundMoney1USD=0, roundMoney2USD=0;
+const pipMap={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function drawDie(el,v){el.innerHTML='';const s=pipMap[v];for(let i=0;i<9;i++){const d=document.createElement('div');d.className=s.includes(i)?'pip'+((v===1||v===4)?' red':''):'pip hide';el.appendChild(d);}}
+function genCode(){return Math.random().toString(36).slice(2,6).toUpperCase();}
+async function createRoom(){myName=document.getElementById('myName').value.trim();hostMoMo=document.getElementById('myMoMo').value.trim();if(!myName)return alert('Enter your name');if(!hostMoMo)return alert('Enter your MoMo number');const stakeDisp=parseFloat(document.getElementById('stakeInput').value)||100;stakeUSD=stakeDisp/RATES[currency];isHost=true;roomCode=genCode();p1Name=myName;p1MoMo=hostMoMo;await supabase.from('dice_rooms').insert({code:roomCode,host_name:myName,stake_usd:stakeUSD,currency:currency,host_momo:hostMoMo,status:'waiting'});await joinChannel();document.getElementById('lobby').classList.add('hidden');document.getElementById('waiting').classList.remove('hidden');document.getElementById('roomCodeDisplay').textContent=roomCode;document.getElementById('playersList').textContent=myName+' (You - Host 👑)';document.getElementById('paymentInfo').innerHTML=`Your MoMo: <b>${hostMoMo}</b> — Players will pay you <b>${fmt(stakeUSD)}</b> and send TxID.`;document.getElementById('waitMsg').textContent='Your room is now in the lobby!';}
+async function joinRoomByCode(code,hostName,stake,tx,momo){myName=document.getElementById('myName').value.trim();myTx=tx;myMoMo=momo||document.getElementById('myMoMo').value;p2MoMo=myMoMo;roomCode=code;isHost=false;p1Name=hostName;p2Name=myName;stakeUSD=stake;await joinChannel();channel.send({type:'broadcast',event:'join',payload:{name:myName,id:myId,tx:tx,momo:momo}});document.getElementById('lobby').classList.add('hidden');document.getElementById('waiting').classList.remove('hidden');document.getElementById('roomCodeDisplay').textContent=roomCode;document.getElementById('playersList').textContent='Joined '+hostName+'\'s room';document.getElementById('paymentInfo').innerHTML=`You sent TxID: <b>${tx}</b><br>Your MoMo: <b>${momo}</b><br><span style="color:#FFD700">Waiting for host to verify...</span>`;}
+async function joinChannel(){channel=supabase.channel('dice-battle-'+roomCode);channel.on('broadcast',{event:'join'},({payload})=>{if(isHost){p2Name=payload.name;p2MoMo=payload.momo;document.getElementById('playersList').textContent=p1Name+' vs '+p2Name;document.getElementById('paymentInfo').innerHTML=`Player 2: <b>${payload.name}</b><br>MoMo: <b>${payload.momo}</b><br>TxID: <b style="color:#FFD700">${payload.tx}</b><br><span style="font-size:12px">Check MoMo — did ${fmt(stakeUSD)} arrive?</span>`;document.getElementById('approveBtn').style.display='block';document.getElementById('startBtn').textContent='Approve payment first ↓';channel.send({type:'broadcast',event:'start-info',payload:{stake:stakeUSD,hostName:p1Name,hostMoMo:p1MoMo}});supabase.from('dice_rooms').update({status:'playing'}).eq('code',roomCode).then(()=>{});}});channel.on('broadcast',{event:'start-info'},({payload})=>{stakeUSD=payload.stake;p1Name=payload.hostName;p1MoMo=payload.hostMoMo;});channel.on('broadcast',{event:'payment-approved'},()=>{if(!isHost){document.getElementById('paymentInfo').innerHTML='<span style="color:#22c55e">✅ Payment APPROVED!</span>';document.getElementById('startBtn').textContent='Waiting for host to START...';}});channel.on('broadcast',{event:'game-start'},({payload})=>{beginGame(payload);});channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;updatePickUI();checkBothPicked();}});channel.on('broadcast',{event:'dice'},({payload})=>{if(isHost)return;showDice(payload.d1,payload.d2,payload.base);});channel.on('broadcast',{event:'round-result'},({payload})=>{if(!isHost)applyResult(payload);});channel.on('broadcast',{event:'next'},({payload})=>{if(!isHost)setupRound(payload.round,payload.base,payload.isFinal||false);});channel.on('broadcast',{event:'game-over'},({payload})=>{showFinal(payload);});channel.on('broadcast',{event:'payment-confirmed'},()=>{document.getElementById('payoutStatus').innerHTML='✅ Winner confirmed payment.';});channel.on('broadcast',{event:'payment-disputed'},({payload})=>{document.getElementById('payoutStatus').innerHTML='⚠️ Dispute from '+payload.by;});await channel.subscribe();}
+function approvePayment(){channel.send({type:'broadcast',event:'payment-approved',payload:{}});document.getElementById('approveBtn').style.display='none';const btn=document.getElementById('startBtn');btn.disabled=false;btn.textContent='▶ START GAME - 10 ROUNDS';document.getElementById('paymentInfo').innerHTML+='<br><span style="color:#22c55e">✅ You approved payment</span>';}
+function startGame(){if(!isHost)return;channel.send({type:'broadcast',event:'game-start',payload:{p1:p1Name,p2:p2Name,stake:stakeUSD,p1MoMo:p1MoMo,p2MoMo:p2MoMo}});beginGame({p1:p1Name,p2:p2Name,stake:stakeUSD,p1MoMo:p1MoMo,p2MoMo:p2MoMo});}
+function beginGame(data){p1Name=data.p1;p2Name=data.p2;stakeUSD=data.stake;if(data.p1MoMo)p1MoMo=data.p1MoMo;if(data.p2MoMo)p2MoMo=data.p2MoMo;document.getElementById('waiting').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('p1Name').textContent='🔵 '+p1Name+(isHost?' (You - Host 👑)':'');document.getElementById('p2Name').textContent='🔴 '+p2Name+(!isHost?' (You)':'');document.getElementById('potDisplay').textContent=fmt(stakeUSD*2);document.getElementById('perRound').textContent=fmt(stakeUSD*0.15);buildNumGrid();drawDie(document.getElementById('die1'),1);drawDie(document.getElementById('die2'),6);const base=Math.floor(Math.random()*11)+2;if(isHost)channel.send({type:'broadcast',event:'next',payload:{round:1,base,isFinal:false}});setupRound(1,base,false);}
+function buildNumGrid(){const g=document.getElementById('numGrid');g.innerHTML='';for(let n=2;n<=12;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>pickNumber(n,b);g.appendChild(b);}}
+function setupRound(r,base,isFinal){round=r;baseNum=base;isFinalRound=isFinal;myPick=null;oppPick=null;document.getElementById('roundNum').textContent=isFinal?'FINAL':r;document.getElementById('prog').style.width=isFinal?'100%':(r*10)+'%';document.getElementById('baseNum').textContent=base;document.getElementById('diceSum').textContent='-';document.getElementById('roundResult').textContent='';document.getElementById('p1Pick').textContent='-';document.getElementById('p2Pick').textContent='-';document.getElementById('p1Status').textContent='Picking...';document.getElementById('p2Status').textContent='Picking...';document.getElementById('nextBtn').disabled=true;document.getElementById('finalBanner').style.display=isFinal?'block':'none';document.querySelectorAll('#numGrid button').forEach(b=>{b.disabled=false;b.classList.remove('sel')});document.getElementById('pickMsg').textContent=isFinal?'🔥 FINAL ROUND - Pick your number!':'Pick your number (2-12)';}
+function pickNumber(n,btn){if(myPick!==null)return;myPick=n;document.querySelectorAll('#numGrid button').forEach(b=>b.disabled=true);btn.classList.add('sel');document.getElementById('pickMsg').textContent='You picked '+n+' — waiting...';channel.send({type:'broadcast',event:'pick',payload:{id:myId,pick:n}});updatePickUI();checkBothPicked();}
+function updatePickUI(){if(isHost){document.getElementById('p1Pick').textContent=myPick??'-';document.getElementById('p2Pick').textContent=oppPick??'-';}else{document.getElementById('p2Pick').textContent=myPick??'-';document.getElementById('p1Pick').textContent=oppPick??'-';}if(myPick!==null)document.getElementById(isHost?'p1Status':'p2Status').textContent='Locked: '+myPick;if(oppPick!==null)document.getElementById(!isHost?'p1Status':'p2Status').textContent='Locked: '+oppPick;}
+function checkBothPicked(){if(myPick===null||oppPick===null)return;if(isHost){setTimeout(()=>{const d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1;channel.send({type:'broadcast',event:'dice',payload:{d1,d2,base:baseNum}});showDice(d1,d2,baseNum);},500);}}
+function showDice(d1,d2,base){drawDie(document.getElementById('die1'),d1);drawDie(document.getElementById('die2'),d2);diceSum=d1+d2;document.getElementById('diceSum').textContent=diceSum;if(isHost){const myDiff=Math.abs(myPick-diceSum),oppDiff=Math.abs(oppPick-diceSum);let winner='tie';if(myDiff<oppDiff)winner='host';if(oppDiff<myDiff)winner='joiner';const perRound=stakeUSD*0.15;let payload={d1,d2,diceSum,myPick,oppPick,winner,perRound,round,isFinal:isFinalRound};channel.send({type:'broadcast',event:'round-result',payload});applyResult(payload);}}
+function applyResult(p){
+  // FINAL ROUND does NOT give per-round money, it splits leftover
+  if(p.isFinal){
+    const totalPot=stakeUSD*2, houseFee=totalPot*0.02, leftover=totalPot - (stakeUSD*0.15*10) - houseFee;
+    let leaderIsHost = p1Score>=p2Score;
+    let challengerWins = leaderIsHost ? (p.winner==='joiner') : (p.winner==='host');
+    let challengerIsHost = !leaderIsHost;
+    if(p.winner==='tie'){
+      // Tie in final = leader takes all
+      if(leaderIsHost){ bonus1USD=leftover; bonus2USD=0; } else { bonus2USD=leftover; bonus1USD=0; }
+      finalInfoText=`Final Round: Tie — Leader takes 100% leftover (${fmt(leftover)})`;
+    } else if(challengerWins){
+      let cb=leftover*0.30, lb=leftover*0.70;
+      if(leaderIsHost){ bonus1USD=lb; bonus2USD=cb; } else { bonus2USD=lb; bonus1USD=cb; }
+      finalInfoText=`Final Round: Challenger WON Final — got 30% leftover (${fmt(cb)}), Champion got 70% (${fmt(lb)})`;
     } else {
-      if(leaderIsP1) bonus1=leftover; else bonus2=leftover;
-      finalInfo=`Final Round: ${challengerName} LOST Final, got E0. ${leaderName} took 100% leftover (E${leftover.toFixed(2)})`;
-      log(`❌ ${challengerName} LOST Final. ${leaderName} gets all leftover`);
+      if(leaderIsHost){ bonus1USD=leftover; bonus2USD=0; } else { bonus2USD=leftover; bonus1USD=0; }
+      finalInfoText=`Final Round: Challenger LOST Final — Champion takes 100% leftover (${fmt(leftover)})`;
     }
-    m1=roundMoney1+bonus1; m2=roundMoney2+bonus2;
-    update(); showFinal(); return;
+    p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+    document.getElementById('roundResult').textContent=finalInfoText;
+    document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);
+    addLog(`🔥 FINAL: ${p1Name}:${p.myPick} vs ${p2Name}:${p.oppPick} Dice ${p.diceSum} → ${finalInfoText}`);
+    setTimeout(()=>finishGame(),1500);
+    return;
   }
-
-  round++;
-  if(d1>d2){ w1++; roundMoney1+=perRound; log(`Round ${round}: ${p1} ${d1} beats ${p2} ${d2} → +E${perRound.toFixed(2)}`); }
-  else if(d2>d1){ w2++; roundMoney2+=perRound; log(`Round ${round}: ${p2} ${d2} beats ${p1} ${d1} → +E${perRound.toFixed(2)}`); }
-  else { ties++; roundMoney1+=perRound/2; roundMoney2+=perRound/2; log(`Round ${round}: Tie ${d1}-${d2} → Split E${(perRound/2).toFixed(2)} each`); }
-  m1=roundMoney1; m2=roundMoney2;
-  update();
-
-  if(round===10){
-    const diff=Math.abs(w1-w2);
+  const perRound=p.perRound;let resultText='';
+  if(p.winner==='host'){p1Score++;roundMoney1USD+=perRound;resultText=`🔵 ${p1Name} wins! ${p.myPick} closer to ${p.diceSum} • +${fmt(perRound)}`;}
+  else if(p.winner==='joiner'){p2Score++;roundMoney2USD+=perRound;resultText=`🔴 ${p2Name} wins! ${p.oppPick} closer to ${p.diceSum} • +${fmt(perRound)}`;}
+  else{tiesCount++;roundMoney1USD+=perRound/2;roundMoney2USD+=perRound/2;resultText=`🤝 TIE! Split ${fmt(perRound)}`;}
+  p1WonUSD=roundMoney1USD; p2WonUSD=roundMoney2USD;
+  document.getElementById('roundResult').textContent=resultText;document.getElementById('p1Score').textContent=p1Score;document.getElementById('p2Score').textContent=p2Score;document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);addLog(`R${p.round}: Base ${baseNum} | Dice ${p.diceSum} | ${p1Name}:${p.myPick} vs ${p2Name}:${p.oppPick} → ${p.winner==='tie'?'Tie':(p.winner==='host'?p1Name+' wins':p2Name+' wins')}`);render();
+  if(round>=10){
+    const diff=Math.abs(p1Score-p2Score);
     if(diff<2){
-      isFinal=true;
-      document.getElementById('finalBanner').style.display='block';
-      document.getElementById('finalTag').innerText=' + FINAL';
-      log(`⚠️ Close game! Difference ${diff} (<2). FINAL ROUND unlocked!`);
+      // Trigger Final Round - host will send next
+      addLog(`⚠️ Close game! Diff ${diff} (<2) — FINAL ROUND next!`);
+      if(isHost){document.getElementById('nextBtn').disabled=false;document.getElementById('nextBtn').textContent='🔥 START FINAL ROUND';}
+      else {document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent='Waiting for host to start Final...';}
     } else {
-      if(w1>w2){ bonus1=leftover; finalInfo="No Final Round - Champion led by 2+"; }
-      else if(w2>w1){ bonus2=leftover; finalInfo="No Final Round - Champion led by 2+"; }
-      else { bonus1=leftover/2; bonus2=leftover/2; finalInfo="Tie game - Leftover split"; }
-      m1=roundMoney1+bonus1; m2=roundMoney2+bonus2;
-      update(); showFinal();
-      document.getElementById('rollBtn').disabled=true;
+      const totalPot=stakeUSD*2, houseFee=totalPot*0.02, leftover=totalPot - (stakeUSD*0.15*10) - houseFee;
+      if(p1Score>p2Score){bonus1USD=leftover;bonus2USD=0;} else if(p2Score>p1Score){bonus2USD=leftover;bonus1USD=0;} else {bonus1USD=leftover/2;bonus2USD=leftover/2;}
+      finalInfoText=`No Final Round — Champion led by 2+ — Champion got leftover ${fmt(leftover)}`;
+      p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+      document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);
+      setTimeout(()=>finishGame(),1200);
     }
+  } else {
+    if(isHost)document.getElementById('nextBtn').disabled=false;else document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent=isHost?'Next Round →':'Waiting for host...';
   }
 }
-
-function showFinal(){
-  const totalPaid=m1+m2+houseFee;
-  let winnerName, loserName, winnerTotal, loserTotal, winnerWins, loserWins, winnerBonus, loserBonus, winnerRoundMoney, loserRoundMoney;
-  if(m1>=m2){ winnerName=p1; loserName=p2; winnerTotal=m1; loserTotal=m2; winnerWins=w1; loserWins=w2; winnerBonus=bonus1; loserBonus=bonus2; winnerRoundMoney=roundMoney1; loserRoundMoney=roundMoney2; }
-  else { winnerName=p2; loserName=p1; winnerTotal=m2; loserTotal=m1; winnerWins=w2; loserWins=w1; winnerBonus=bonus2; loserBonus=bonus1; winnerRoundMoney=roundMoney2; loserRoundMoney=roundMoney1; }
-
-  let otherName = hostIsP1 ? p2 : p1;
-  let otherTotal = hostIsP1 ? m2 : m1;
-  let hostTotal = hostIsP1 ? m1 : m2;
-  let payoutMsg = `💸 PAYOUT: ${hostName} (Host) keeps E${hostTotal.toFixed(2)} and must send ${otherName} E${otherTotal.toFixed(2)}`;
-
-  const reportText = `🎲 DICE BATTLE - FINAL REPORT\n` +
-  `Host: ${hostName} (holds Pot)\n` +
-  `Stake: E${stake.toFixed(2)} each | Pot: E${pot.toFixed(2)} | House (2%): E${houseFee.toFixed(2)}\n` +
-  `----------------------------\n` +
-  `🏆 WINNER: ${winnerName}\n` +
-  `Rounds Won: ${winnerWins} | Ties: ${ties}\n` +
-  `Round Money: E${winnerRoundMoney.toFixed(2)}\n` +
-  `Bonus (Leftover/Final): E${winnerBonus.toFixed(2)}\n` +
-  `TOTAL WON: E${winnerTotal.toFixed(2)}\n` +
-  `----------------------------\n` +
-  `😅 LOSER: ${loserName}\n` +
-  `Rounds Won: ${loserWins} | Ties: ${ties}\n` +
-  `Round Money: E${loserRoundMoney.toFixed(2)}\n` +
-  `Bonus (Leftover/Final): E${loserBonus.toFixed(2)}\n` +
-  `TOTAL WON: E${loserTotal.toFixed(2)}\n` +
-  `----------------------------\n` +
-  `${finalInfo}\n` +
-  `${payoutMsg}\n` +
-  `Check: E${m1.toFixed(2)} + E${m2.toFixed(2)} + E${houseFee.toFixed(2)} = E${totalPaid.toFixed(2)} / Pot E${pot.toFixed(2)} ✅`;
-
-  const el=document.getElementById('payout');
-  el.style.display='block';
-  el.innerHTML=`
-    <div class="winnerBox">🎉 Congratulations 🎉<br>${winnerName} YOU WON E${winnerTotal.toFixed(2)}!</div>
-    <div class="loserBox">Oops Better Luck Next Time ${loserName} 😅<br>You won E${loserTotal.toFixed(2)} - Try again!</div>
-    <div style="margin-top:10px"><b>${payoutMsg}</b><br>
-    Check: E${m1.toFixed(2)} + E${m2.toFixed(2)} + House E${houseFee.toFixed(2)} = E${totalPaid.toFixed(2)} / Pot E${pot.toFixed(2)} ✅</div>
-    <div class="report" id="reportText">${reportText}</div>
-    <button class="btn2" onclick="copyReport()">📋 COPY REPORT FOR BOTH PLAYERS</button>
-    <button class="btn3" onclick="shareWhatsApp()">💬 SHARE REPORT ON WHATSAPP</button>
-    <div style="font-size:12px;color:#94a3b8;text-align:center;margin-top:6px">Both players get the SAME report - screenshot or share it!</div>
-  `;
-  window._reportText = reportText;
-
-  // --- SAVE TO HISTORY (Last 5) ---
-  const entry = {
-    date: new Date().toLocaleString(),
-    p1: p1, p2: p2, stake: stake, pot: pot, house: houseFee,
-    winner: winnerName, loser: loserName,
-    w1: w1, w2: w2, ties: ties,
-    m1: m1, m2: m2,
-    host: hostName, finalInfo: finalInfo
-  };
-  let hist = JSON.parse(localStorage.getItem('diceHistory')||"[]");
-  hist.unshift(entry);
-  hist = hist.slice(0,5);
-  localStorage.setItem('diceHistory', JSON.stringify(hist));
-  renderHistory();
-
-  el.scrollIntoView({behavior:'smooth'});
+function addLog(t){const l=document.getElementById('log');l.innerHTML='<div>'+t+'</div>'+l.innerHTML;}
+function nextRound(){
+  if(!isHost)return;
+  if(round>=10){
+    // Start Final Round
+    const base=Math.floor(Math.random()*11)+2;
+    channel.send({type:'broadcast',event:'next',payload:{round:11,base,isFinal:true}});
+    setupRound(11,base,true);
+    return;
+  }
+  const next=round+1;const base=Math.floor(Math.random()*11)+2;channel.send({type:'broadcast',event:'next',payload:{round:next,base,isFinal:false}});setupRound(next,base,false);
 }
-function copyReport(){
-  navigator.clipboard.writeText(window._reportText||"").then(()=>alert("Report copied! Send it to the other player."));
+async function saveToLeaderboard(){
+  // Save FINAL totals (round + bonus) so leaderboard is correct
+  const players=[{name:p1Name,rounds:p1Score,games:p1WonUSD>p2WonUSD?1:0,won:p1WonUSD},{name:p2Name,rounds:p2Score,games:p2WonUSD>p1WonUSD?1:0,won:p2WonUSD}];
+  for(let pl of players){await supabase.from('dice_leaderboard').insert({player_name:pl.name,rounds_won:pl.rounds,games_won:pl.games,total_won_usd:pl.won});}
 }
-function shareWhatsApp(){
-  const txt=encodeURIComponent(window._reportText||"");
-  window.open("https://wa.me/?text="+txt,"_blank");
+function finishGame(){
+  const champion=p1WonUSD>p2WonUSD?p1Name:(p2WonUSD>p1WonUSD?p2Name:'Tie');
+  const payload={p1Score,p2Score,p1WonUSD,p2WonUSD,champion,totalPot:stakeUSD*2,bonus1:bonus1USD,bonus2:bonus2USD,roundMoney1:roundMoney1USD,roundMoney2:roundMoney2USD,ties:tiesCount,finalInfo:finalInfoText};
+  if(isHost){channel.send({type:'broadcast',event:'game-over',payload});supabase.from('dice_rooms').delete().eq('code',roomCode).then(()=>{});}
+  showFinal(payload);
 }
+function showFinal(p){
+  document.getElementById('game').classList.add('hidden');document.getElementById('final').classList.remove('hidden');
+  const totalPot=p.totalPot, fee=totalPot*0.02, leftover=totalPot - (stakeUSD*0.15*10) - fee;
+  const isWinnerMe = (isHost && p.champion===p1Name) || (!isHost && p.champion===p2Name);
+  const myTotal = isHost ? p.p1WonUSD : p.p2WonUSD;
+  const oppTotal = isHost ? p.p2WonUSD : p.p1WonUSD;
+  const myNameShow = isHost ? p1Name : p2Name;
+  const oppNameShow = isHost ? p2Name : p1Name;
 
-// --- HISTORY FUNCTIONS ---
-function renderHistory(){
-  const hist = JSON.parse(localStorage.getItem('diceHistory')||"[]");
-  const list=document.getElementById('historyList');
-  if(hist.length===0){ list.innerHTML="No games yet. Play your first game!"; return; }
-  list.innerHTML = hist.map((h,i)=>{
-    return `<div class="hItem">
-      <b>Game ${i+1} - ${h.date}</b><br>
-      ${h.p1} (${h.w1} wins, E${h.m1.toFixed(2)}) vs ${h.p2} (${h.w2} wins, E${h.m2.toFixed(2)})<br>
-      Ties: ${h.ties} | Stake: E${h.stake} | Pot: E${h.pot} | House: E${h.house.toFixed(2)}<br>
-      🏆 Winner: <b>${h.winner}</b> | Host: ${h.host}<br>
-      <span style="color:#94a3b8">${h.finalInfo}</span>
-    </div>`;
-  }).join("");
+  // Winner / Loser determination by TOTAL (round + bonus)
+  let winnerName=p.champion, winnerTotal=Math.max(p.p1WonUSD,p.p2WonUSD), loserName=(p.champion===p1Name?p2Name:p1Name), loserTotal=Math.min(p.p1WonUSD,p.p2WonUSD);
+  if(p.champion==='Tie'){ winnerName='Tie'; }
+
+  // Final Report - SAME for both players
+  const reportText = `🎲 CENTRI DICE BATTLE - FINAL REPORT\nHost: ${p1Name} (Room Creator)\nRoom: ${roomCode} | Stake: ${fmt(stakeUSD)} each | Pot: ${fmt(totalPot)} | House (2%): ${fmt(fee)}\n----------------------------\n${p1Name}:\nRounds Won: ${p.p1Score} | Ties: ${p.ties}\nRound Money: ${fmt(p.roundMoney1)}\nBonus: ${fmt(p.bonus1)}\nTOTAL: ${fmt(p.p1WonUSD)}\n----------------------------\n${p2Name}:\nRounds Won: ${p.p2Score} | Ties: ${p.ties}\nRound Money: ${fmt(p.roundMoney2)}\nBonus: ${fmt(p.bonus2)}\nTOTAL: ${fmt(p.p2WonUSD)}\n----------------------------\n${p.finalInfo}\nCheck: ${fmt(p.p1WonUSD)} + ${fmt(p.p2WonUSD)} + ${fmt(fee)} = ${fmt(p.p1WonUSD+p.p2WonUSD+fee)} / Pot ${fmt(totalPot)} ✅\nHost (${p1Name}) must send ${p2Name} ${fmt(p.p2WonUSD)}`;
+  window._reportText=reportText;
+  document.getElementById('reportBox').textContent=reportText;
+
+  let headerHtml='';
+  if(p.champion==='Tie'){
+    headerHtml=`<div style="background:#334155;padding:10px;border-radius:10px;font-weight:900">🤝 TIE GAME</div>`;
+  } else if(isWinnerMe){
+    headerHtml=`<div style="background:#FFD700;color:#111;padding:10px;border-radius:10px;font-weight:900;font-size:18px">🎉 Congratulations 🎉<br>${myNameShow} YOU WON ${fmt(myTotal)}!</div><div style="margin-top:8px">Oops Better Luck Next Time ${oppNameShow} 😅<br>You won ${fmt(oppTotal)}</div>`;
+  } else {
+    headerHtml=`<div style="background:#FFD700;color:#111;padding:10px;border-radius:10px;font-weight:900;font-size:18px">🎉 Congratulations 🎉<br>${winnerName} WON ${fmt(winnerTotal)}!</div><div style="margin-top:8px;background:#7f1d1d;padding:10px;border-radius:10px;font-weight:700">Oops Better Luck Next Time ${myNameShow} 😅<br>You won ${fmt(myTotal)} - Try again!</div>`;
+  }
+
+  document.getElementById('finalText').innerHTML=`${headerHtml}<br>${p1Name}: ${p.p1Score} rounds • Round ${fmt(p.roundMoney1)} + Bonus ${fmt(p.bonus1)} = <b>${fmt(p.p1WonUSD)}</b><br>${p2Name}: ${p.p2Score} rounds • Round ${fmt(p.roundMoney2)} + Bonus ${fmt(p.bonus2)} = <b>${fmt(p.p2WonUSD)}</b><br><br>🏆 Champion: <b>${p.champion}</b><br>Total Pot: ${fmt(totalPot)}<br>House Fee (2%): ${fmt(fee)}<br>Leftover: ${fmt(leftover)}<br><span style="font-size:13px;color:#aaa">${p.finalInfo}</span>`;
+
+  let payoutHtml='';
+  let winnerWon=p.champion===p1Name?p.p1WonUSD:p.p2WonUSD;
+  let winnerMoMo=p.champion===p1Name?p1MoMo:p2MoMo;
+  let winnerName2=p.champion;
+  if(p.champion==='Tie'){payoutHtml=`🤝 Tie — No payout needed.`;document.getElementById('whatsappBtn').style.display='none';}
+  else if(isWinnerMe){
+    payoutHtml=`🎉 <b>YOU WON ${fmt(winnerWon)}</b><br>Host (${p1Name}) must send you <b>${fmt(winnerWon)}</b><br>Your MoMo: <b>${winnerMoMo}</b><br>Ref: <b>DICE-${roomCode}</b><br><br><b>💸 PAYOUT:</b> Host ${p1Name} keeps ${fmt(p.p1WonUSD)} and must send ${p2Name} ${fmt(p.p2WonUSD)}`;
+    document.getElementById('whatsappBtn').style.display='none';
+  } else {
+    payoutHtml=`You must pay <b>${winnerName2}</b><br>Amount: <b style="color:#FFD700;font-size:18px">${fmt(winnerWon)}</b><br>To MoMo: <b style="color:#FFD700;font-size:18px">${winnerMoMo||'Ask winner'}</b><br>Ref: <b>DICE-${roomCode}</b><br><b>💸 PAYOUT:</b> Host ${p1Name} keeps ${fmt(p.p1WonUSD)} and must send ${p2Name} ${fmt(p.p2WonUSD)}<br><span style="color:#aaa;font-size:12px">1. Send via MoMo<br>2. Copy TxID, paste below<br>3. Tap WhatsApp Proof</span>`;
+    const clean=(winnerMoMo||'').replace(/\D/g,'');const wa=clean.startsWith('268')?clean:'268'+clean;
+    const msg=encodeURIComponent(`Hi ${winnerName2}, I paid you ${fmt(winnerWon)} for CENTRI DICE BATTLE ${roomCode}. Champion: ${winnerName2} (${p.p1Score}-${p.p2Score}). My TxID: [paste] — Screenshot attached.`);
+    const btn=document.getElementById('whatsappBtn');btn.href=`https://wa.me/${wa}?text=${msg}`;btn.textContent=`📱 Send WhatsApp Proof to ${winnerName2} (${winnerMoMo})`;btn.style.display='block';
+    document.getElementById('payoutTxId').addEventListener('input',()=>{const tx=document.getElementById('payoutTxId').value;const m2=encodeURIComponent(`Hi ${winnerName2}, I paid you ${fmt(winnerWon)} for CENTRI DICE BATTLE ${roomCode}. My TxID: ${tx}. Screenshot attached.`);btn.href=`https://wa.me/${wa}?text=${m2}`;});
+  }
+  document.getElementById('payoutDetails').innerHTML=payoutHtml;
 }
-function shareHistory(){
-  const hist = JSON.parse(localStorage.getItem('diceHistory')||"[]");
-  if(hist.length===0){ alert("No history yet!"); return; }
-  let txt="🎲 DICE BATTLE - GAME HISTORY (Last 5)\n\n";
-  hist.forEach((h,i)=>{
-    txt+=`Game ${i+1} - ${h.date}\n${h.p1} (${h.w1} wins, E${h.m1.toFixed(2)}) vs ${h.p2} (${h.w2} wins, E${h.m2.toFixed(2)})\nWinner: ${h.winner} 🏆 | Host: ${h.host}\n\n`;
-  });
-  window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
-}
-function clearHistory(){
-  if(confirm("Clear all history?")){ localStorage.removeItem('diceHistory'); renderHistory(); }
-}
-renderHistory();
+function copyReport(){navigator.clipboard.writeText(window._reportText||"").then(()=>alert("Report copied! Send it to the other player - both get SAME report."));}
+function shareReportWA(){window.open("https://wa.me/?text="+encodeURIComponent(window._reportText||""),"_blank");}
+function confirmReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#22c55e">✅ Payment confirmed! Leaderboard updated.</span>';channel.send({type:'broadcast',event:'payment-confirmed',payload:{room:roomCode}});saveToLeaderboard();}
+function reportNotReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#ef4444">❌ Reported. Contact host on WhatsApp.</span>';channel.send({type:'broadcast',event:'payment-disputed',payload:{room:roomCode,by:myName}});}
+function render(){document.getElementById('potDisplay').textContent=fmt(stakeUSD*2);document.getElementById('perRound').textContent=fmt(stakeUSD*0.15);document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);}
 </script>
 </body>
 </html>
