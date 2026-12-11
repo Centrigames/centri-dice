@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CENTRI DICE BATTLE — Play Online</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{margin:0;background:#0f0f1a;color:#fff}
+a{text-decoration:none}
+.hero{background:linear-gradient(180deg,#151542 0%,#0f0f1a 100%);padding:24px 16px 20px;text-align:center;border-bottom:1px solid #2a2a5a}
+.logo{font-weight:900;font-size:24px}.logo span{color:#FFD700}
+.badge{display:inline-block;background:#FFD700;color:#111;font-weight:900;font-size:11px;padding:5px 10px;border-radius:99px;margin:10px 0}
+.hero h1{font-size:32px;line-height:1.1;margin:8px 0}.hero h1 span{color:#FFD700}
+.hero p{color:#aaa;font-size:15px;line-height:1.5;max-width:420px;margin:0 auto}
+.play-btn{display:block;background:#FFD700;color:#111;font-weight:900;font-size:20px;padding:16px;border-radius:14px;margin:18px auto 8px;max-width:400px;text-align:center}
+.play-btn small{display:block;font-size:12px;font-weight:600}
+.stats{display:flex;gap:8px;max-width:430px;margin:16px auto 0}
+.stat{flex:1;background:#1a1a2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;text-align:center}
+.stat b{font-size:18px;display:block}.stat small{color:#aaa;font-size:11px}
+.wrap{max-width:430px;margin:0 auto;padding:16px}
+.section{background:#1a1a2e;border:1px solid #2a2a5a;border-radius:16px;padding:16px;margin-bottom:14px}
+.section h2{margin:0 0 10px;font-size:17px}
+.step{display:flex;gap:12px;margin-bottom:12px}.num{width:32px;height:32px;min-width:32px;background:#FFD700;color:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900}
+.step p{margin:2px 0 0;color:#aaa;font-size:13px}
+.dice-demo{display:flex;justify-content:center;gap:12px;margin:10px 0}
+.die{width:56px;height:56px;background:linear-gradient(145deg,#fff,#ddd);border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px}
+.pip{width:10px;height:10px;border-radius:50%;background:#111;place-self:center}.pip.red{background:#e11d48}.pip.hide{opacity:0}
+.example{background:#0e0e2e;border-radius:12px;padding:12px;font-size:13px;line-height:1.6}.example b{color:#FFD700}
+.leader-row{display:flex;justify-content:space-between;padding:9px 8px;border-bottom:1px solid #222;font-size:13px}
+.leader-row:first-child{background:#FFD70022;border-radius:8px}
+.cur{display:flex;gap:4px;justify-content:center;margin:10px 0}
+.cur button{border:1px solid #2a2a5a;background:#0e0e2e;color:#888;padding:7px 14px;border-radius:99px;font-weight:800;cursor:pointer}
+.cur button.on{background:#FFD700;color:#111}
+.footer{text-align:center;color:#666;font-size:11px;padding:16px}
+.live{color:#22c55e;font-weight:800;font-size:12px}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="logo">CENTRI<span>DICE BATTLE</span></div>
+  <div class="badge">🔥 ESWATINI'S #1 DICE DUEL</div>
+  <h1>Pick a Number.<br><span>Beat Your Friend.</span><br>Take The Cash.</h1>
+  <p>2 players. 10 rounds. Closest to the dice wins 8% per round.</p>
+  <a class="play-btn" href="dice-battle-final.html">🎲 PLAY NOW — 10 ROUNDS<small>Tap to join lobby • No app needed</small></a>
+  <div class="stats">
+    <div class="stat"><b id="liveRooms">—</b><small><span class="live">● LIVE</span> Open Rooms</small></div>
+    <div class="stat"><b id="weekGames">—</b><small>Games This Week</small></div>
+    <div class="stat"><b id="weekPaid">E —</b><small>Paid Out</small></div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="section"><h2>🎮 How To Play</h2>
+    <div class="step"><div class="num">1</div><div><b>Create or Join a Room</b><p>Pick name, stake, MoMo number.</p></div></div>
+    <div class="step"><div class="num">2</div><div><b>Pay Stake via MoMo</b><p>Send stake to host, paste TxID. Host approves.</p></div></div>
+    <div class="step"><div class="num">3</div><div><b>10 Rounds — Pick 2-12</b><p>BASE shows. You pick. Dice roll. Closest wins!</p></div></div>
+    <div class="step"><div class="num">4</div><div><b>Win 8% Per Round</b><p>Stake E100 = E8 per round.</p></div></div>
+    <div class="step"><div class="num">5</div><div><b>Get Paid via MoMo + WhatsApp</b><p>Final screen shows who pays who. WhatsApp proof auto-sent.</p></div></div>
+  </div>
+  <div class="section"><h2>🎲 Live Example</h2><div class="dice-demo"><div class="die" id="demo1"></div><div class="die" id="demo2"></div></div><div class="example"><b>BASE: 7</b><br>Khanya picks: <b>9</b> • Thando picks: <b>5</b><br>Dice: <b>4 + 5 = 9</b><br>→ <span style="color:#22c55e;font-weight:800">Khanya wins! +E8.00</span></div></div>
+  <div class="section"><h2>💰 Payouts</h2><div class="cur"><button id="cUSD" onclick="setCur('USD')">USD $</button><button id="cSZL" class="on" onclick="setCur('SZL')">SZL E</button><button id="cZAR" onclick="setCur('ZAR')">ZAR R</button></div><div id="payoutTable" style="font-size:14px;line-height:2"></div></div>
+  <div class="section"><h2>🏆 Leaderboard — This Week</h2><div id="boardList">Loading...</div></div>
+  <a class="play-btn" href="dice-battle-final.html">🎲 PLAY NOW</a>
+</div>
+<div class="footer">CENTRI DICE BATTLE by Khanya Visionary Partners (Pty) Ltd<br>Manzini, Eswatini • 18+ Only • FUN MODE</div>
+<script>
+const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";
+const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const RATES={USD:1,SZL:18.50,ZAR:18.50}, SYM={USD:'$',SZL:'E',ZAR:'R'};
+let currency='SZL';
+function fmt(u){return SYM[currency]+' '+(u*RATES[currency]).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function setCur(c){currency=c;document.getElementById('cUSD').className=c==='USD'?'on':'';document.getElementById('cSZL').className=c==='SZL'?'on':'';document.getElementById('cZAR').className=c==='ZAR'?'on':'';renderPayouts();loadStats();}
+function renderPayouts(){const stakes=[50,100,200,500];document.getElementById('payoutTable').innerHTML=stakes.map(s=>{const usd=s/RATES[currency];return `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #222"><span>Stake <b>${fmt(usd)}</b></span><span>Per round: <b style="color:#22c55e">${fmt(usd*0.08)}</b> • Pot: <b>${fmt(usd*2)}</b></span></div>`;}).join('');}
+const pipMap={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function drawDie(el,v){el.innerHTML='';const s=pipMap[v];for(let i=0;i<9;i++){const d=document.createElement('div');d.className=s.includes(i)?'pip'+((v===1||v===4)?' red':''):'pip hide';el.appendChild(d);}}
+drawDie(document.getElementById('demo1'),4);drawDie(document.getElementById('demo2'),5);
+async function loadStats(){
+  const {data:rooms}=await supabase.from('dice_rooms').select('*').eq('status','waiting');
+  document.getElementById('liveRooms').textContent=(rooms||[]).length;
+  const weekStart=new Date(); weekStart.setDate(weekStart.getDate()-weekStart.getDay()+1);
+  const {data:board}=await supabase.from('dice_leaderboard').select('*').gte('created_at',weekStart.toISOString());
+  const games=(board||[]).length/2; const paid=(board||[]).reduce((a,b)=>a+(b.total_won_usd||0),0);
+  document.getElementById('weekGames').textContent=Math.floor(games); document.getElementById('weekPaid').textContent=fmt(paid);
+  const sorted=[...(board||[])].sort((a,b)=>b.total_won_usd-a.total_won_usd).slice(0,5);
+  const el=document.getElementById('boardList');
+  if(sorted.length===0) el.innerHTML='<div style="text-align:center;color:#aaa;padding:10px">No games yet. Be first!</div>';
+  else el.innerHTML=sorted.map((r,i)=>`<div class="leader-row"><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)} <b>${r.player_name}</b></span><span>${r.rounds_won} rounds • <b>${fmt(r.total_won_usd)}</b></span></div>`).join('');
+}
+renderPayouts(); loadStats(); setInterval(loadStats,10000);
+</script>
+</body>
+</html>
