@@ -165,6 +165,7 @@ function applyResult(p){
       finalInfoText=`Final Round: Challenger LOST Final — Champion takes 100% leftover (${fmt(leftover)})`;
     }
     p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+    try{await supabase.from('dice_results').insert([{room_code:typeof roomCode!=='undefined'?roomCode:(typeof currentRoomCode!=='undefined'?currentRoomCode:''),host_name:p1Name,player2_name:p2Name,champion:p1WonUSD>=p2WonUSD?p1Name:p2Name,host_won_usd:p1WonUSD,player2_won_usd:p2WonUSD,house_fee_usd:houseFee}]);}catch(e){}
     document.getElementById('roundResult').textContent=finalInfoText;
     document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);
     addLog(`🔥 FINAL: ${p1Name}:${p.myPick} vs ${p2Name}:${p.oppPick} Dice ${p.diceSum} → ${finalInfoText}`);
