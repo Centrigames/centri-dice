@@ -145,15 +145,13 @@ function pickNumber(n,btn){if(myPick!==null)return;myPick=n;document.querySelect
 function updatePickUI(){if(isHost){document.getElementById('p1Pick').textContent=myPick??'-';document.getElementById('p2Pick').textContent=oppPick??'-';}else{document.getElementById('p2Pick').textContent=myPick??'-';document.getElementById('p1Pick').textContent=oppPick??'-';}if(myPick!==null)document.getElementById(isHost?'p1Status':'p2Status').textContent='Locked: '+myPick;if(oppPick!==null)document.getElementById(!isHost?'p1Status':'p2Status').textContent='Locked: '+oppPick;}
 function checkBothPicked(){if(myPick===null||oppPick===null)return;if(isHost){setTimeout(()=>{const d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1;channel.send({type:'broadcast',event:'dice',payload:{d1,d2,base:baseNum}});showDice(d1,d2,baseNum);},500);}}
 function showDice(d1,d2,base){drawDie(document.getElementById('die1'),d1);drawDie(document.getElementById('die2'),d2);diceSum=d1+d2;document.getElementById('diceSum').textContent=diceSum;if(isHost){const myDiff=Math.abs(myPick-diceSum),oppDiff=Math.abs(oppPick-diceSum);let winner='tie';if(myDiff<oppDiff)winner='host';if(oppDiff<myDiff)winner='joiner';const perRound=stakeUSD*0.15;let payload={d1,d2,diceSum,myPick,oppPick,winner,perRound,round,isFinal:isFinalRound};channel.send({type:'broadcast',event:'round-result',payload});applyResult(payload);}}
-function applyResult(p){
-  // FINAL ROUND does NOT give per-round money, it splits leftover
+async function applyResult(p){
   if(p.isFinal){
     const totalPot=stakeUSD*2, houseFee=totalPot*0.02, leftover=totalPot - (stakeUSD*0.15*10) - houseFee;
     let leaderIsHost = p1Score>=p2Score;
     let challengerWins = leaderIsHost ? (p.winner==='joiner') : (p.winner==='host');
     let challengerIsHost = !leaderIsHost;
     if(p.winner==='tie'){
-      // Tie in final = leader takes all
       if(leaderIsHost){ bonus1USD=leftover; bonus2USD=0; } else { bonus2USD=leftover; bonus1USD=0; }
       finalInfoText=`Final Round: Tie — Leader takes 100% leftover (${fmt(leftover)})`;
     } else if(challengerWins){
@@ -165,7 +163,7 @@ function applyResult(p){
       finalInfoText=`Final Round: Challenger LOST Final — Champion takes 100% leftover (${fmt(leftover)})`;
     }
     p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
-    try{await supabase.from('dice_results').insert([{room_code:typeof roomCode!=='undefined'?roomCode:(typeof currentRoomCode!=='undefined'?currentRoomCode:''),host_name:p1Name,player2_name:p2Name,champion:p1WonUSD>=p2WonUSD?p1Name:p2Name,host_won_usd:p1WonUSD,player2_won_usd:p2WonUSD,house_fee_usd:houseFee}]);}catch(e){}
+    if(isHost){ try{const {error}=await supabase.from('dice_results').insert([{room_code:roomCode,host_name:p1Name,player2_name:p2Name,champion:p1WonUSD>=p2WonUSD?p1Name:p2Name,host_won_usd:p1WonUSD,player2_won_usd:p2WonUSD,house_fee_usd:houseFee}]); if(error) alert('SAVE ERROR: '+error.message);}catch(e){alert('SAVE ERROR: '+e.message)} }
     document.getElementById('roundResult').textContent=finalInfoText;
     document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);
     addLog(`🔥 FINAL: ${p1Name}:${p.myPick} vs ${p2Name}:${p.oppPick} Dice ${p.diceSum} → ${finalInfoText}`);
@@ -181,7 +179,6 @@ function applyResult(p){
   if(round>=10){
     const diff=Math.abs(p1Score-p2Score);
     if(diff<2){
-      // Trigger Final Round - host will send next
       addLog(`⚠️ Close game! Diff ${diff} (<2) — FINAL ROUND next!`);
       if(isHost){document.getElementById('nextBtn').disabled=false;document.getElementById('nextBtn').textContent='🔥 START FINAL ROUND';}
       else {document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent='Waiting for host to start Final...';}
@@ -190,6 +187,7 @@ function applyResult(p){
       if(p1Score>p2Score){bonus1USD=leftover;bonus2USD=0;} else if(p2Score>p1Score){bonus2USD=leftover;bonus1USD=0;} else {bonus1USD=leftover/2;bonus2USD=leftover/2;}
       finalInfoText=`No Final Round — Champion led by 2+ — Champion got leftover ${fmt(leftover)}`;
       p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+      if(isHost){ try{const {error}=await supabase.from('dice_results').insert([{room_code:roomCode,host_name:p1Name,player2_name:p2Name,champion:p1WonUSD>=p2WonUSD?p1Name:p2Name,host_won_usd:p1WonUSD,player2_won_usd:p2WonUSD,house_fee_usd:houseFee}]); if(error) alert('SAVE ERROR: '+error.message);}catch(e){alert('SAVE ERROR: '+e.message)} }
       document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);
       setTimeout(()=>finishGame(),1200);
     }
@@ -201,7 +199,6 @@ function addLog(t){const l=document.getElementById('log');l.innerHTML='<div>'+t+
 function nextRound(){
   if(!isHost)return;
   if(round>=10){
-    // Start Final Round
     const base=Math.floor(Math.random()*11)+2;
     channel.send({type:'broadcast',event:'next',payload:{round:11,base,isFinal:true}});
     setupRound(11,base,true);
@@ -210,7 +207,6 @@ function nextRound(){
   const next=round+1;const base=Math.floor(Math.random()*11)+2;channel.send({type:'broadcast',event:'next',payload:{round:next,base,isFinal:false}});setupRound(next,base,false);
 }
 async function saveToLeaderboard(){
-  // Save FINAL totals (round + bonus) so leaderboard is correct
   const players=[{name:p1Name,rounds:p1Score,games:p1WonUSD>p2WonUSD?1:0,won:p1WonUSD},{name:p2Name,rounds:p2Score,games:p2WonUSD>p1WonUSD?1:0,won:p2WonUSD}];
   for(let pl of players){await supabase.from('dice_leaderboard').insert({player_name:pl.name,rounds_won:pl.rounds,games_won:pl.games,total_won_usd:pl.won});}
 }
@@ -228,16 +224,11 @@ function showFinal(p){
   const oppTotal = isHost ? p.p2WonUSD : p.p1WonUSD;
   const myNameShow = isHost ? p1Name : p2Name;
   const oppNameShow = isHost ? p2Name : p1Name;
-
-  // Winner / Loser determination by TOTAL (round + bonus)
   let winnerName=p.champion, winnerTotal=Math.max(p.p1WonUSD,p.p2WonUSD), loserName=(p.champion===p1Name?p2Name:p1Name), loserTotal=Math.min(p.p1WonUSD,p.p2WonUSD);
   if(p.champion==='Tie'){ winnerName='Tie'; }
-
-  // Final Report - SAME for both players
   const reportText = `🎲 CENTRI DICE BATTLE - FINAL REPORT\nHost: ${p1Name} (Room Creator)\nRoom: ${roomCode} | Stake: ${fmt(stakeUSD)} each | Pot: ${fmt(totalPot)} | House (2%): ${fmt(fee)}\n----------------------------\n${p1Name}:\nRounds Won: ${p.p1Score} | Ties: ${p.ties}\nRound Money: ${fmt(p.roundMoney1)}\nBonus: ${fmt(p.bonus1)}\nTOTAL: ${fmt(p.p1WonUSD)}\n----------------------------\n${p2Name}:\nRounds Won: ${p.p2Score} | Ties: ${p.ties}\nRound Money: ${fmt(p.roundMoney2)}\nBonus: ${fmt(p.bonus2)}\nTOTAL: ${fmt(p.p2WonUSD)}\n----------------------------\n${p.finalInfo}\nCheck: ${fmt(p.p1WonUSD)} + ${fmt(p.p2WonUSD)} + ${fmt(fee)} = ${fmt(p.p1WonUSD+p.p2WonUSD+fee)} / Pot ${fmt(totalPot)} ✅\nHost (${p1Name}) must send ${p2Name} ${fmt(p.p2WonUSD)}`;
   window._reportText=reportText;
   document.getElementById('reportBox').textContent=reportText;
-
   let headerHtml='';
   if(p.champion==='Tie'){
     headerHtml=`<div style="background:#334155;padding:10px;border-radius:10px;font-weight:900">🤝 TIE GAME</div>`;
@@ -246,9 +237,7 @@ function showFinal(p){
   } else {
     headerHtml=`<div style="background:#FFD700;color:#111;padding:10px;border-radius:10px;font-weight:900;font-size:18px">🎉 Congratulations 🎉<br>${winnerName} WON ${fmt(winnerTotal)}!</div><div style="margin-top:8px;background:#7f1d1d;padding:10px;border-radius:10px;font-weight:700">Oops Better Luck Next Time ${myNameShow} 😅<br>You won ${fmt(myTotal)} - Try again!</div>`;
   }
-
   document.getElementById('finalText').innerHTML=`${headerHtml}<br>${p1Name}: ${p.p1Score} rounds • Round ${fmt(p.roundMoney1)} + Bonus ${fmt(p.bonus1)} = <b>${fmt(p.p1WonUSD)}</b><br>${p2Name}: ${p.p2Score} rounds • Round ${fmt(p.roundMoney2)} + Bonus ${fmt(p.bonus2)} = <b>${fmt(p.p2WonUSD)}</b><br><br>🏆 Champion: <b>${p.champion}</b><br>Total Pot: ${fmt(totalPot)}<br>House Fee (2%): ${fmt(fee)}<br>Leftover: ${fmt(leftover)}<br><span style="font-size:13px;color:#aaa">${p.finalInfo}</span>`;
-
   let payoutHtml='';
   let winnerWon=p.champion===p1Name?p.p1WonUSD:p.p2WonUSD;
   let winnerMoMo=p.champion===p1Name?p1MoMo:p2MoMo;
@@ -268,8 +257,8 @@ function showFinal(p){
 }
 function copyReport(){navigator.clipboard.writeText(window._reportText||"").then(()=>alert("Report copied! Send it to the other player - both get SAME report."));}
 function shareReportWA(){window.open("https://wa.me/?text="+encodeURIComponent(window._reportText||""),"_blank");}
-function confirmReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#22c55e">✅ Payment confirmed! Leaderboard updated.</span>';channel.send({type:'broadcast',event:'payment-confirmed',payload:{room:roomCode}});saveToLeaderboard();}
-function reportNotReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#ef4444">❌ Reported. Contact host on WhatsApp.</span>';channel.send({type:'broadcast',event:'payment-disputed',payload:{room:roomCode,by:myName}});}
+async function confirmReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#22c55e">✅ Payment confirmed! Leaderboard updated.</span>';channel.send({type:'broadcast',event:'payment-confirmed',payload:{room:roomCode}});try{const myWon=isHost?p1WonUSD:p2WonUSD;const myMo=isHost?p1MoMo:p2MoMo;const myNm=isHost?p1Name:p2Name;const {error}=await supabase.from('dice_payment_confirmations').insert([{player_name:myNm,momo:myMo,received:'YES',amount_usd:myWon,room_code:roomCode}]); if(error) alert('CONFIRM SAVE ERROR: '+error.message); else alert('✅ Saved! '+myNm+' — YES');}catch(e){alert('CONFIRM SAVE ERROR: '+e.message)} saveToLeaderboard();}
+async function reportNotReceived(){document.getElementById('payoutStatus').innerHTML='<span style="color:#ef4444">❌ Reported. Contact host on WhatsApp.</span>';channel.send({type:'broadcast',event:'payment-disputed',payload:{room:roomCode,by:myName}});try{const myWon=isHost?p1WonUSD:p2WonUSD;const myMo=isHost?p1MoMo:p2MoMo;const myNm=isHost?p1Name:p2Name;const {error}=await supabase.from('dice_payment_confirmations').insert([{player_name:myNm,momo:myMo,received:'NO',amount_usd:myWon,room_code:roomCode}]); if(error) alert('CONFIRM SAVE ERROR: '+error.message); else alert('✅ Saved! '+myNm+' — NO');}catch(e){alert('CONFIRM SAVE ERROR: '+e.message)}}
 function render(){document.getElementById('potDisplay').textContent=fmt(stakeUSD*2);document.getElementById('perRound').textContent=fmt(stakeUSD*0.15);document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);}
 </script>
 </body>
