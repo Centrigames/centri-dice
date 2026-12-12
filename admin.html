@@ -6,7 +6,7 @@
 <div id="dash" class="hidden">
 <div class="stat"><div>Rooms<br><b id="roomCount">0</b></div><div>Results<br><b id="resultCount">0</b></div><div>Reviews<br><b id="revCount">0</b></div></div>
 <button onclick="loadAll()" class="blue">↻ REFRESH ALL</button>
-<div class="tabs"><button id="tRooms" class="on" onclick="showTab('rooms')">🎲 Rooms</button><button id="tPayout" onclick="showTab('payout')">💰 Payouts</button><button id="tPlayers" onclick="showTab('players')">👥 Players</button><button id="tBlocked" onclick="showTab('blocked')">🚫 Blocked</button><button id="tReviews" onclick="showTab('reviews')">⭐ Reviews</button></div>
+<div class="tabs"><button id="tRooms" class="on" onclick="showTab('rooms')">🎲 Rooms</button><button id="tPayout" onclick="showTab('payout')">💰 Payouts</button><button onclick="showTab('confirm')">✅ PAID YES/NO</button><button onclick="showTab('history')">📜 HISTORY</button><button id="tPlayers" onclick="showTab('players')">👥 Players</button><button id="tBlocked" onclick="showTab('blocked')">🚫 Blocked</button><button id="tReviews" onclick="showTab('reviews')">⭐ Reviews</button></div>
 <div id="roomsTab">
 <div class="box"><h3>⏳ WAITING - Verify in MoMo App!</h3><div id="waitingRooms">Loading...</div></div>
 <div class="box"><h3>🎮 PLAYING NOW</h3><div id="playingRooms">Loading...</div></div>
@@ -15,7 +15,7 @@
 <div id="payoutTab" class="hidden"><div class="box"><h3>💰 FULL RESULTS - WHO TO PAY</h3><p style="font-size:12px;color:#FFD700">Pay EXACTLY these amounts from Retail 658372. Then click I PAID.</p><div id="payoutList">Loading...</div></div></div>
 <div id="playersTab" class="hidden"><div class="box"><h3>👥 All Players</h3><div id="board">Loading...</div></div><div class="box"><h3>🚫 Block Player</h3><input id="blockName" placeholder="Player Name"><input id="blockMoMo" placeholder="MoMo"><input id="blockReason" placeholder="Reason"><button class="red" onclick="blockPlayerManual()">🚫 BLOCK</button></div></div>
 <div id="blockedTab" class="hidden"><div class="box"><h3>🚫 Blocked</h3><div id="blockedList">Loading...</div></div></div>
-<div id="reviewsTab" class="hidden"><div class="box"><h3>⭐ Player Reviews (From Game)</h3><div id="reviews">Loading...</div></div></div>
+<div id="reviewsTab" class="hidden"><div class="box"><h3>⭐ Player Reviews (From Game)</h3><div id="reviews">Loading...</div></div></div><div id="confirmTab" class="hidden"><div class="box"><h3>✅ PLAYER PAID CONFIRMATIONS</h3><div id="confirmList">Loading...</div><button onclick="loadConfirm()">🔄 REFRESH</button></div></div><div id="historyTab" class="hidden"><div class="box"><h3>📜 FULL PAYOUT HISTORY</h3><div id="historyList">Loading...</div><button onclick="loadHistory()">🔄 REFRESH</button></div></div>
 <button onclick="location.reload()" class="red">Log Out</button>
 </div>
 <script>
@@ -25,7 +25,9 @@ const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 function login(){if(document.getElementById('pin').value===ADMIN_PIN){document.getElementById('login').classList.add('hidden');document.getElementById('dash').classList.remove('hidden');loadAll();setInterval(loadAll,8000);}else alert('Wrong PIN');}
 function showTab(t){['rooms','payout','players','blocked','reviews'].forEach(k=>{document.getElementById('t'+k.charAt(0).toUpperCase()+k.slice(1)).className=k===t?'on':'';document.getElementById(k+'Tab').classList.toggle('hidden',k!==t);});}
-async function loadAll(){
+async function loadConfirm(){const {data}=await supabase.from('dice_payment_confirmations').select('*').order('created_at',{ascending:false}).limit(50);const el=document.getElementById('confirmList');if(!data||!data.length){el.innerHTML='No confirmations yet.';return;}el.innerHTML=data.map(r=>`<div style="padding:10px;margin:6px 0;border-radius:10px;background:${r.received==='YES'?'#dcfce7':'#fee2e2'}"><b>${r.received==='YES'?'✅ YES - GOT PAID':'❌ NO - NOT YET'}</b> — ${r.player_name} • MoMo ${r.momo} • E ${(r.amount_usd*18.5).toFixed(2)} • Room ${r.room_code} • ${new Date(r.created_at).toLocaleString()}</div>`).join('');}
+async function loadHistory(){const {data}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(50);const el=document.getElementById('historyList');if(!data||!data.length){el.innerHTML='No history yet. Play a game to Congratulations.';return;}el.innerHTML=data.map(r=>`<div style="padding:10px;margin:6px 0;border-radius:10px;background:#eef">🏁 Room ${r.room_code} • Host ${r.host_name} E ${(r.host_won_usd*18.5).toFixed(2)} • P2 ${r.player2_name} E ${(r.player2_won_usd*18.5).toFixed(2)} • Champion ${r.champion} • House E ${(r.house_fee_usd*18.5).toFixed(2)} • ${new Date(r.created_at).toLocaleString()}</div>`).join('');}
+  async function loadAll(){
   const {data:rooms}=await supabase.from('dice_rooms').select('*').order('created_at',{ascending:false}).limit(50);
   const waiting=(rooms||[]).filter(r=>r.status==='waiting');
   const playing=(rooms||[]).filter(r=>r.status==='playing');
