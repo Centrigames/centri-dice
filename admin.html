@@ -1,62 +1,45 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CENTRI ADMIN V4</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CENTRI - ADMIN DASHBOARD</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
-<style>body{background:#151542;color:#fff;font-family:system-ui;padding:12px;max-width:520px;margin:auto}.box{background:#1a1a3a;padding:12px;border-radius:14px;margin-bottom:10px}input,button{padding:12px;border-radius:10px;border:0;width:100%;margin-top:8px;font-weight:900}button{background:#FFD700;color:#111}button.green{background:#22c55e;color:#fff}button.blue{background:#2a2a8a;color:#fff}button.red{background:#ef4444;color:#fff}button.orange{background:#f97316;color:#fff}.row{border-bottom:1px solid #333;padding:10px 0;font-size:13px;line-height:1.6}.stat{display:flex;gap:8px}.stat div{flex:1;background:#0e0e2e;padding:12px;border-radius:12px;text-align:center}.hidden{display:none}.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px;margin-bottom:10px;flex-wrap:wrap}.tabs button{flex:1;background:transparent;color:#888;min-width:70px}.tabs button.on{background:#FFD700;color:#111}.paybox{background:#0e0e2e;border:2px solid #FFD700;border-radius:12px;padding:12px;margin-top:8px}</style></head><body>
-<h2>👑 CENTRI ADMIN V4</h2><p style="font-size:12px;color:#aaa">FULL PAYOUT • Retail <b style="color:#FFD700">658372</b></p>
-<div id="login" class="box"><h3>Admin PIN</h3><input id="pin" type="password" placeholder="PIN"><button onclick="login()">LOGIN</button><p style="font-size:11px;color:#aaa">PIN 1234</p></div>
-<div id="dash" class="hidden">
-<div class="stat"><div>Rooms<br><b id="roomCount">0</b></div><div>Results<br><b id="resultCount">0</b></div><div>Reviews<br><b id="revCount">0</b></div></div>
-<button onclick="loadAll()" class="blue">↻ REFRESH ALL</button>
-<div class="tabs"><button id="tRooms" class="on" onclick="showTab('rooms')">🎲 Rooms</button><button id="tPayout" onclick="showTab('payout')">💰 Payouts</button><button onclick="showTab('confirm')">✅ PAID YES/NO</button><button onclick="showTab('history')">📜 HISTORY</button><button id="tPlayers" onclick="showTab('players')">👥 Players</button><button id="tBlocked" onclick="showTab('blocked')">🚫 Blocked</button><button id="tReviews" onclick="showTab('reviews')">⭐ Reviews</button></div>
-<div id="roomsTab">
-<div class="box"><h3>⏳ WAITING - Verify in MoMo App!</h3><div id="waitingRooms">Loading...</div></div>
-<div class="box"><h3>🎮 PLAYING NOW</h3><div id="playingRooms">Loading...</div></div>
-<div class="box"><h3>⚠️ DISPUTES</h3><div id="disputes">Loading...</div></div>
-</div>
-<div id="payoutTab" class="hidden"><div class="box"><h3>💰 FULL RESULTS - WHO TO PAY</h3><p style="font-size:12px;color:#FFD700">Pay EXACTLY these amounts from Retail 658372. Then click I PAID.</p><div id="payoutList">Loading...</div></div></div>
-<div id="playersTab" class="hidden"><div class="box"><h3>👥 All Players</h3><div id="board">Loading...</div></div><div class="box"><h3>🚫 Block Player</h3><input id="blockName" placeholder="Player Name"><input id="blockMoMo" placeholder="MoMo"><input id="blockReason" placeholder="Reason"><button class="red" onclick="blockPlayerManual()">🚫 BLOCK</button></div></div>
-<div id="blockedTab" class="hidden"><div class="box"><h3>🚫 Blocked</h3><div id="blockedList">Loading...</div></div></div>
-<div id="reviewsTab" class="hidden"><div class="box"><h3>⭐ Player Reviews (From Game)</h3><div id="reviews">Loading...</div></div></div><div id="confirmTab" class="hidden"><div class="box"><h3>✅ PLAYER PAID CONFIRMATIONS</h3><div id="confirmList">Loading...</div><button onclick="loadConfirm()">🔄 REFRESH</button></div></div><div id="historyTab" class="hidden"><div class="box"><h3>📜 FULL PAYOUT HISTORY</h3><div id="historyList">Loading...</div><button onclick="loadHistory()">🔄 REFRESH</button></div></div>
-<button onclick="location.reload()" class="red">Log Out</button>
-</div>
+<style>*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}body{margin:0;background:#151542;color:#fff;padding:12px;display:flex;justify-content:center}.card{width:100%;max-width:500px;display:flex;flex-direction:column;gap:10px}.box{background:#1a1a3a;border:1px solid #2a2a5a;border-radius:14px;padding:12px}input{width:100%;background:#0e0e2e;border:1px solid #2a2a5a;color:#fff;padding:11px;border-radius:10px;margin-bottom:8px;text-align:center;font-size:16px}.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#FFD700;color:#111;font-weight:900;cursor:pointer}.btn2{background:#2a2a8a;color:#fff}.btnRed{background:#ef4444;color:#fff}.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px}.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;background:transparent;color:#888}.tabs button.on{background:#FFD700;color:#111}.row{display:flex;justify-content:space-between;align-items:center;background:#0e0e2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;margin-bottom:7px;font-size:13px;line-height:1.5}.join-btn{background:#22c55e;border:0;color:#fff;padding:9px 12px;border-radius:99px;font-weight:900}.hidden{display:none!important}.gold{color:#FFD700}</style></head>
+<body><div class="card">
+<div class="box" style="text-align:center"><h2 style="margin:0">🔐 CENTRI ADMIN</h2><div style="font-size:12px;color:#aaa">Retail 658372 • V2 Admin Bank</div></div>
+
+<div id="loginBox" class="box"><input id="pin" type="password" placeholder="Admin PIN"><button class="btn" onclick="login()">UNLOCK ADMIN</button></div>
+
+<div id="main" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+<div class="box"><b>Total Today:</b> <span id="todayTotal" class="gold">Loading...</span> • <button onclick="loadAdmin()" style="background:none;border:0;color:#FFD700;font-weight:800">↻ Refresh</button></div>
+
+<div class="tabs"><button id="t1" class="on" onclick="tab('pending')">⏳ Pending</button><button id="t2" onclick="tab('results')">🏁 Results</button><button id="t3" onclick="tab('payouts')">💰 Payouts</button><button id="t4" onclick="tab('block')">🚫 Block</button></div>
+
+<div id="pending" class="box"><h3>⏳ Pending Rooms - Need Approval</h3><div id="pendingList">Loading...</div></div>
+<div id="results" class="box hidden"><h3>🏁 Last 20 Results</h3><div id="resultsList">Loading...</div></div>
+<div id="payouts" class="box hidden"><h3>💰 Payout Confirmations</h3><div id="payoutsList">Loading...</div></div>
+<div id="block" class="box hidden"><h3>🚫 Block Player</h3><input id="bName" placeholder="Player Name"><input id="bMoMo" placeholder="MoMo Number"><input id="bReason" placeholder="Reason"><button class="btn btnRed" onclick="blockPlayer()">BLOCK PLAYER</button><div id="blockMsg" style="font-size:12px;color:#aaa;margin-top:6px"></div></div>
+</div></div>
+
 <script>
-const ADMIN_PIN="1234";
-const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";
-const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
-const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-function login(){if(document.getElementById('pin').value===ADMIN_PIN){document.getElementById('login').classList.add('hidden');document.getElementById('dash').classList.remove('hidden');loadAll();setInterval(loadAll,8000);}else alert('Wrong PIN');}
-function showTab(t){['rooms','payout','players','blocked','reviews','confirm','history'].forEach(x=>{const el=document.getElementById(x+'Tab');if(el)el.classList.add('hidden');});const show=document.getElementById(t+'Tab');if(show)show.classList.remove('hidden');if(t==='confirm')loadConfirm();if(t==='history')loadHistory();}
-async function loadConfirm(){const {data}=await supabase.from('dice_payment_confirmations').select('*').order('created_at',{ascending:false}).limit(50);const el=document.getElementById('confirmList');if(!data||!data.length){el.innerHTML='No confirmations yet.';return;}el.innerHTML=data.map(r=>`<div style="padding:10px;margin:6px 0;border-radius:10px;background:${r.received==='YES'?'#dcfce7':'#fee2e2'}"><b>${r.received==='YES'?'✅ YES - GOT PAID':'❌ NO - NOT YET'}</b> — ${r.player_name} • MoMo ${r.momo} • E ${(r.amount_usd*18.5).toFixed(2)} • Room ${r.room_code} • ${new Date(r.created_at).toLocaleString()}</div>`).join('');}
-async function loadHistory(){const {data}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(50);const el=document.getElementById('historyList');if(!data||!data.length){el.innerHTML='No history yet. Play a game to Congratulations.';return;}el.innerHTML=data.map(r=>`<div style="padding:10px;margin:6px 0;border-radius:10px;background:#eef">🏁 Room ${r.room_code} • Host ${r.host_name} E ${(r.host_won_usd*18.5).toFixed(2)} • P2 ${r.player2_name} E ${(r.player2_won_usd*18.5).toFixed(2)} • Champion ${r.champion} • House E ${(r.house_fee_usd*18.5).toFixed(2)} • ${new Date(r.created_at).toLocaleString()}</div>`).join('');}
-  async function loadAll(){
-  const {data:rooms}=await supabase.from('dice_rooms').select('*').order('created_at',{ascending:false}).limit(50);
-  const waiting=(rooms||[]).filter(r=>r.status==='waiting');
-  const playing=(rooms||[]).filter(r=>r.status==='playing');
-  const disputes=(rooms||[]).filter(r=>r.dispute);
-  document.getElementById('roomCount').textContent=(rooms||[]).length;
-  document.getElementById('waitingRooms').innerHTML=!waiting.length?'No waiting rooms ✅':waiting.map(r=>`<div class="row"><b>🎲 ${r.host_name} • Room ${r.code}</b><br>Stake E ${(r.stake_usd*18.5).toFixed(0)} each • Pot E ${(r.stake_usd*2*18.5).toFixed(0)}<br><b>Host:</b> ${r.host_name} • MoMo ${r.host_momo} • TxID <b style="color:#FFD700">${r.host_tx||'?'}</b><br><b>P2:</b> ${r.player2_name||'...'} • MoMo ${r.player2_momo||''} • TxID <b style="color:#FFD700">${r.player2_tx||'...'}</b><br><button class="green" onclick="approveAndStart('${r.code}')">✅ APPROVE BOTH & START</button><button class="red" onclick="rejectRoom('${r.code}','${r.host_name}','${r.host_momo}')">❌ REJECT + BLOCK HOST</button><button onclick="deleteRoom('${r.code}')">🗑️ Delete Only</button></div>`).join('');
-  document.getElementById('playingRooms').innerHTML=!playing.length?'No games playing':playing.map(r=>`<div class="row"><b>🎮 ${r.host_name} • ${r.code}</b> • Stake E ${(r.stake_usd*18.5).toFixed(0)}<br><button class="orange" onclick="forceFinish('${r.code}')">⏹️ Force Finish</button> <button onclick="deleteRoom('${r.code}')">🗑️ Delete</button></div>`).join('');
-  document.getElementById('disputes').innerHTML=!disputes.length?'No disputes ✅':disputes.map(r=>`<div class="row" style="background:#7f1d1d;border-radius:8px;padding:8px"><b>⚠️ Room ${r.code}</b><br>${r.dispute}<br><button onclick="clearDispute('${r.code}')">Mark Resolved</button></div>`).join('');
-  const {data:results}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(30);
-  document.getElementById('resultCount').textContent=results?results.length:0;
-  document.getElementById('payoutList').innerHTML=!results||!results.length?'<div style="text-align:center;color:#aaa;padding:12px">No finished games yet.<br>Finish a game and it will appear here automatically.</div>':results.map(r=>{
-    const hWon=(r.host_won_usd*18.5).toFixed(2), pWon=(r.player2_won_usd*18.5).toFixed(2), house=(r.house_fee_usd*18.5).toFixed(2);
-    return `<div class="paybox"><b>🏁 Room ${r.room_code} • ${new Date(r.created_at).toLocaleDateString()} ${new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><br>🏆 Champion: <b style="color:#FFD700">${r.champion}</b> • Score ${r.host_score} - ${r.player2_score}<br><br>💸 <b>PAY ${r.host_name}:</b><br>Amount: <b style="color:#22c55e;font-size:18px">E ${hWon}</b><br>To MoMo: <b style="font-size:16px">${r.host_momo||'?'}</b><br><br>💸 <b>PAY ${r.player2_name}:</b><br>Amount: <b style="color:#22c55e;font-size:18px">E ${pWon}</b><br>To MoMo: <b style="font-size:16px">${r.player2_momo||'?'}</b><br><br>🏠 House You Keep: <b>E ${house}</b><br><span style="font-size:12px;color:#aaa">${r.final_info||''}</span><br><button class="green" onclick="markPaidRoom('${r.room_code}')">💸 I PAID BOTH - ${r.host_name} E ${hWon} + ${r.player2_name} E ${pWon}</button><button onclick="copyPayout('${r.room_code}','${r.host_name}','${r.host_momo}','${hWon}','${r.player2_name}','${r.player2_momo}','${pWon}')">📋 Copy Payout Text</button></div>`;
-  }).join('');
-  const {data:board}=await supabase.from('dice_leaderboard').select('*').order('total_won_usd',{ascending:false}).limit(30);
-  document.getElementById('board').innerHTML=!board||!board.length?'No players yet':board.map((r,i)=>`<div class="row">${i+1}. <b>${r.player_name}</b> • ${r.rounds_won} rounds • Won E ${(r.total_won_usd*18.5).toFixed(0)}<br><button class="red" style="width:auto;padding:6px 10px" onclick="blockPlayerManual('${r.player_name}','')">🚫 Block ${r.player_name}</button></div>`).join('');
-  const {data:blocked}=await supabase.from('blocked_players').select('*').order('created_at',{ascending:false});
-  document.getElementById('blockedList').innerHTML=!blocked||!blocked.length?'No blocked ✅':blocked.map(b=>`<div class="row"><b>🚫 ${b.player_name}</b> • MoMo ${b.momo||''}<br>${b.reason||''}<br><button class="green" style="width:auto;padding:6px 10px" onclick="unblock('${b.id}')">✅ UNBLOCK</button></div>`).join('');
-  const {data:revs}=await supabase.from('dice_reviews').select('*').order('created_at',{ascending:false}).limit(30);
-  document.getElementById('revCount').textContent=revs?revs.length:0;
-  document.getElementById('reviews').innerHTML=!revs||!revs.length?'<div style="text-align:center;color:#aaa;padding:12px">No reviews yet.<br>Reviews appear here AFTER a player finishes a game and leaves a review.</div>':revs.map(r=>`<div class="row"><b>${r.player_name}</b> ${'⭐'.repeat(r.stars||5)} • Room ${r.room_code||''} • ${new Date(r.created_at).toLocaleDateString()}<br>${r.comment||'(No comment)'}</div>`).join('');
+const supabase = window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
+function login(){ if(document.getElementById('pin').value==='658372'){document.getElementById('loginBox').classList.add('hidden');document.getElementById('main').classList.remove('hidden');loadAdmin();} else alert('Wrong PIN'); }
+function tab(t){ ['pending','results','payouts','block'].forEach((k,i)=>{ document.getElementById(k).classList.toggle('hidden',k!==t); document.getElementById('t'+(i+1)).className=k===t?'on':''; }); }
+async function loadAdmin(){
+  const {data:rooms}=await supabase.from('dice_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(20);
+  const {data:results}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(20);
+  const {data:pays}=await supabase.from('dice_payment_confirmations').select('*').order('created_at',{ascending:false}).limit(20);
+  let el=document.getElementById('pendingList');
+  el.innerHTML=!rooms||!rooms.length?'<div style="color:#aaa">No pending rooms ✅</div>':rooms.map(r=>`<div class="row"><div><b>${r.code} • ${r.host_name} vs ${r.player2_name||'?'}</b><br>Host: Tx ${r.host_tx||'?'} • MoMo ${r.host_momo||'?'}<br>P2: Tx ${r.player2_tx||'?'} • MoMo ${r.player2_momo||'?'}<br>Stake: E ${(r.stake_usd*18.5).toFixed(0)} • Pot: E ${(r.stake_usd*2*18.5).toFixed(0)}</div><button class="join-btn" onclick="approve('${r.code}')">APPROVE</button></div>`).join('');
+  el=document.getElementById('resultsList');
+  el.innerHTML=!results||!results.length?'<div style="color:#aaa">No results yet</div>':results.map(r=>`<div class="row"><div><b>${r.room_code} • Champion: ${r.champion}</b><br>${r.host_name}: E ${(r.host_won_usd*18.5).toFixed(2)} → ${r.host_momo||''}<br>${r.player2_name}: E ${(r.player2_won_usd*18.5).toFixed(2)} → ${r.player2_momo||''}<br><small>${new Date(r.created_at).toLocaleString()}</small></div></div>`).join('');
+  el=document.getElementById('payoutsList');
+  el.innerHTML=!pays||!pays.length?'<div style="color:#aaa">No payout confirmations yet</div>':pays.map(p=>`<div class="row"><div><b>${p.player_name}</b> • Room ${p.room_code}<br>E ${(p.amount_usd*18.5).toFixed(2)} • <b style="color:${p.received==='YES'?'#22c55e':'#ef4444'}">${p.received}</b><br><small>${new Date(p.created_at).toLocaleString()}</small></div></div>`).join('');
+  // Today total
+  const today=new Date(); today.setHours(0,0,0,0);
+  const todayRes=(results||[]).filter(r=>new Date(r.created_at)>=today);
+  const total=todayRes.reduce((s,r)=>s+(r.house_fee_usd||0),0);
+  document.getElementById('todayTotal').textContent='House E '+(total*18.5).toFixed(2)+' • '+todayRes.length+' games';
 }
-async function approveAndStart(code){const ch=supabase.channel('dice-battle-'+code);await ch.subscribe();const {data}=await supabase.from('dice_rooms').select('*').eq('code',code).single();if(!data)return alert('Room not found');ch.send({type:'broadcast',event:'admin-approved',payload:{}});setTimeout(()=>{supabase.from('dice_rooms').update({status:'playing'}).eq('code',code).then(()=>{});alert('✅ APPROVED! Tell Host '+data.host_name+' to check game.');},500);}
-async function deleteRoom(code){if(!confirm('Delete room '+code+'?'))return;await supabase.from('dice_rooms').delete().eq('code',code);loadAll();}
-async function forceFinish(code){if(!confirm('Force finish '+code+'?'))return;await supabase.from('dice_rooms').update({status:'finished'}).eq('code',code);loadAll();}
-async function markPaidRoom(code){if(!confirm('Confirm you paid BOTH for Room '+code+'?'))return;await supabase.from('dice_rooms').update({status:'paid'}).eq('code',code);loadAll();alert('Marked PAID ✅');}
-async function clearDispute(code){await supabase.from('dice_rooms').update({dispute:null}).eq('code',code);loadAll();}
-async function rejectRoom(code,name,momo){if(!confirm('Reject + Block '+name+'?'))return;await supabase.from('blocked_players').insert({player_name:name,momo:momo,reason:'Rejected '+code});await supabase.from('dice_rooms').delete().eq('code',code);loadAll();}
-async function blockPlayerManual(name,momo){const n=name||document.getElementById('blockName').value.trim();const m=momo||document.getElementById('blockMoMo').value.trim();const reason=document.getElementById('blockReason')?.value||'Blocked by Admin';if(!n)return alert('Enter name');await supabase.from('blocked_players').insert({player_name:n,momo:m,reason});loadAll();alert('🚫 Blocked '+n);}
-async function unblock(id){await supabase.from('blocked_players').delete().eq('id',id);loadAll();}
-function copyPayout(code,hName,hMoMo,hAmt,pName,pMoMo,pAmt){const t=`CENTRI PAYOUT - Room ${code}\nPay ${hName} E ${hAmt} to ${hMoMo}\nPay ${pName} E ${pAmt} to ${pMoMo}\nFrom Retail 658372`;navigator.clipboard.writeText(t).then(()=>alert('Payout copied!'));}
+async function approve(code){ await supabase.from('dice_rooms').update({status:'approved'}).eq('code',code); alert('Approved '+code); loadAdmin(); }
+async function blockPlayer(){ const n=document.getElementById('bName').value.trim(); const m=document.getElementById('bMoMo').value.trim(); const reason=document.getElementById('bReason').value.trim()||'Blocked by Admin'; if(!n&&!m) return alert('Enter name or MoMo'); const {error}=await supabase.from('blocked_players').insert({player_name:n||null,momo:m||null,reason}); if(error) document.getElementById('blockMsg').textContent='Failed: '+error.message; else document.getElementById('blockMsg').textContent='✅ Blocked '+ (n||m); }
+setInterval(()=>{ if(!document.getElementById('main').classList.contains('hidden')) loadAdmin(); },10000);
 </script></body></html>
