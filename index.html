@@ -176,4 +176,4 @@ function setStar(n){selectedStars=n;for(let i=1;i<=5;i++)document.getElementById
 async function submitReview(){const comment=document.getElementById('reviewText').value.trim();const {error}=await supabase.from('dice_reviews').insert({player_name:myName,stars:selectedStars,comment:comment,room_code:roomCode});if(error){document.getElementById('reviewMsg').textContent='Review saved locally - table may not exist yet.';}else{document.getElementById('reviewMsg').textContent='✅ Thank you! Review sent to Admin.';}}
 function copyReport(){navigator.clipboard.writeText(window._reportText||"").then(()=>alert("Report copied!"));}
 function render(){document.getElementById('potDisplay').textContent=fmt(stakeUSD*2);document.getElementById('perRound').textContent=fmt(stakeUSD*0.15);document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);}
-</script></body></html>
+</script></body></html> 
