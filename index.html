@@ -9,7 +9,7 @@
 <!-- ADMIN PANEL - INSIDE GAME -->
 <div id="adminPanel" class="box hidden" style="border-color:#ef4444">
 <h3>🔐 ADMIN DASHBOARD <button onclick="document.getElementById('adminPanel').classList.add('hidden')" style="float:right;background:none;border:0;color:#fff">✕</button></h3>
-<div id="adminLogin"><input id="adminPin" type="password" placeholder="Admin PIN (658372)"><button class="btn" onclick="checkAdmin()">UNLOCK ADMIN</button></div>
+<div id="adminLogin"><input id="adminPin" type="password" placeholder="Admin PIN"><button class="btn" onclick="checkAdmin()">UNLOCK ADMIN</button></div>
 <div id="adminContent" class="hidden">
 <div class="tabs"><button id="aTab1" class="on" onclick="adminTab('pending')">⏳ Pending</button><button id="aTab2" onclick="adminTab('results')">🏁 Results</button><button id="aTab3" onclick="adminTab('payouts')">💰 Payouts</button><button id="aTab4" onclick="adminTab('block')">🚫 Block</button></div>
 <div id="adminPending" style="margin-top:10px"></div>
@@ -80,7 +80,16 @@ setInterval(()=>{if(!document.getElementById('lobby').classList.contains('hidden
 
 // ===== ADMIN - INSIDE GAME =====
 function openAdmin(){document.getElementById('adminPanel').classList.remove('hidden');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});}
-function checkAdmin(){if(document.getElementById('adminPin').value==='658372'){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminContent').classList.remove('hidden');loadAdmin();}else alert('Wrong PIN');}
+async function sha256Hex(str){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function checkAdmin(){
+  const pin=document.getElementById('adminPin').value.trim();
+  const hash=await sha256Hex(pin);
+  if(hash==='1b56faefeecfd33ee1478922a1118077413207ca1b092a4456db756438898b88'){
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('adminContent').classList.remove('hidden');
+    loadAdmin();
+  } else alert('Wrong PIN');
+}
 function adminTab(t){['pending','results','payouts','block'].forEach((k,i)=>{document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t);document.getElementById('aTab'+(i+1)).className=k===t?'on':'';});}
 async function loadAdmin(){
 const {data:rooms}=await supabase.from('dice_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(20);
