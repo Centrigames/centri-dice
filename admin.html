@@ -5,20 +5,15 @@
 <style>*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}body{margin:0;background:#151542;color:#fff;padding:12px;display:flex;justify-content:center}.card{width:100%;max-width:500px;display:flex;flex-direction:column;gap:10px}.box{background:#1a1a3a;border:1px solid #2a2a5a;border-radius:14px;padding:12px}input{width:100%;background:#0e0e2e;border:1px solid #2a2a5a;color:#fff;padding:11px;border-radius:10px;margin-bottom:8px;text-align:center;font-size:16px}.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#FFD700;color:#111;font-weight:900;cursor:pointer}.btn2{background:#2a2a8a;color:#fff}.btnRed{background:#ef4444;color:#fff}.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px}.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;background:transparent;color:#888}.tabs button.on{background:#FFD700;color:#111}.row{display:flex;justify-content:space-between;align-items:center;background:#0e0e2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;margin-bottom:7px;font-size:13px;line-height:1.5}.join-btn{background:#22c55e;border:0;color:#fff;padding:9px 12px;border-radius:99px;font-weight:900}.hidden{display:none!important}.gold{color:#FFD700}</style></head>
 <body><div class="card">
 <div class="box" style="text-align:center"><h2 style="margin:0">🔐 CENTRI ADMIN</h2><div style="font-size:12px;color:#aaa">Retail 658372 • V2 Admin Bank</div></div>
-
 <div id="loginBox" class="box"><input id="pin" type="password" placeholder="Admin PIN"><button class="btn" onclick="login()">UNLOCK ADMIN</button></div>
-
 <div id="main" class="hidden" style="display:flex;flex-direction:column;gap:10px">
 <div class="box"><b>Total Today:</b> <span id="todayTotal" class="gold">Loading...</span> • <button onclick="loadAdmin()" style="background:none;border:0;color:#FFD700;font-weight:800">↻ Refresh</button></div>
-
 <div class="tabs"><button id="t1" class="on" onclick="tab('pending')">⏳ Pending</button><button id="t2" onclick="tab('results')">🏁 Results</button><button id="t3" onclick="tab('payouts')">💰 Payouts</button><button id="t4" onclick="tab('block')">🚫 Block</button></div>
-
 <div id="pending" class="box"><h3>⏳ Pending Rooms - Need Approval</h3><div id="pendingList">Loading...</div></div>
 <div id="results" class="box hidden"><h3>🏁 Last 20 Results</h3><div id="resultsList">Loading...</div></div>
 <div id="payouts" class="box hidden"><h3>💰 Payout Confirmations</h3><div id="payoutsList">Loading...</div></div>
 <div id="block" class="box hidden"><h3>🚫 Block Player</h3><input id="bName" placeholder="Player Name"><input id="bMoMo" placeholder="MoMo Number"><input id="bReason" placeholder="Reason"><button class="btn btnRed" onclick="blockPlayer()">BLOCK PLAYER</button><div id="blockMsg" style="font-size:12px;color:#aaa;margin-top:6px"></div></div>
 </div></div>
-
 <script>
 const supabase = window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
 function login(){ if(document.getElementById('pin').value==='658372'){document.getElementById('loginBox').classList.add('hidden');document.getElementById('main').classList.remove('hidden');loadAdmin();} else alert('Wrong PIN'); }
@@ -33,13 +28,17 @@ async function loadAdmin(){
   el.innerHTML=!results||!results.length?'<div style="color:#aaa">No results yet</div>':results.map(r=>`<div class="row"><div><b>${r.room_code} • Champion: ${r.champion}</b><br>${r.host_name}: E ${(r.host_won_usd*18.5).toFixed(2)} → ${r.host_momo||''}<br>${r.player2_name}: E ${(r.player2_won_usd*18.5).toFixed(2)} → ${r.player2_momo||''}<br><small>${new Date(r.created_at).toLocaleString()}</small></div></div>`).join('');
   el=document.getElementById('payoutsList');
   el.innerHTML=!pays||!pays.length?'<div style="color:#aaa">No payout confirmations yet</div>':pays.map(p=>`<div class="row"><div><b>${p.player_name}</b> • Room ${p.room_code}<br>E ${(p.amount_usd*18.5).toFixed(2)} • <b style="color:${p.received==='YES'?'#22c55e':'#ef4444'}">${p.received}</b><br><small>${new Date(p.created_at).toLocaleString()}</small></div></div>`).join('');
-  // Today total
   const today=new Date(); today.setHours(0,0,0,0);
   const todayRes=(results||[]).filter(r=>new Date(r.created_at)>=today);
   const total=todayRes.reduce((s,r)=>s+(r.house_fee_usd||0),0);
   document.getElementById('todayTotal').textContent='House E '+(total*18.5).toFixed(2)+' • '+todayRes.length+' games';
 }
-async function approve(code){ await supabase.from('dice_rooms').update({status:'approved'}).eq('code',code); alert('Approved '+code); loadAdmin(); }
+async function approve(code){
+  await supabase.from('dice_rooms').update({status:'approved'}).eq('code',code);
+  // Also broadcast to players live so they start instantly
+  try{ const ch=supabase.channel('dice-battle-'+code); await ch.subscribe(); await ch.send({type:'broadcast',event:'admin-approved',payload:{code}}); setTimeout(()=>ch.unsubscribe(),2000); }catch(e){}
+  alert('Approved '+code); loadAdmin();
+}
 async function blockPlayer(){ const n=document.getElementById('bName').value.trim(); const m=document.getElementById('bMoMo').value.trim(); const reason=document.getElementById('bReason').value.trim()||'Blocked by Admin'; if(!n&&!m) return alert('Enter name or MoMo'); const {error}=await supabase.from('blocked_players').insert({player_name:n||null,momo:m||null,reason}); if(error) document.getElementById('blockMsg').textContent='Failed: '+error.message; else document.getElementById('blockMsg').textContent='✅ Blocked '+ (n||m); }
 setInterval(()=>{ if(!document.getElementById('main').classList.contains('hidden')) loadAdmin(); },10000);
 </script></body></html>
