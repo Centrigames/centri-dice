@@ -4,7 +4,20 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}body{margin:0;background:#151542;color:#fff;display:flex;justify-content:center;padding:12px}.card{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px}.top{display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;font-size:19px}.logo span{color:#FFD700}.cur{display:flex;gap:4px;background:#0e0e2e;padding:3px;border-radius:99px}.cur button{border:0;background:transparent;color:#888;padding:6px 10px;border-radius:99px;font-weight:800}.cur button.on{background:#FFD700;color:#111}.box{background:#1a1a3a;border:1px solid #2a2a5a;border-radius:14px;padding:12px}.box h3{margin:0 0 8px;font-size:14px}input{width:100%;background:#0e0e2e;border:1px solid #2a2a5a;color:#fff;padding:11px;border-radius:10px;font-size:16px;font-weight:700;text-align:center;outline:none;margin-bottom:8px}.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#FFD700;color:#111;font-weight:900;font-size:16px;cursor:pointer}.btn2{background:#2a2a8a;color:#fff}.btn:disabled{opacity:.5}.room-row{display:flex;justify-content:space-between;align-items:center;background:#0e0e2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;margin-bottom:7px}.join-btn{background:#22c55e;border:0;color:#fff;padding:9px 14px;border-radius:99px;font-weight:900}.battle{display:flex;gap:8px}.p{flex:1;background:#0e0e2e;border:2px solid #2a2a5a;border-radius:14px;padding:10px;text-align:center}.die{width:54px;height:54px;background:linear-gradient(145deg,#fff,#ddd);border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;margin:6px auto}.pip{width:9px;height:9px;border-radius:50%;background:#111;place-self:center}.pip.red{background:#e11d48}.pip.hide{opacity:0}.num-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.num-grid button{padding:11px 0;border:1px solid #2a2a5a;background:#0e0e2e;color:#fff;border-radius:10px;font-weight:900;font-size:16px}.num-grid button.sel{background:#FFD700;color:#111}.num-grid button:disabled{opacity:.4}.progress{height:8px;background:#0e0e2e;border-radius:99px;overflow:hidden}.progress div{height:100%;background:#FFD700}.score{display:flex;justify-content:space-between;font-size:13px}.log{font-size:13px;line-height:1.5;max-height:120px;overflow:auto}.center{text-align:center}.gold{color:#FFD700}.hidden{display:none!important}.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px}.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;background:transparent;color:#888}.tabs button.on{background:#FFD700;color:#111}.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99}.modal-box{background:#1a1a3a;border:1px solid #444;padding:16px;border-radius:16px;width:100%;max-width:380px}.final-banner{background:#FFD700;color:#111;border-radius:10px;padding:10px;text-align:center;font-weight:900;display:none}.report{background:#0e0e2e;border:1px dashed #aaa;border-radius:10px;padding:10px;margin-top:10px;font-size:13px;white-space:pre-wrap;text-align:left}.stars button{font-size:28px;background:none;border:0;cursor:pointer}.stars button.on{filter:grayscale(0)}.stars button{filter:grayscale(1)}</style></head>
 <body><div class="card">
-<div class="top"><div class="logo">CENTRI<span>DICE BATTLE</span> <span style="font-size:10px">V2 • ADMIN BANK</span></div><div class="cur"><button id="cUSD" onclick="setCur('USD')">USD $</button><button id="cSZL" class="on" onclick="setCur('SZL')">SZL E</button><button id="cZAR" onclick="setCur('ZAR')">ZAR R</button></div></div>
+<div class="top"><div class="logo">CENTRI<span>DICE BATTLE</span> <span style="font-size:10px">V2 • ADMIN BANK</span></div><div style="display:flex;gap:6px;align-items:center"><div class="cur"><button id="cUSD" onclick="setCur('USD')">USD $</button><button id="cSZL" class="on" onclick="setCur('SZL')">SZL E</button><button id="cZAR" onclick="setCur('ZAR')">ZAR R</button></div><button onclick="openAdmin()" style="background:#ef4444;border:0;color:#fff;padding:7px 10px;border-radius:99px;font-weight:900;font-size:12px">🔐 ADMIN</button></div></div>
+
+<!-- ADMIN PANEL - INSIDE GAME -->
+<div id="adminPanel" class="box hidden" style="border-color:#ef4444">
+<h3>🔐 ADMIN DASHBOARD <button onclick="document.getElementById('adminPanel').classList.add('hidden')" style="float:right;background:none;border:0;color:#fff">✕</button></h3>
+<div id="adminLogin"><input id="adminPin" type="password" placeholder="Admin PIN (658372)"><button class="btn" onclick="checkAdmin()">UNLOCK ADMIN</button></div>
+<div id="adminContent" class="hidden">
+<div class="tabs"><button id="aTab1" class="on" onclick="adminTab('pending')">⏳ Pending</button><button id="aTab2" onclick="adminTab('results')">🏁 Results</button><button id="aTab3" onclick="adminTab('payouts')">💰 Payouts</button><button id="aTab4" onclick="adminTab('block')">🚫 Block</button></div>
+<div id="adminPending" style="margin-top:10px"></div>
+<div id="adminResults" class="hidden" style="margin-top:10px"></div>
+<div id="adminPayouts" class="hidden" style="margin-top:10px"></div>
+<div id="adminBlock" class="hidden" style="margin-top:10px"><input id="blockName" placeholder="Player Name to Block"><input id="blockMoMo" placeholder="MoMo to Block"><input id="blockReason" placeholder="Reason"><button class="btn" style="background:#ef4444;color:#fff" onclick="blockPlayer()">🚫 BLOCK PLAYER</button></div>
+<button class="btn btn2" onclick="loadAdmin()" style="margin-top:10px">↻ REFRESH ADMIN DATA</button>
+</div></div>
 
 <div id="lobby" class="box">
 <div id="resumeInfo" style="font-size:13px;color:#FFD700;text-align:center;font-weight:800"></div>
@@ -65,6 +78,28 @@ function renderBoardCache(){const el=document.getElementById('boardList');if(boa
 async function loadReviews(){const {data}=await supabase.from('dice_reviews').select('*').order('created_at',{ascending:false}).limit(20);const el=document.getElementById('reviewsList');if(!data||!data.length){el.innerHTML='<div style="text-align:center;color:#aaa;padding:10px">No reviews yet. Be first!</div>';return;}el.innerHTML=data.map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${r.player_name}</b> ${'⭐'.repeat(r.stars||5)}<br>${r.comment||''}<br><small style="color:#aaa">${new Date(r.created_at).toLocaleDateString()}</small></div>`).join('');}
 setInterval(()=>{if(!document.getElementById('lobby').classList.contains('hidden'))loadRooms();},5000);loadRooms();loadBoard();loadReviews();
 
+// ===== ADMIN - INSIDE GAME =====
+function openAdmin(){document.getElementById('adminPanel').classList.remove('hidden');document.getElementById('adminPanel').scrollIntoView({behavior:'smooth'});}
+function checkAdmin(){if(document.getElementById('adminPin').value==='658372'){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminContent').classList.remove('hidden');loadAdmin();}else alert('Wrong PIN');}
+function adminTab(t){['pending','results','payouts','block'].forEach((k,i)=>{document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t);document.getElementById('aTab'+(i+1)).className=k===t?'on':'';});}
+async function loadAdmin(){
+const {data:rooms}=await supabase.from('dice_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(20);
+const {data:results}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(20);
+const {data:pays}=await supabase.from('dice_payment_confirmations').select('*').order('created_at',{ascending:false}).limit(20);
+let el=document.getElementById('adminPending');
+if(!rooms||!rooms.length)el.innerHTML='<div style="color:#aaa">No pending rooms.</div>';else el.innerHTML=rooms.map(r=>`<div class="room-row"><div><b>${r.code} • ${r.host_name} vs ${r.player2_name||'?'}</b><br><small>Host Tx: ${r.host_tx||'?'} • MoMo ${r.host_momo||'?'}<br>P2 Tx: ${r.player2_tx||'?'} • MoMo ${r.player2_momo||'?'} • Stake ${fmt(r.stake_usd)}</small></div><button class="join-btn" onclick="approveRoomAdmin('${r.code}')">APPROVE</button></div>`).join('');
+el=document.getElementById('adminResults');
+if(!results||!results.length)el.innerHTML='<div style="color:#aaa">No results yet.</div>';else el.innerHTML=results.map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${r.room_code} • Champion: ${r.champion}</b><br>${r.host_name}: ${fmt(r.host_won_usd)} → ${r.host_momo||''}<br>${r.player2_name}: ${fmt(r.player2_won_usd)} → ${r.player2_momo||''}<br><small>${new Date(r.created_at).toLocaleString()}</small></div>`).join('');
+el=document.getElementById('adminPayouts');
+if(!pays||!pays.length)el.innerHTML='<div style="color:#aaa">No payout confirmations yet.</div>';else el.innerHTML=pays.map(p=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${p.player_name}</b> • Room ${p.room_code} • ${fmt(p.amount_usd)} • <b style="color:${p.received==='YES'?'#22c55e':'#ef4444'}">${p.received}</b><br><small>${new Date(p.created_at).toLocaleString()}</small></div>`).join('');
+}
+async function approveRoomAdmin(code){
+  await supabase.from('dice_rooms').update({status:'approved'}).eq('code',code);
+  try{ const ch=supabase.channel('dice-battle-'+code); await ch.subscribe(); await ch.send({type:'broadcast',event:'admin-approved',payload:{code}}); setTimeout(()=>ch.unsubscribe(),2000); }catch(e){}
+  alert('Approved '+code); loadAdmin();
+}
+async function blockPlayer(){const n=document.getElementById('blockName').value.trim();const m=document.getElementById('blockMoMo').value.trim();const reason=document.getElementById('blockReason').value.trim()||'Blocked by Admin';if(!n&&!m)return alert('Enter name or MoMo');const {error}=await supabase.from('blocked_players').insert({player_name:n||null,momo:m||null,reason});if(error)alert('Block failed: '+error.message);else{alert('Blocked!');loadAdmin();}}
+
 // ===== RESUME / AUTO-RESUME =====
 function saveSession(){try{localStorage.setItem('centri_session',JSON.stringify({roomCode,myName,myMoMo,isHost,stakeUSD,p1Name,p2Name,p1MoMo,p2MoMo,p1Score,p2Score,p1WonUSD,p2WonUSD,round,baseNum,roundMoney1USD,roundMoney2USD,bonus1USD,bonus2USD,isFinalRound,finalInfoText,tiesCount,myTx,myPick,oppPick}));}catch(e){}}
 function clearSession(){try{localStorage.removeItem('centri_session');}catch(e){}}
@@ -116,7 +151,6 @@ window.addEventListener('load',()=>{
   document.getElementById('resumeInfo').textContent='↩️ Resuming Room '+s.roomCode+'...';
   setTimeout(()=>{resumeGame();},800);
 });
-// Poll DB for approval - backup if broadcast missed (works with separate admin.html)
 setInterval(async()=>{
   if(document.getElementById('waiting').classList.contains('hidden')) return;
   if(!roomCode || _approvalChecked) return;
