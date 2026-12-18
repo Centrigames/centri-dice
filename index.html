@@ -519,11 +519,10 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V2 - YOUR BOARD - ONLINE 2P - GOLD/RED - BLINK DICE ===== -->
+<!-- ===== LUDO V3 - FULL - BLACK BASES - BIG DICE - WAITING + RESUME ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
-.ludo-token-glow{ filter:drop-shadow(0 0 8px #FFD700); }
 </style>
 
 <div id="ludoLobby" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;background:#0a1628;z-index:9999;padding:16px">
@@ -556,14 +555,14 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
     </div>
   </div>
 
-  <!-- BOTTOM: RED | DICE | GOLD -->
-  <div style="display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;align-items:center">
-    <div style="background:#ff3b30;padding:12px;border-radius:16px">🔴 RED<br><span id="redHome">0/3 HOME</span><br><span id="redBase"></span></div>
+  <!-- BOTTOM: RED (BLACK BOX) | DICE | GOLD (BLACK BOX) -->
+  <div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:10px;align-items:center">
+    <div style="background:#000;color:#fff;padding:12px;border-radius:16px;border:2px solid #ff3b30">🔴 RED<br><span id="redHome">0/3 HOME</span><br><span id="redBase"></span></div>
     <div style="text-align:center">
       <div id="ludoDice" style="font-size:64px;margin:6px">🎲</div>
-      <button id="ludoRollBtn" onclick="ludoRoll()" style="padding:12px;width:100%;background:#FFD700;color:#000;font-weight:900;border:0;border-radius:10px">Dice</button>
+      <button id="ludoRollBtn" onclick="ludoRoll()" style="padding:16px;width:100%;background:#FFD700;color:#000;font-weight:900;font-size:18px;border:3px solid #000;border-radius:12px">🎲 ROLL DICE</button>
     </div>
-    <div style="background:#FFD700;color:#000;padding:12px;border-radius:16px">🟡 GOLD<br><span id="yellowHome">0/3 HOME</span><br><span id="yellowBase"></span></div>
+    <div style="background:#000;color:#fff;padding:12px;border-radius:16px;border:2px solid #FFD700">🟡 GOLD<br><span id="yellowHome">0/3 HOME</span><br><span id="yellowBase"></span></div>
   </div>
 
   <div id="ludoLeave" style="margin-top:10px;color:#ff6b6b"></div>
@@ -585,12 +584,12 @@ function getLudoUser(){
 function isMyTurn(){ return ludoMyColor && ludoState && ludoState.turn===ludoMyColor && !ludoState.winner; }
 function updateDiceGlow(){
   const btn=document.getElementById('ludoRollBtn'); const diceEl=document.getElementById('ludoDice');
-  const canRoll = isMyTurn() && ludoState.dice===0;
+  const canRoll = isMyTurn() && ludoState && ludoState.dice===0 && ludoRoom && ludoRoom.status==='playing';
   if(btn) btn.disabled = !canRoll;
   if(diceEl) diceEl.classList.toggle('ludo-dice-blink', canRoll);
   if(btn) btn.classList.toggle('ludo-dice-blink', canRoll);
   if(btn) btn.style.opacity = canRoll ? '1' : '0.5';
-  document.getElementById('ludoYouAre').innerText = ludoMyColor ? 'YOU ARE ' + ludoMyColor.toUpperCase() : '';
+  const youEl=document.getElementById('ludoYouAre'); if(youEl) youEl.innerText = ludoMyColor ? 'YOU ARE ' + ludoMyColor.toUpperCase() : '';
 }
 async function createLudoRoom(){
   try{
@@ -609,8 +608,39 @@ async function createLudoRoom(){
   }catch(e){ alert('Error: ' + e.message); }
 }
 async function loadLudoRooms(){
-  const {data}=await supabase.from('ludo_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false});
-  document.getElementById('ludoRoomsList').innerHTML=(data||[]).map(r=>`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN AS 🟡 GOLD</button></div>`).join('')||'No open rooms. Create one!';
+  const u = getLudoUser();
+  const {data}=await supabase.from('ludo_rooms').select('*').order('created_at',{ascending:false});
+  const list = document.getElementById('ludoRoomsList');
+  const waiting = (data||[]).filter(r=>r.status==='waiting');
+  const playing = (data||[]).filter(r=>r.status==='playing' && u && (r.host_momo===u.momo || r.player2_momo===u.momo));
+  let html = '';
+  playing.forEach(r=>{
+    const youAre = r.host_momo===u.momo ? 'RED' : 'GOLD';
+    html += `<div style="background:#1a5a2a;padding:14px;border-radius:16px;border:2px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>▶ RESUME GAME</b><br><small>Code ${r.code} • Stake ${r.stake} • YOU ARE ${youAre}</small></div><button onclick="resumeLudoRoom('${r.code}')" style="padding:10px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">RESUME</button></div>`;
+  });
+  if(waiting.length===0 && playing.length===0) html += 'No open rooms. Create one!';
+  waiting.forEach(r=>{
+    const isMine = u && r.host_momo===u.momo;
+    if(isMine){
+      html += `<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ⏳ WAITING FOR GOLD...</small></div><button onclick="resumeLudoRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">WAITING...</button></div>`;
+    } else {
+      html += `<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN AS 🟡 GOLD</button></div>`;
+    }
+  });
+  list.innerHTML = html;
+}
+async function resumeLudoRoom(code){
+  const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
+  if(!data) return alert('Room gone');
+  const u = getLudoUser();
+  ludoRoom=data;
+  ludoMyColor = (data.host_momo===u.momo) ? 'red' : 'yellow';
+  ludoState=data.state;
+  document.getElementById('ludoLobby').style.display='none';
+  document.getElementById('ludoBoard').style.display='block';
+  if(data.status==='playing') startLudoTimer();
+  renderLudo(); startLudoPoll();
+  document.getElementById('ludoMsg').innerText = data.status==='waiting' ? 'Waiting for GOLD to join... Code: '+code : 'Game resumed! You are '+ludoMyColor.toUpperCase();
 }
 async function joinLudoRoom(code){
   const u = getLudoUser(); if(!u || !u.momo) return alert('Please login first');
@@ -623,7 +653,6 @@ async function joinLudoRoom(code){
   document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block';
   renderLudo(); startLudoTimer(); startLudoPoll();
 }
-// Poll opponent moves every 2s
 function startLudoPoll(){
   clearInterval(ludoPollInt);
   ludoPollInt=setInterval(async()=>{
@@ -697,6 +726,6 @@ function renderLudo(){
   updateDiceGlow();
 }
 </script>
-<!-- ===== END LUDO V2 ===== -->
+<!-- ===== END LUDO V3 ===== -->
 </body>
 </html>
