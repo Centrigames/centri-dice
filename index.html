@@ -573,19 +573,18 @@ async function createLudoRoom(){
     const stake = parseFloat(document.getElementById('ludoStake').value);
     if(!stake || stake <= 0) return alert('Enter stake');
     const u = getLudoUser();
-    alert('User found: ' + JSON.stringify(u));
-    if(!u || !u.momo) return alert('Please login first - no user found. Tell me what Dice uses for login, I will fix it.');
+    if(!u || !u.momo) return alert('Please login first');
     const code = Math.random().toString(36).slice(2,6).toUpperCase();
     const state = {red:{tokens:[0,0,0],home:0}, yellow:{tokens:[0,0,0],home:0}, turn:'red', dice:0, canMove:[], winner:null};
     const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:u.name, host_momo:u.momo, stake, status:'waiting', state}]).select().single();
-    if(error){ alert('SUPABASE ERROR: ' + error.message); return; }
-    alert('Room created! ' + code);
+    if(error){ alert('Error: ' + error.message); return; }
+    await updateWallet(u.momo, -stake, 'Ludo Stake - Room ' + code);
     ludoRoom = data;
     document.getElementById('ludoLobby').style.display='none';
     document.getElementById('ludoBoard').style.display='block';
     ludoState = data.state;
     renderLudo();
-  }catch(e){ alert('JS ERROR: ' + e.message); }
+  }catch(e){ alert('Error: ' + e.message); }
 }
 async function loadLudoRooms(){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false});
