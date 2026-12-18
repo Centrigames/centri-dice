@@ -558,19 +558,33 @@ let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=20;
 function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
 function backToGamesFromLudo(){ document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
+function getLudoUser(){
+  try{ if(typeof currentUser!=='undefined' && currentUser && currentUser.momo) return currentUser; }catch(e){}
+  try{ if(typeof user!=='undefined' && user && user.momo) return user; }catch(e){}
+  try{ if(typeof me!=='undefined' && me && me.momo) return me; }catch(e){}
+  try{ if(typeof player!=='undefined' && player && player.momo) return player; }catch(e){}
+  try{ if(typeof userData!=='undefined' && userData && userData.momo) return userData; }catch(e){}
+  // Try localStorage
+  const keys=['currentUser','user','me','player','userData','centriUser','centri_user','loggedInUser'];
+  for(let k of keys){ try{ let v=JSON.parse(localStorage.getItem(k)); if(v && (v.momo||v.phone||v.name)) return {name:v.name||v.username||v.player||'Player', momo:v.momo||v.phone||v.number||''}; }catch(e){} }
+  // Try global name/momo vars Dice might use
+  try{ if(typeof myName!=='undefined' || typeof myMomo!=='undefined') return {name:myName||'Player', momo:myMomo||''}; }catch(e){}
+  try{ if(typeof playerName!=='undefined' || typeof playerMomo!=='undefined') return {name:playerName||'Player', momo:playerMomo||''}; }catch(e){}
+  return null;
+}
+
 async function createLudoRoom(){
-  alert('1 - Button clicked');
   try{
     const stake = parseFloat(document.getElementById('ludoStake').value);
-    alert('2 - Stake: ' + stake);
     if(!stake || stake <= 0) return alert('Enter stake');
-    alert('3 - User: ' + JSON.stringify(currentUser));
+    const u = getLudoUser();
+    alert('User found: ' + JSON.stringify(u));
+    if(!u || !u.momo) return alert('Please login first - no user found. Tell me what Dice uses for login, I will fix it.');
     const code = Math.random().toString(36).slice(2,6).toUpperCase();
     const state = {red:{tokens:[0,0,0],home:0}, yellow:{tokens:[0,0,0],home:0}, turn:'red', dice:0, canMove:[], winner:null};
-    alert('4 - Trying to insert room ' + code + ' into Supabase...');
-    const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:currentUser.name, host_momo:currentUser.momo, stake, status:'waiting', state}]).select().single();
-    if(error){ alert('5 - SUPABASE ERROR: ' + error.message); return; }
-    alert('6 - Room created! ' + code);
+    const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:u.name, host_momo:u.momo, stake, status:'waiting', state}]).select().single();
+    if(error){ alert('SUPABASE ERROR: ' + error.message); return; }
+    alert('Room created! ' + code);
     ludoRoom = data;
     document.getElementById('ludoLobby').style.display='none';
     document.getElementById('ludoBoard').style.display='block';
