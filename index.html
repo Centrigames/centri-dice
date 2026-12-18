@@ -339,7 +339,15 @@ async function checkAdmin(){
   await logAdminAction(currentAdminName,'admin_login',`${currentAdminName} logged into Admin`);
   loadAdmin();
 }
-function adminTab(t){['deposits','withdrawals','wallets','results','pots','posts','jackpot','admins','audit'].forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit()}
+function adminTab(t){
+  const tabs=['deposits','withdrawals','wallets','results','pots','posts','jackpot','admins','audit'];
+  tabs.forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));
+  tabs.forEach((k,i)=>{
+    const btn=document.getElementById('aTab'+(i+1));
+    if(btn) btn.className = (k===t ? 'on' : '');
+  });
+  if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit()
+}
 async function loadAdmin(){
   const{data:deps}=await supabase.from('dice_deposits').select('*').order('created_at',{ascending:false}).limit(30);
   const{data:wds}=await supabase.from('dice_withdrawals').select('*').order('created_at',{ascending:false}).limit(30);
