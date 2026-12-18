@@ -559,17 +559,12 @@ function playLudo(){ document.getElementById('ludoBoard').style.display='none'; 
 function backToGamesFromLudo(){ document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
 function getLudoUser(){
-  try{ if(typeof currentUser!=='undefined' && currentUser && currentUser.momo) return currentUser; }catch(e){}
-  try{ if(typeof user!=='undefined' && user && user.momo) return user; }catch(e){}
-  try{ if(typeof me!=='undefined' && me && me.momo) return me; }catch(e){}
-  try{ if(typeof player!=='undefined' && player && player.momo) return player; }catch(e){}
-  try{ if(typeof userData!=='undefined' && userData && userData.momo) return userData; }catch(e){}
-  // Try localStorage
-  const keys=['currentUser','user','me','player','userData','centriUser','centri_user','loggedInUser'];
-  for(let k of keys){ try{ let v=JSON.parse(localStorage.getItem(k)); if(v && (v.momo||v.phone||v.name)) return {name:v.name||v.username||v.player||'Player', momo:v.momo||v.phone||v.number||''}; }catch(e){} }
-  // Try global name/momo vars Dice might use
-  try{ if(typeof myName!=='undefined' || typeof myMomo!=='undefined') return {name:myName||'Player', momo:myMomo||''}; }catch(e){}
-  try{ if(typeof playerName!=='undefined' || typeof playerMomo!=='undefined') return {name:playerName||'Player', momo:playerMomo||''}; }catch(e){}
+  try{ if(typeof myName!=='undefined' && typeof myMoMo!=='undefined' && myName && myMoMo) return {name:myName, momo:myMoMo}; }catch(e){}
+  try{
+    let s = localStorage.getItem('centri_login');
+    if(s){ let v = JSON.parse(s); if(v && v.momo) return {name:v.name||v.username||'Player', momo:v.momo}; }
+  }catch(e){}
+  try{ let m = document.getElementById('myMoMo')?.value; let n = document.getElementById('myName')?.value; if(m && n) return {name:n, momo:m}; }catch(e){}
   return null;
 }
 
@@ -597,11 +592,13 @@ async function loadLudoRooms(){
   document.getElementById('ludoRoomsList').innerHTML=(data||[]).map(r=>`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" class="btn btn2" style="padding:8px 14px">JOIN AS 🟡</button></div>`).join('')||'No open rooms. Create one!';
 }
 async function joinLudoRoom(code){
+  const u = getLudoUser();
+  if(!u || !u.momo) return alert('Please login first');
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
   if(!data||data.status!=='waiting') return alert('Room gone');
-  await updateWallet(currentUser.momo,-data.stake,'Ludo Stake - Join '+code);
-  await supabase.from('ludo_rooms').update({player2_name:currentUser.name,player2_momo:currentUser.momo,status:'playing'}).eq('code',code);
-  ludoRoom={...data,status:'playing',player2_momo:currentUser.momo}; document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block'; ludoState=data.state; renderLudo(); startLudoTimer();
+  await updateWallet(u.momo,-data.stake,'Ludo Stake - Join '+code);
+  await supabase.from('ludo_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'playing'}).eq('code',code);
+  ludoRoom={...data,status:'playing',player2_momo:u.momo}; document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block'; ludoState=data.state; renderLudo(); startLudoTimer();
 }
 function startLudoTimer(){ clearInterval(ludoTimerInt); ludoTimeLeft=20; ludoTimerInt=setInterval(()=>{ ludoTimeLeft--; document.getElementById('ludoTimer').innerText=ludoTimeLeft; if(ludoTimeLeft<=0){ clearInterval(ludoTimerInt); ludoPassTurn(); } },1000); }
 async function ludoPassTurn(){ if(!ludoState||ludoState.winner) return; ludoState.turn=ludoState.turn==='red'?'yellow':'red'; ludoState.dice=0; ludoState.canMove=[]; document.getElementById('ludoRollBtn').disabled=false; await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); startLudoTimer(); renderLudo(); }
