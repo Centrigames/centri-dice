@@ -519,40 +519,44 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V1 - PASTE BEFORE </body> - DON'T DELETE DICE ===== -->
-<div id="ludoLobby" style="display:none;padding:16px">
-  <h2>🎲 LUDO LOBBY</h2>
-  <p>Short Ludo • 🔴 Red (Host) vs 🟡 Yellow (Joiner) • 3 Tokens • 12 Squares • 6 to start</p>
-  <div style="background:#111;padding:14px;border-radius:14px">
-    <label>Stake (No Limits)</label><br>
-    <input id="ludoStake" type="number" value="10" style="width:100%;padding:10px;margin:8px 0">
-    <button onclick="createLudoRoom()" style="width:100%;padding:12px;background:#FFD700;font-weight:900;border-radius:10px">CREATE MY LUDO ROOM</button>
+<!-- ===== LUDO V1 CORRECTED - LOOKS LIKE DICE BATTLE ===== -->
+<div id="ludoLobby" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;background:#0a1628;z-index:9999;padding:16px">
+  <div style="max-width:520px;margin:auto">
+  <h2 style="text-align:center">🎲 LUDO LOBBY</h2>
+  <p style="text-align:center;color:#aaa">Short Ludo • 🔴 Red (Host) vs 🟡 Yellow (Joiner) • 3 Tokens • 12 Squares • 6 to start</p>
+  <div style="background:#13294a;padding:16px;border-radius:16px;border:1px solid #2a4a7a">
+    <label style="color:#fff">Stake (No Limits - any amount)</label><br>
+    <input id="ludoStake" type="number" value="10" style="width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:1px solid #2a4a7a;border-radius:10px">
+    <button onclick="createLudoRoom()" class="btn btn2" style="width:100%">CREATE MY LUDO ROOM</button>
+    <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center">Pot = Stake x2 • House 2% • Token Price = Leftover / 6 • No Jackpot • No Rematch</div>
   </div>
   <h3>Open Ludo Rooms</h3>
-  <div id="ludoRoomsList">Loading...</div>
-  <button onclick="backToGamesFromLudo()" style="margin-top:14px;padding:10px;border-radius:10px">← BACK TO GAMES</button>
+  <div id="ludoRoomsList" style="color:#fff">Loading...</div>
+  <button onclick="backToGamesFromLudo()" class="btn" style="margin-top:14px;width:100%">← BACK TO GAMES</button>
+  </div>
 </div>
 
-<div id="ludoBoard" style="display:none;padding:16px;text-align:center">
-  <h3>🔴 RED vs 🟡 YELLOW</h3>
-  <div id="ludoMsg" style="background:#FFD700;color:#000;padding:10px;border-radius:10px;font-weight:900;margin:10px 0">Roll a SIX to bring a Token OUT</div>
-  <div>⏰ Turn: <b id="ludoTimer">20</b>s | <span id="ludoTurn">Red's Turn</span></div>
+<div id="ludoBoard" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;background:#0a1628;z-index:9999;padding:16px;text-align:center">
+  <div style="max-width:520px;margin:auto">
+  <h2>🔴 RED vs 🟡 YELLOW</h2>
+  <div id="ludoMsg" style="background:#FFD700;color:#000;padding:12px;border-radius:12px;font-weight:900;margin:10px 0">Roll a SIX to bring a Token OUT</div>
+  <div style="color:#fff">⏰ Turn: <b id="ludoTimer">20</b>s | <span id="ludoTurn">Red's Turn</span></div>
   <div id="ludoTrack" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0"></div>
   <div style="display:flex;gap:10px;justify-content:center">
-    <div style="background:#ff3b30;padding:10px;border-radius:12px;flex:1">🔴 RED<br><span id="redHome">0/3 HOME</span><br><span id="redBase"></span></div>
-    <div style="background:#ffcc00;color:#000;padding:10px;border-radius:12px;flex:1">🟡 YELLOW<br><span id="yellowHome">0/3 HOME</span><br><span id="yellowBase"></span></div>
+    <div style="background:#ff3b30;padding:12px;border-radius:16px;flex:1">🔴 RED<br><span id="redHome">0/3 HOME</span><br><span id="redBase"></span></div>
+    <div style="background:#ffcc00;color:#000;padding:12px;border-radius:16px;flex:1">🟡 YELLOW<br><span id="yellowHome">0/3 HOME</span><br><span id="yellowBase"></span></div>
   </div>
   <div id="ludoDice" style="font-size:64px;margin:12px">🎲</div>
-  <button id="ludoRollBtn" onclick="ludoRoll()" style="padding:14px 28px;background:#FFD700;font-weight:900;border-radius:12px">TAP TO ROLL</button>
+  <button id="ludoRollBtn" onclick="ludoRoll()" class="btn btn2" style="padding:14px 28px;font-size:16px">TAP TO ROLL</button>
   <div id="ludoLeave" style="margin-top:10px;color:#ff6b6b"></div>
-  <button onclick="backToLudoLobby()" style="margin-top:14px;padding:10px;border-radius:10px">← BACK TO LUDO LOBBY</button>
+  <button onclick="backToLudoLobby()" class="btn" style="margin-top:14px;width:100%">← BACK TO LUDO LOBBY</button>
+  </div>
 </div>
 
 <script>
 let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=20;
-function hideAllForLudo(){ ['gamesTab','roomTab','boardTab','walletTab','historyTab','adminTab'].forEach(id=>{let e=document.getElementById(id); if(e) e.style.display='none';}); }
-function playLudo(){ hideAllForLudo(); document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
-function backToGamesFromLudo(){ document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; let g=document.getElementById('gamesTab'); if(g) g.style.display='block'; if(typeof showTab==='function') showTab('games'); }
+function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
+function backToGamesFromLudo(){ document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
 async function createLudoRoom(){
   const stake=parseFloat(document.getElementById('ludoStake').value); if(!stake||stake<=0) return alert('Enter stake');
@@ -565,7 +569,7 @@ async function createLudoRoom(){
 }
 async function loadLudoRooms(){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false});
-  document.getElementById('ludoRoomsList').innerHTML=(data||[]).map(r=>`<div style="background:#222;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small>Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" style="background:#FFD700;padding:8px 14px;border-radius:8px;font-weight:900">JOIN AS 🟡</button></div>`).join('')||'No open rooms. Create one!';
+  document.getElementById('ludoRoomsList').innerHTML=(data||[]).map(r=>`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" class="btn btn2" style="padding:8px 14px">JOIN AS 🟡</button></div>`).join('')||'No open rooms. Create one!';
 }
 async function joinLudoRoom(code){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
@@ -609,7 +613,7 @@ async function ludoFinish(winner){
 }
 function renderLudo(){
   if(!ludoState) return; const track=document.getElementById('ludoTrack'); track.innerHTML='';
-  for(let s=1;s<=12;s++){ let safe=(s===4||s===9); let r=ludoState.red.tokens.filter(p=>p===s).length, y=ludoState.yellow.tokens.filter(p=>p===s).length; let glow=(ludoState.turn==='red'&&ludoState.canMove.some(i=>ludoState.red.tokens[i]===s))||(ludoState.turn==='yellow'&&ludoState.canMove.some(i=>ludoState.yellow.tokens[i]===s)); track.innerHTML+=`<div style="background:${glow?'#FFD700':safe?'#333':'#222'};color:${glow?'#000':'#fff'};padding:10px;border-radius:10px;font-weight:900" data-s="${s}">${safe?'★ ':''}${s}<br>${'🔴'.repeat(r)}${'🟡'.repeat(y)}</div>`; }
+  for(let s=1;s<=12;s++){ let safe=(s===4||s===9); let r=ludoState.red.tokens.filter(p=>p===s).length, y=ludoState.yellow.tokens.filter(p=>p===s).length; let glow=(ludoState.turn==='red'&&ludoState.canMove.some(i=>ludoState.red.tokens[i]===s))||(ludoState.turn==='yellow'&&ludoState.canMove.some(i=>ludoState.yellow.tokens[i]===s)); track.innerHTML+=`<div style="background:${glow?'#FFD700':safe?'#1a3a5a':'#13294a'};color:${glow?'#000':'#fff'};padding:12px;border-radius:12px;font-weight:900;border:1px solid #2a4a7a" data-s="${s}">${safe?'★ ':''}${s}<br>${'🔴'.repeat(r)}${'🟡'.repeat(y)}</div>`; }
   document.getElementById('redHome').innerText=ludoState.red.home+'/3 HOME'; document.getElementById('yellowHome').innerText=ludoState.yellow.home+'/3 HOME';
   const base=(pl,em)=>ludoState[pl].tokens.map((p,i)=>p!==0?'':`<span onclick="ludoTapToken('${pl}',${i})" style="font-size:28px;cursor:pointer;filter:${ludoState.canMove.includes(i)&&ludoState.turn===pl?'drop-shadow(0 0 8px #FFD700)':''};opacity:${ludoState.canMove.includes(i)&&ludoState.turn===pl?1:0.5}">${em}</span>`).join(' ');
   document.getElementById('redBase').innerHTML=base('red','🔴'); document.getElementById('yellowBase').innerHTML=base('🟡','🟡');
@@ -617,6 +621,6 @@ function renderLudo(){
   track.querySelectorAll('div').forEach(div=>{ div.onclick=()=>{ const s=parseInt(div.dataset.s); const pl=ludoState.turn; const idx=ludoState[pl].tokens.findIndex((p,i)=>p===s&&ludoState.canMove.includes(i)); if(idx>=0) ludoTapToken(pl,idx); }; });
 }
 </script>
-<!-- ===== END LUDO ===== -->
+<!-- ===== END LUDO CORRECTED ===== -->
 </body>
 </html>
