@@ -515,7 +515,7 @@ async function loadAdminAdmins(){
   <input id="newAdminPinConfirm" type="password" placeholder="Confirm New PIN">
   <button class="btn" style="background:#FFC600;color:#111" onclick="changeAdminPin()">🔑 CHANGE MY PIN</button></div></div>
   <div style="margin-top:12px"><b>Existing Admins (${(admins||[]).length})</b></div>
-  ${(admins||[]).map(a=>`<div class="room-row"><div><b>${a.admin_name} • ${a.role.toUpperCase()}</b><br><small>Created by ${a.created_by||'-'} • ${new Date(a.created_at).toLocaleString()} • ${a.is_blocked?'⛔ BLOCKED':''}</small></div>${currentAdminRole==='super'&&a.admin_name!==currentAdminName?`<button class="join-btn" style="background:#e74c3c" onclick="blockAdmin('${a.admin_name}')">⛔ BLOCK</button>`:''}</div>`).join('')}`;
+  ${(admins||[]).map(a=>`<div class="room-row"><div><b>${a.admin_name} • ${a.role.toUpperCase()}</b><br><small>Created by ${a.created_by||'-'} • ${new Date(a.created_at).toLocaleString()} • ${a.is_blocked?'⛔ BLOCKED':''}</small></div>${currentAdminRole==='super'&&a.admin_name!==currentAdminName?``${a.is_blocked?`<button class="join-btn" style="background:#1AB5A6" onclick="unblockAdmin('${a.admin_name}')">✅ UNBLOCK</button>`:`<button class="join-btn" style="background:#e74c3c" onclick="blockAdmin('${a.admin_name}')">⛔ BLOCK</button>`} <button class="join-btn" style="background:#333" onclick="deleteAdmin('${a.admin_name}')">🗑️ DELETE</button>``:''}</div>`).join('')}`;
 }
 async function createAdminAccount(){
   if(currentAdminRole!=='super')return alert('Only Super Admin can create admins');
@@ -547,6 +547,8 @@ async function changeAdminPin(){
   alert('✅ PIN CHANGED!\nNext time login with: '+currentAdminName+' / your new PIN\nWrite it down - I cannot recover it for you.');
 }
 async function blockAdmin(name){if(!confirm('BLOCK admin '+name+'?'))return;await supabase.from('dice_admins').update({is_blocked:true}).eq('admin_name',name);await logAdminAction(currentAdminName,'block_admin',`Blocked admin ${name}`);loadAdminAdmins()}
+  async function unblockAdmin(name){if(!confirm('UNBLOCK admin '+name+'?'))return;await supabase.from('dice_admins').update({is_blocked:false}).eq('admin_name',name);await logAdminAction(currentAdminName,'unblock_admin',`Unblocked admin ${name}`);loadAdminAdmins()}
+async function deleteAdmin(name){if(!confirm('DELETE admin '+name+' FOREVER? They will not be able to login.'))return;await supabase.from('dice_admins').delete().eq('admin_name',name);await logAdminAction(currentAdminName,'delete_admin',`Deleted admin ${name}`);alert('🗑️ Admin '+name+' deleted');loadAdminAdmins()}
 async function loadAdminAudit(){
   const{data}=await supabase.from('dice_admin_logs').select('*').order('created_at',{ascending:false}).limit(100);
   document.getElementById('adminAudit').innerHTML=`<div style="font-size:12px;color:#aaa;margin-bottom:6px">Who did what - every approval, block, jackpot action is logged here</div>`+((data||[]).length?data.map(l=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${l.admin_name}</b> • <span style="color:#FFC600">${l.action}</span><br>${l.details||''}<br><small>${l.target_name||''} ${l.target_momo||''} • ${new Date(l.created_at).toLocaleString()}</small></div>`).join(''):'<div style="color:#aaa">No logs yet</div>');
