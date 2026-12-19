@@ -62,7 +62,7 @@ async function createBSRoom(){
   setupPlacement();startBSPoll();
 }
 async function loadBSRooms(){
-  const u=bsUser();const{data}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false});
+ const u=bsUser();const{data,error}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false});if(error){document.getElementById('bsRoomsList').innerHTML='❌ '+error.message;return;}
   const list=document.getElementById('bsRoomsList');let html='';
   const playing=(data||[]).filter(r=>r.status==='playing'&&u&&(r.host_momo===u.momo||r.player2_momo===u.momo));
   playing.forEach(r=>{html+=`<div style="background:#1a5a2a;padding:14px;border-radius:16px;border:2px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>▶ RESUME GAME</b><br><small>Code ${r.code} • Stake ${r.stake}</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:10px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">RESUME</button></div>`});
