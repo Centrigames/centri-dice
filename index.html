@@ -854,6 +854,22 @@ async function ludoFinish(winner){
   const wGets=(12+loserRemaining)*per;
   ludoState.winner=winner; ludoState.paid=true;
   await supabase.from('ludo_rooms').update({status:'finished',state:ludoState}).eq('code',ludoRoom.code);
+    // === LUDO -> ADMIN RESULTS LOG (no money to Admin) ===
+  if(ludoRoom.host_momo===myMoMo){
+    await supabase.from('dice_results').insert([{
+      room_code: ludoRoom.code,
+      player1_name: 'RED - Ludo',
+      player2_name: 'YELLOW - Ludo',
+      host_momo: ludoRoom.host_momo,
+      player2_momo: ludoRoom.player2_momo,
+      host_won_usd: winner==='red' ? wGets : lGets,
+      player2_won_usd: winner==='red' ? lGets : wGets,
+      champion: winner.toUpperCase() + ' | Ludo | Pot ' + pot + ' | House ' + house,
+      jackpot_winner: null,
+      jackpot_amount: 0
+    }]);
+  }
+  // === END ADMIN LOG ===
   if(wGets>0) await updateWallet(wMomo,wGets,`Ludo Win - Room ${ludoRoom.code} - ${12+loserRemaining} squares`);
   if(lGets>0) await updateWallet(lMomo,lGets,`Ludo Loss - Room ${ludoRoom.code} - ${loserMoved} squares`);
   renderLudo(); showLudoResult(winner, ludoRoom);
