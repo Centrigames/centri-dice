@@ -856,7 +856,7 @@ async function ludoFinish(winner){
   await supabase.from('ludo_rooms').update({status:'finished',state:ludoState}).eq('code',ludoRoom.code);
     // === LUDO -> ADMIN RESULTS LOG (no money to Admin) ===
   if(ludoRoom.host_momo===myMoMo){
-    await supabase.from('dice_results').insert([{
+    await supabase.from('ludo_results').insert([{
       room_code: ludoRoom.code,
       player1_name: 'RED - Ludo',
       player2_name: 'YELLOW - Ludo',
@@ -864,7 +864,9 @@ async function ludoFinish(winner){
       player2_momo: ludoRoom.player2_momo,
       host_won_usd: winner==='red' ? wGets : lGets,
       player2_won_usd: winner==='red' ? lGets : wGets,
-      champion: winner.toUpperCase() + ' | Ludo | Pot ' + pot + ' | House ' + house,
+      champion: winner.toUpperCase(),
+pot: pot,
+house: house,
       jackpot_winner: null,
       jackpot_amount: 0
     }]);
