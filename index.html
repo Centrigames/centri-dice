@@ -404,13 +404,14 @@ async function checkAdmin(){
   loadAdmin();
 }
 function adminTab(t){
-  const tabs=['deposits','withdrawals','wallets','results','pots','posts','jackpot','admins','audit'];
-  tabs.forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));
+ const tabs=['deposits','withdrawals','wallets','results','pots','posts','jackpot','admins','audit','users'];
+  setTimeout(()=>{if(!document.getElementById('aTab10')){let b=document.createElement('button');b.id='aTab10';b.textContent='🔍 Search User';b.onclick=()=>adminTab('users');let first=document.getElementById('aTab1');if(first&&first.parentNode)first.parentNode.appendChild(b);}},500);
+  tabs.forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1))?.classList.toggle('hidden',k!==t);
   tabs.forEach((k,i)=>{
     const btn=document.getElementById('aTab'+(i+1));
     if(btn) btn.className = (k===t ? 'on' : '');
   });
-  if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit()
+  if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit();if(t==='users')loadAdminUsers()
 }
 async function loadAdminStats(){
     if(currentAdminRole!=='super'){document.getElementById('adminStats').style.display='none';return;}
@@ -446,6 +447,25 @@ async function loadAdminStats(){
   // === LUDO RESULTS - show below Dice results ===
 document.getElementById('adminResults').innerHTML += (ludoRes||[]).map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:12px">🎲 <b>LUDO ${r.room_code}</b> - Champion: ${r.champion} | Pot: ${r.pot} | House: ${r.house} | ${r.player1_name} won ${r.host_won_usd} | ${r.player2_name} won ${r.player2_won_usd} <button onclick="adminDeleteLudoResult(${r.id})" style="background:#e74c3c;border:0;color:#fff;padding:3px 8px;border-radius:99px;font-size:11px">Delete</button></div>`).join('');
 loadAdminStats();loadAdminPots();loadAdminPosts();loadAdminJackpot();
+}
+  async function loadAdminUsers(){
+let box=document.getElementById('adminUsers');
+if(!box){box=document.createElement('div');box.id='adminUsers';document.getElementById('adminPanel').appendChild(box);}
+box.innerHTML='<h3>🔍 Search User</h3><input id="adminUserSearch" placeholder="Enter name or MoMo number" style="width:70%;padding:8px"><button onclick="searchAdminUser()">Search</button><div id="adminUserResult" style="margin-top:10px"></div>';
+}
+async function searchAdminUser(){
+let q=document.getElementById('adminUserSearch').value.trim();if(!q)return alert('Enter name or number');
+let {data}=await supabase.from('dice_wallets').select('*').or('player_name.ilike.%'+q+'%,momo.ilike.%'+q+'%').limit(10);
+if(!data||!data.length){document.getElementById('adminUserResult').innerHTML='No user found';return;}
+document.getElementById('adminUserResult').innerHTML=data.map(w=>'<div style="border:1px solid #333;padding:8px;margin:5px 0"><b>'+w.player_name+'</b> | '+w.momo+' | Bal: E'+w.balance+'<br><button onclick="adminAdjustWallet(\''+w.momo+'\',1)">+ Credit</button> <button onclick="adminAdjustWallet(\''+w.momo+'\',-1)">- Debit</button></div>').join('');
+}
+async function adminAdjustWallet(momo,dir){
+if(currentAdminRole!=='super')return alert('Super only');
+let amt=parseFloat(prompt((dir>0?'Credit':'Debit')+' amount for '+momo));if(!amt||amt<=0)return;
+let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(!w)return alert('Wallet not found');
+let nb=w.balance+dir*amt;await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);
+await supabase.from('dice_audit').insert({admin:currentAdminName||'admin',action:(dir>0?'credit':'debit')+' E'+amt+' to '+w.player_name+' ('+momo+')'});
+alert('Done. New balance: E'+nb);searchAdminUser();
 }
 async function approveDeposit(id,momo,amt,playerName){if(currentAdminRole==='viewer')return alert('Viewer cannot approve');await supabase.from('dice_deposits').update({status:'approved',approved_by:currentAdminName,approved_at:new Date().toISOString()}).eq('id',id);const{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(data)await supabase.from('dice_wallets').update({balance:Number(data.balance||0)+Number(amt)}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:playerName||'Player',momo:momo,balance:Number(amt)});await logAdminAction(currentAdminName,'approve_deposit',`Approved deposit +${amt} to ${playerName} (${momo}) - ID ${id}`,momo,playerName);alert('Approved +'+amt);loadAdmin()}
 async function rejectDeposit(id,playerName){await supabase.from('dice_deposits').update({status:'rejected',approved_by:currentAdminName}).eq('id',id);await logAdminAction(currentAdminName,'reject_deposit',`Rejected deposit ID ${id} for ${playerName}`,null,playerName);loadAdmin()}
@@ -754,6 +774,9 @@ async function joinLudoRoom(code){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
   if(!data||data.status!=='waiting') return alert('Room gone');
   if(data.host_momo===u.momo) return alert('This is your own room! Wait for opponent on another phone.');
+  const {data:udata2} = await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+const myBal2 = parseFloat(udata2?.balance ?? udata2?.wallet ?? udata2?.amount ?? 0);
+if(myBal2 < data.stake) return alert('❌ Insufficient wallet to JOIN! Balance: E'+myBal2+' | Stake needed: E'+data.stake);
   await updateWallet(u.momo,-data.stake,'Ludo Stake - Join '+code);
   await supabase.from('ludo_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'playing'}).eq('code',code);
   ludoRoom={...data,status:'playing',player2_momo:u.momo}; ludoMyColor='yellow'; ludoState=fixLudoState(data.state); ludoResultShown=false;
