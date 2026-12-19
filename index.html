@@ -754,6 +754,9 @@ async function joinLudoRoom(code){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
   if(!data||data.status!=='waiting') return alert('Room gone');
   if(data.host_momo===u.momo) return alert('This is your own room! Wait for opponent on another phone.');
+  const {data:udata2} = await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+const myBal2 = parseFloat(udata2?.balance ?? udata2?.wallet ?? udata2?.amount ?? 0);
+if(myBal2 < data.stake) return alert('❌ Insufficient wallet to JOIN! Balance: E'+myBal2+' | Stake needed: E'+data.stake);
   await updateWallet(u.momo,-data.stake,'Ludo Stake - Join '+code);
   await supabase.from('ludo_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'playing'}).eq('code',code);
   ludoRoom={...data,status:'playing',player2_momo:u.momo}; ludoMyColor='yellow'; ludoState=fixLudoState(data.state); ludoResultShown=false;
