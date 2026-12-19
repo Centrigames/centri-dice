@@ -519,7 +519,7 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V10 - FULL - GREEN RING GLOW + BIG PAWN ===== -->
+<!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX ALL SQUARES ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
@@ -795,6 +795,14 @@ async function ludoRoll(){
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
   renderLudo();
 }
+function ludoTapSquare(s){
+  if(!ludoState || ludoState.winner) return;
+  const pl=ludoState.turn;
+  if(pl!==ludoMyColor) return;
+  if(ludoState[pl].pos!==s) return;
+  if(!ludoCanMove(pl)) return;
+  ludoTapToken(pl);
+}
 async function ludoTapToken(player){
   if(player!==ludoMyColor) return alert('That is not your pawn! You are ' + ludoDisplayName(ludoMyColor));
   if(!isMyTurn()) return;
@@ -850,9 +858,9 @@ function renderLudo(){
     let fg = '#fff';
     let greenGlow = 'border:4px solid #00ff00 !important;box-shadow:0 0 16px 6px #00ff00;transform:scale(1.5);z-index:2;position:relative;';
     let pawnHtml='';
-    if(hasRed) pawnHtml+=`<span class="ludo-pawn" style="background:#ff3b30;color:#fff;width:42px;height:42px;${glow && ludoState.turn==='red' ? greenGlow : ''}">♟</span>`;
-    if(hasGold) pawnHtml+=`<span class="ludo-pawn" style="background:#FFD700;color:#000;width:42px;height:42px;${glow && ludoState.turn==='yellow' ? greenGlow : ''}">♟</span>`;
-    track.innerHTML+=`<div style="background:${bg};color:${fg};padding:14px;border-radius:12px;font-weight:900;border:1px solid ${isStart?'#000':'#2a4a7a'};cursor:pointer" data-s="${s}">${(s===4||s===9)?'★ ':''}${s}<br>${pawnHtml||'<span style="opacity:0.3">·</span>'}</div>`;
+    if(hasRed) pawnHtml+=`<span onclick="ludoTapSquare(${s});event.stopPropagation()" class="ludo-pawn" style="background:#ff3b30;color:#fff;width:42px;height:42px;${glow && ludoState.turn==='red' ? greenGlow : ''}">♟</span>`;
+    if(hasGold) pawnHtml+=`<span onclick="ludoTapSquare(${s});event.stopPropagation()" class="ludo-pawn" style="background:#FFD700;color:#000;width:42px;height:42px;${glow && ludoState.turn==='yellow' ? greenGlow : ''}">♟</span>`;
+    track.innerHTML+=`<div onclick="ludoTapSquare(${s})" style="background:${bg};color:${fg};padding:16px;border-radius:12px;font-weight:900;border:1px solid ${isStart?'#000':'#2a4a7a'};cursor:pointer;min-height:64px" data-s="${s}">${(s===4||s===9)?'★ ':''}${s}<br>${pawnHtml||'<span style="opacity:0.3">·</span>'}</div>`;
   }
   document.getElementById('redHome').innerText=ludoMoved('red')+'/12 SQUARES'; document.getElementById('yellowHome').innerText=ludoMoved('yellow')+'/12 SQUARES';
   const baseHtml=(pl,bg,fg)=>{
