@@ -704,6 +704,9 @@ async function createLudoRoom(){
     const stake = parseFloat(document.getElementById('ludoStake').value);
     if(!stake || stake <= 0) return alert('Enter stake');
     const u = getLudoUser(); if(!u || !u.momo) return alert('Please login first');
+    const {data:udata} = await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+const myBal = parseFloat(udata?.balance ?? udata?.wallet ?? udata?.amount ?? 0);
+if(myBal < stake) return alert('❌ Insufficient wallet! Balance: E'+myBal+' | Stake needed: E'+stake);
     const code = Math.random().toString(36).slice(2,6).toUpperCase();
     const state = {red:{pos:0}, yellow:{pos:0}, turn:'red', dice:0, canMove:false, winner:null, paid:false};
     const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:u.name, host_momo:u.momo, stake, status:'waiting', state}]).select().single();
