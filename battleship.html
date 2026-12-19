@@ -40,7 +40,7 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 <script>
 
 const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
-const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+var supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let bsRoom=null,bsState=null,bsMySide=null,bsPoll=null,bsTimerInt=null,bsTimeLeft=30,bsLastWrite=0,bsResultShown=false,myShips=[],myShots=[],myName="",myMoMo="";
 try{let s=localStorage.getItem('centri_login');if(s){let v=JSON.parse(s);myMoMo=v.momo||v.username||v.phone||v.name||"";myName=v.name||v.username||"Player";}}catch(e){}
 async function updateWallet(momo,amount){try{let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=parseFloat(data?.balance??data?.wallet??data?.amount??0);await supabase.from('dice_wallets').update({balance:bal+amount}).eq('momo',momo);}catch(e){console.log(e)}}
