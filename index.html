@@ -519,7 +519,7 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX ALL SQUARES ===== -->
+<!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX + KILL POPUP ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
@@ -576,8 +576,11 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
   </div>
 </div>
 
+<!-- KILL POPUP - middle, red bar, 2s -->
+<div id="ludoKillPopup" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10001;background:#ff0000;color:#fff;padding:14px 22px;border-radius:14px;border:3px solid #fff;font-weight:900;font-size:18px;text-align:center;box-shadow:0 0 25px rgba(255,0,0,0.8)">😈 GOLD Killed, Moved back to Base</div>
+
 <script>
-let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false,ludoLastWrite=0,ludoNoMoveLeft=0,ludoNoMoveInt=null;
+let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false,ludoLastWrite=0,ludoNoMoveLeft=0,ludoNoMoveInt=null,ludoKillShownFor=0;
 function ludoDisplayName(c){ return c==='yellow' ? 'GOLD' : 'RED'; }
 function ludoMoved(pl){ const p=ludoState[pl]?.pos ?? 0; if(p===13) return 12; if(p===0) return 0; return p; }
 function ludoCanMove(pl){
@@ -598,6 +601,14 @@ function fixLudoState(s){
   });
   if(typeof s.dice!=='number') s.dice=0;
   return s;
+}
+function showLudoKillPopup(victim){
+  const pop=document.getElementById('ludoKillPopup');
+  if(!pop) return;
+  const victimName = ludoDisplayName(victim);
+  pop.innerText = `😈 ${victimName} Killed, Moved back to Base`;
+  pop.style.display='block';
+  setTimeout(()=>{ pop.style.display='none'; },2000);
 }
 function ludoTalk(){
   if(!ludoState || !ludoRoom) return;
@@ -813,6 +824,7 @@ async function ludoTapToken(player){
   let killed=false;
   if(newPos>=1 && newPos<=12 && newPos!==4 && newPos!==9 && ludoState[opp].pos===newPos){
     ludoState[opp].pos=0; killed=true;
+    ludoState.lastKill={victim:opp, at:Date.now()};
   }
   ludoState[me].pos=newPos;
   if(newPos===13) return ludoFinish(me);
@@ -821,8 +833,8 @@ async function ludoTapToken(player){
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
   renderLudo();
   if(killed){
-    document.getElementById('ludoMsg').innerText=`💥 You killed ${ludoDisplayName(opp)}! Back to BASE!`;
-    setTimeout(()=>{ ludoTalk(); },2000);
+    ludoKillShownFor=ludoState.lastKill.at;
+    showLudoKillPopup(opp);
   }
   if(d===6){
     startLudoTimer();
@@ -847,7 +859,12 @@ async function ludoFinish(winner){
   renderLudo(); showLudoResult(winner, ludoRoom);
 }
 function renderLudo(){
-  if(!ludoState) return; ludoState=fixLudoState(ludoState); const track=document.getElementById('ludoTrack'); track.innerHTML='';
+  if(!ludoState) return; ludoState=fixLudoState(ludoState);
+  if(ludoState.lastKill && ludoState.lastKill.at && Date.now()-ludoState.lastKill.at < 3000 && ludoKillShownFor!==ludoState.lastKill.at){
+    ludoKillShownFor=ludoState.lastKill.at;
+    showLudoKillPopup(ludoState.lastKill.victim);
+  }
+  const track=document.getElementById('ludoTrack'); track.innerHTML='';
   for(let s=1;s<=12;s++){
     let isStart=(s===1||s===4||s===9);
     let hasRed=ludoState.red.pos===s, hasGold=ludoState.yellow.pos===s;
