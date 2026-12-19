@@ -406,7 +406,7 @@ async function checkAdmin(){
 function adminTab(t){
  const tabs=['deposits','withdrawals','wallets','results','pots','posts','jackpot','admins','audit','users'];
   setTimeout(()=>{if(!document.getElementById('aTab10')){let b=document.createElement('button');b.id='aTab10';b.textContent='🔍 Search User';b.onclick=()=>adminTab('users');let first=document.getElementById('aTab1');if(first&&first.parentNode)first.parentNode.appendChild(b);}},500);
-  tabs.forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));
+  tabs.forEach(k=>document.getElementById('admin'+k.charAt(0).toUpperCase()+k.slice(1))?.classList.toggle('hidden',k!==t);
   tabs.forEach((k,i)=>{
     const btn=document.getElementById('aTab'+(i+1));
     if(btn) btn.className = (k===t ? 'on' : '');
