@@ -519,7 +519,7 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V6 - FULL - GOLD FIX - 10s NO-MOVE - GREEN HOME - RESULT POPUP ===== -->
+<!-- ===== LUDO V8 - FULL - POLL STALE DICE FIX ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
@@ -551,7 +551,6 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
 
   <div style="display:grid;grid-template-columns:1fr 90px;gap:10px;margin:14px 0">
     <div id="ludoTrack" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
-    <!-- HOME - solid green, just Home -->
     <div style="background:green;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:10px;color:#fff;font-size:20px;font-weight:900">Home</div>
   </div>
 
@@ -569,7 +568,6 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
   </div>
 </div>
 
-<!-- RESULT POPUP - like Dice Battle - for BOTH players -->
 <div id="ludoResultPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:10000;align-items:center;justify-content:center;padding:16px">
   <div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center;color:#fff">
     <h2 id="ludoResultTitle" style="margin:0">🏆 RED WINS!</h2>
@@ -579,9 +577,8 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
 </div>
 
 <script>
-let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false;
+let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false,ludoLastWrite=0;
 function ludoMoved(pl){ const p=ludoState[pl]?.pos ?? 0; if(p===13) return 12; if(p===0) return 0; return p; }
-// GOLD FIX: recompute can-move from dice+pos, never trust stale canMove flag
 function ludoCanMove(pl){
   if(!ludoState || ludoState.winner) return false;
   if(ludoState.turn!==pl) return false;
@@ -708,16 +705,13 @@ function startLudoPoll(){
   clearInterval(ludoPollInt);
   ludoPollInt=setInterval(async()=>{
     if(!ludoRoom) return;
+    if(Date.now()-ludoLastWrite < 3000) return;
     const {data}=await supabase.from('ludo_rooms').select('*').eq('code',ludoRoom.code).single();
     if(!data) return;
     const wasWaiting = ludoRoom.status==='waiting';
-    const oldDice = ludoState?.dice, oldTurn = ludoState?.turn;
     ludoRoom=data; ludoState=fixLudoState(data.state);
-    // If opponent finished the game, show popup on MY phone too
     if(data.status==='finished' && data.state?.winner){ showLudoResult(data.state.winner, data); renderLudo(); return; }
     if(wasWaiting && data.status==='playing'){ document.getElementById('ludoMsg').innerText='GOLD joined! 🔴 RED starts - Roll a SIX'; startLudoTimer(); }
-    // Keep my local dice if DB is stale (DB dice 0 but I just rolled)
-    if(data.state && data.state.dice===0 && oldDice!==0 && oldTurn===ludoMyColor && ludoState.turn===ludoMyColor){ ludoState.dice=oldDice; }
     renderLudo();
   },2000);
 }
@@ -728,15 +722,13 @@ function startLudoTimer(){
     ludoTimeLeft--; const el2=document.getElementById('ludoTimer'); if(el2) el2.innerText=ludoTimeLeft;
     if(ludoTimeLeft<=0){
       clearInterval(ludoTimerInt);
-      // If I just rolled and need to tap, give extra 15s - don't steal turn
       if(ludoState && ludoCanMove(ludoMyColor)){ ludoTimeLeft=15; startLudoTimer(); return; }
       if(isMyTurn()) ludoPassTurn();
-      else { startLudoTimer(); } // opponent turn - keep counting, poll will sync
+      else { startLudoTimer(); }
     }
   },1000);
 }
 function startNoMoveTimer(){
-  // No move = only 10 seconds, then pass
   clearInterval(ludoTimerInt); ludoTimeLeft=10;
   const el=document.getElementById('ludoTimer'); if(el) el.innerText=ludoTimeLeft;
   ludoTimerInt=setInterval(()=>{
@@ -744,7 +736,7 @@ function startNoMoveTimer(){
     if(ludoTimeLeft<=0){ clearInterval(ludoTimerInt); if(isMyTurn()) ludoPassTurn(); }
   },1000);
 }
-async function ludoPassTurn(){ if(!ludoState||ludoState.winner) return; ludoState.turn=ludoState.turn==='red'?'yellow':'red'; ludoState.dice=0; ludoState.canMove=false; await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); startLudoTimer(); renderLudo(); }
+async function ludoPassTurn(){ if(!ludoState||ludoState.winner) return; ludoState.turn=ludoState.turn==='red'?'yellow':'red'; ludoState.dice=0; ludoState.canMove=false; ludoLastWrite=Date.now(); await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); startLudoTimer(); renderLudo(); }
 async function ludoRoll(){
   if(!ludoState||ludoState.winner) return;
   if(ludoRoom.status!=='playing') return alert('Waiting for opponent to join...');
@@ -756,34 +748,42 @@ async function ludoRoll(){
   ludoState.canMove=can;
   if(!can){
     document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — No move possible. Passing in 10s...`;
+    ludoLastWrite=Date.now();
     await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
     renderLudo(); startNoMoveTimer();
     setTimeout(()=>{ if(isMyTurn() && !ludoCanMove(me)) ludoPassTurn(); },10000);
     return;
   }
   document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — TAP your glowing ♟️ pawn`;
+  ludoLastWrite=Date.now();
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
   renderLudo();
 }
 async function ludoTapToken(player){
   if(player!==ludoMyColor) return alert('That is not your pawn! You are ' + (ludoMyColor||'').toUpperCase());
   if(!isMyTurn()) return;
-  // GOLD FIX: recompute, don't rely on stale canMove
   if(!ludoCanMove(player)) return;
   const d=ludoState.dice, me=ludoState.turn, opp=me==='red'?'yellow':'red'; let pos=ludoState[me].pos;
-  let newPos = (pos===0) ? 1 : pos+d;
+  const fromBase = (pos===0);
+  let newPos = fromBase ? 1 : pos+d;
   if(newPos>=1 && newPos<=12 && newPos!==4 && newPos!==9 && ludoState[opp].pos===newPos){
     ludoState[opp].pos=0;
     document.getElementById('ludoMsg').innerText=`💥 You killed ${opp.toUpperCase()}! Back to BASE!`;
   }
   ludoState[me].pos=newPos;
   if(newPos===13) return ludoFinish(me);
-  if(d===6){ ludoState.dice=0; ludoState.canMove=false; document.getElementById('ludoMsg').innerText='You rolled SIX — Roll again!'; }
-  else{ await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); ludoPassTurn(); return; }
-  renderLudo(); await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
+  ludoState.dice=0; ludoState.canMove=false;
+  ludoLastWrite=Date.now();
+  await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
+  renderLudo();
+  if(d===6){
+    document.getElementById('ludoMsg').innerText = fromBase ? 'You came OUT on square 1! Roll again!' : 'You rolled SIX — Roll again!';
+    startLudoTimer();
+  } else {
+    ludoPassTurn(); return;
+  }
 }
 async function ludoFinish(winner){
-  // Pay only ONCE - winner's device pays, loser device just shows popup via poll
   if(ludoState.paid){ showLudoResult(winner, ludoRoom); return; }
   clearInterval(ludoTimerInt);
   const loser=winner==='red'?'yellow':'red';
@@ -805,7 +805,6 @@ function renderLudo(){
   for(let s=1;s<=12;s++){
     let isStart=(s===1||s===4||s===9);
     let hasRed=ludoState.red.pos===s, hasGold=ludoState.yellow.pos===s;
-    // Glow from dice+pos, not stale flag - fixes GOLD
     let glow = false;
     if(ludoState.turn==='red' && hasRed && ludoState.turn===ludoMyColor) glow = ludoCanMove('red');
     if(ludoState.turn==='yellow' && hasGold && ludoState.turn===ludoMyColor) glow = ludoCanMove('yellow');
@@ -829,6 +828,6 @@ function renderLudo(){
   updateDiceGlow();
 }
 </script>
-<!-- ===== END LUDO V6 ===== -->
+<!-- ===== END LUDO V8 ===== -->
 </body>
 </html>
