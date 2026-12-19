@@ -311,7 +311,7 @@ function startBSPoll(){
   // Only host pays to avoid double-pay
   if(bsMySide==='host'){
     await updateWallet(wMomo,winAmt);
-    try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house]}]);}catch(e){}
+  try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house}]);}catch(e){}
   }
   renderBSBattle();showBSResult(winner,bsRoom);
 }
