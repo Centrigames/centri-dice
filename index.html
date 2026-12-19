@@ -413,6 +413,8 @@ function adminTab(t){
   if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit()
 }
 async function loadAdminStats(){
+    if(currentAdminRole!=='super'){document.getElementById('adminStats').style.display='none';return;}
+  document.getElementById('adminStats').style.display='block';
   const {data:allPlayers} = await supabase.from('dice_players').select('id').limit(5000);
   const {data:allWallets} = await supabase.from('dice_wallets').select('momo,balance');
   const {data:allDeps} = await supabase.from('dice_deposits').select('amount,status').limit(1000);
