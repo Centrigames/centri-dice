@@ -412,7 +412,26 @@ function adminTab(t){
   });
   if(t==='pots')loadAdminPots();if(t==='posts')loadAdminPosts();if(t==='jackpot')loadAdminJackpot();if(t==='admins')loadAdminAdmins();if(t==='audit')loadAdminAudit()
 }
-async function loadAdmin(){
+async function loadAdminStats(){
+  const {data:allPlayers} = await supabase.from('dice_players').select('id').limit(5000);
+  const {data:allWallets} = await supabase.from('dice_wallets').select('momo,balance');
+  const {data:allDeps} = await supabase.from('dice_deposits').select('amount,status').limit(1000);
+  const {data:allWds} = await supabase.from('dice_withdrawals').select('amount,status').limit(1000);
+  const since72 = new Date(Date.now() - 72*60*60*1000).toISOString();
+  const {data:diceDone} = await supabase.from('dice_results').select('host_name,player2_name,champion,created_at').gte('created_at',since72).limit(500);
+  const {data:ludoDone} = await supabase.from('ludo_results').select('player1_name,player2_name,champion,created_at').gte('created_at',since72).limit(500);
+  let regs = (allPlayers||[]).length;
+  let depTotal = (allDeps||[]).filter(d=>d.status==='approved').reduce((s,d)=>s+Number(d.amount||0),0);
+  let depPending = (allDeps||[]).filter(d=>d.status==='pending').length;
+  let wdTotal = (allWds||[]).filter(w=>w.status==='approved').reduce((s,w)=>s+Number(w.amount||0),0);
+  let wdPending = (allWds||[]).filter(w=>w.status==='pending').length;
+  let activeSet = new Set();
+  (diceDone||[]).forEach(r=>{ if(r.host_name) activeSet.add(r.host_name); if(r.player2_name) activeSet.add(r.player2_name); });
+  (ludoDone||[]).forEach(r=>{ if(r.player1_name) activeSet.add(r.player1_name); if(r.player2_name) activeSet.add(r.player2_name); });
+  let totalWalletBalance = (allWallets||[]).reduce((s,w)=>s+Number(w.balance||0),0);
+  document.getElementById('adminStats').innerHTML = `<div style="font-weight:900;color:#FFC600;margin-bottom:8px">📊 DASHBOARD</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center"><div style="background:#13294a;padding:10px;border-radius:10px"><div style="font-size:22px;font-weight:900">${regs}</div><div style="font-size:11px;color:#aaa">👥 REGISTRATIONS<br>(dice_players)</div></div><div style="background:#13294a;padding:10px;border-radius:10px"><div style="font-size:22px;font-weight:900;color:#1AB5A6">${activeSet.size}</div><div style="font-size:11px;color:#aaa">🟢 ACTIVE PLAYERS<br>(finished game in 72hrs)</div></div><div style="background:#13294a;padding:10px;border-radius:10px"><div style="font-size:18px;font-weight:900;color:#2ecc71">E ${depTotal.toFixed(2)}</div><div style="font-size:11px;color:#aaa">💰 TOTAL DEPOSITS<br>Approved • ${depPending} pending</div></div><div style="background:#13294a;padding:10px;border-radius:10px"><div style="font-size:18px;font-weight:900;color:#e74c3c">E ${wdTotal.toFixed(2)}</div><div style="font-size:11px;color:#aaa">💸 TOTAL WITHDRAWALS<br>Paid • ${wdPending} pending</div></div></div><div style="margin-top:8px;font-size:12px;color:#aaa;text-align:center">Total Player Balances Held: <b style="color:#fff">E ${totalWalletBalance.toFixed(2)}</b></div>`;
+}
+  async function loadAdmin(){
   const{data:deps}=await supabase.from('dice_deposits').select('*').order('created_at',{ascending:false}).limit(30);
   const{data:wds}=await supabase.from('dice_withdrawals').select('*').order('created_at',{ascending:false}).limit(30);
   const{data:wallets}=await supabase.from('dice_wallets').select('*').order('balance',{ascending:false}).limit(20);
@@ -424,7 +443,7 @@ async function loadAdmin(){
   document.getElementById('adminResults').innerHTML=(results||[]).map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${r.room_code} • Champion: ${r.champion}</b><br>${r.host_name}: ${fmt(r.host_won_usd)} • ${r.player2_name}: ${fmt(r.player2_won_usd)} <button onclick="adminDeleteResult(${r.id})" style="background:#e74c3c;border:0;color:#fff;border-radius:6px;padding:3px 8px;font-size:11px">🗑️ Delete</button></div>`).join('');
   // === LUDO RESULTS - show below Dice results ===
 document.getElementById('adminResults').innerHTML += (ludoRes||[]).map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:12px">🎲 <b>LUDO ${r.room_code}</b> - Champion: ${r.champion} | Pot: ${r.pot} | House: ${r.house} | ${r.player1_name} won ${r.host_won_usd} | ${r.player2_name} won ${r.player2_won_usd} <button onclick="adminDeleteLudoResult(${r.id})" style="background:#e74c3c;border:0;color:#fff;padding:3px 8px;border-radius:99px;font-size:11px">Delete</button></div>`).join('');
-  loadAdminPots();loadAdminPosts();loadAdminJackpot();
+loadAdminStats();loadAdminPots();loadAdminPosts();loadAdminJackpot();
 }
 async function approveDeposit(id,momo,amt,playerName){if(currentAdminRole==='viewer')return alert('Viewer cannot approve');await supabase.from('dice_deposits').update({status:'approved',approved_by:currentAdminName,approved_at:new Date().toISOString()}).eq('id',id);const{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(data)await supabase.from('dice_wallets').update({balance:Number(data.balance||0)+Number(amt)}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:playerName||'Player',momo:momo,balance:Number(amt)});await logAdminAction(currentAdminName,'approve_deposit',`Approved deposit +${amt} to ${playerName} (${momo}) - ID ${id}`,momo,playerName);alert('Approved +'+amt);loadAdmin()}
 async function rejectDeposit(id,playerName){await supabase.from('dice_deposits').update({status:'rejected',approved_by:currentAdminName}).eq('id',id);await logAdminAction(currentAdminName,'reject_deposit',`Rejected deposit ID ${id} for ${playerName}`,null,playerName);loadAdmin()}
