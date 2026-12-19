@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CENTRI BATTLESHIP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1628;color:#fff;font-family:Arial;padding:16px}
+.btn{width:100%;padding:14px;background:#FFD700;color:#000;font-weight:900;border:0;border-radius:12px;font-size:16px;cursor:pointer}
+.btn2{width:100%;padding:12px;background:#13294a;color:#fff;font-weight:700;border:1px solid #2a4a7a;border-radius:12px;cursor:pointer;margin-top:10px}
+input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:1px solid #2a4a7a;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:10px 0}
+.cell{aspect-ratio:1;background:#13294a;border:1px solid #2a4a7a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
+.cell.ship{background:#1AB5A6}.cell.hit{background:#ff3b30}.cell.fakehit{background:#ff3b30}.cell.miss{background:#333;color:#888}.cell.close{border:2px solid #FFD700}
+</style></head><body>
+<div style="max-width:520px;margin:auto">
+<h2 style="text-align:center">🚢 CENTRI BATTLESHIP</h2>
+<p style="text-align:center;color:#aaa">8x8 • 4 Ships • Cruiser 3 • Destroyer 2 • Patrol 2 • Decoy 1 (FAKE HIT!) • First to sink 3 real ships WINS</p>
+<div id="lobby">
+<div style="background:#13294a;padding:16px;border-radius:16px;border:1px solid #2a4a7a">
+<label>Stake (any amount)</label><input id="bsStake" type="number" value="10">
+<button class="btn" onclick="createBSRoom()">CREATE BATTLESHIP ROOM</button>
+<div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center">Winner takes Pot - 2% House • HIT = Shoot Again • Decoy looks like HIT but is FAKE</div>
+</div>
+<h3>Open Battleship Rooms</h3><div id="bsRoomsList">Loading...</div>
+<button class="btn2" onclick="location.href='index.html'">← BACK TO CENTRI</button>
+</div>
+<div id="game" style="display:none">
+<div id="bsMsg" style="background:#FFD700;color:#000;padding:12px;border-radius:12px;font-weight:900;text-align:center;margin:10px 0">Place your Cruiser (3)</div>
+<div style="text-align:center">⏰ <span id="bsTimer">Waiting...</span> | <span id="bsTurn"></span> | <b id="bsYouAre" style="color:#FFD700"></b></div>
+<div style="text-align:center;margin-top:8px">Room: <b id="bsCode"></b> • Stake: <b id="bsStakeShow"></b></div>
+<h3 id="placeTitle">🛡️ PLACE YOUR SHIPS — Tap Your Board</h3>
+<div id="myGrid" class="grid"></div>
+<div id="bsPlaceBtnWrap" style="display:none"><button class="btn" onclick="confirmBSPlacement()">✅ CONFIRM MY SHIPS — START BATTLE</button><button class="btn2" onclick="clearBSPlacement()">Clear Ships</button></div>
+<h3 id="enemyTitle" style="display:none">🎯 ENEMY WATERS — Tap to SHOOT</h3>
+<div id="enemyGrid" class="grid" style="display:none"></div>
+<div style="text-align:center;color:#aaa;font-size:13px">Your Hits: <b id="myHits" style="color:#FFD700">0/7</b> • Enemy Hits on You: <b id="enemyHits" style="color:#ff3b30">0/7</b></div>
+<button class="btn2" onclick="backToBSLobby()">← BACK TO LOBBY</button>
+</div>
+<div id="bsResult" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2 id="bsResultTitle">🏆 YOU WIN!</h2><div id="bsResultBody" style="margin:14px 0;line-height:1.8;text-align:left"></div><button class="btn" onclick="instantRematch()">⚡ INSTANT REMATCH</button><button class="btn2" onclick="closeBSResult()">BACK TO LOBBY</button></div></div>
+</div>
+<script>
+
+const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let bsRoom=null,bsState=null,bsMySide=null,bsPoll=null,bsTimerInt=null,bsTimeLeft=30,bsLastWrite=0,bsResultShown=false,myShips=[],myShots=[],myName="",myMoMo="";
+try{let s=localStorage.getItem('centri_login');if(s){let v=JSON.parse(s);myMoMo=v.momo||"";myName=v.name||v.username||"Player";}}catch(e){}
+async function updateWallet(momo,amount){try{let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=parseFloat(data?.balance??data?.wallet??data?.amount??0);await supabase.from('dice_wallets').update({balance:bal+amount}).eq('momo',momo);}catch(e){console.log(e)}}
+function bsUser(){if(myMoMo)return{name:myName,momo:myMoMo};return null;}// ===== LOBBY =====
+async function createBSRoom(){
+  const stake=parseFloat(document.getElementById('bsStake').value);
+  if(!stake||stake<=0)return alert('Enter stake');
+  const u=bsUser();if(!u||!u.momo)return alert('Please login in Centri first, then come back');
+  let{data:ud}=await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+  let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
+  if(bal<stake)return alert('❌ Insufficient wallet! Balance: E'+bal+' | Stake: E'+stake);
+  const code=Math.random().toString(36).slice(2,6).toUpperCase();
+  const state={phase:'placing',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0};
+  const{data,error}=await supabase.from('battleship_rooms').insert([{code,host_name:u.name,host_momo:u.momo,stake,status:'waiting',state}]).select().single();
+  if(error)return alert('Error: '+error.message);
+  await updateWallet(u.momo,-stake);
+  bsRoom=data;bsMySide='host';bsState=state;bsResultShown=false;myShips=[];
+  document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
+  setupPlacement();startBSPoll();
+}
+async function loadBSRooms(){
+  const u=bsUser();const{data}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false});
+  const list=document.getElementById('bsRoomsList');let html='';
+  const playing=(data||[]).filter(r=>r.status==='playing'&&u&&(r.host_momo===u.momo||r.player2_momo===u.momo));
+  playing.forEach(r=>{html+=`<div style="background:#1a5a2a;padding:14px;border-radius:16px;border:2px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>▶ RESUME GAME</b><br><small>Code ${r.code} • Stake ${r.stake}</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:10px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">RESUME</button></div>`});
+  const waiting=(data||[]).filter(r=>r.status==='waiting');
+  if(!waiting.length&&!playing.length)html+='No open rooms. Create one!';
+  waiting.forEach(r=>{
+    if(u&&r.host_momo===u.momo){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ⏳ WAITING...</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">WAITING...</button></div>`}
+    else{html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code}</small></div><button onclick="joinBSRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN</button></div>`}
+  });
+  list.innerHTML=html;
+}
+async function resumeBSRoom(code){
+  const{data}=await supabase.from('battleship_rooms').select('*').eq('code',code).single();
+  if(!data)return alert('Room gone');const u=bsUser();
+  bsRoom=data;bsMySide=(data.host_momo===u.momo)?'host':'joiner';bsState=data.state;bsResultShown=false;
+  document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
+  if(bsState.phase==='placing')setupPlacement();else renderBSBattle();
+  startBSPoll();if(bsState.phase==='battle')startBSTimer();
+}
+async function joinBSRoom(code){
+  const u=bsUser();if(!u)return alert('Login first');
+  const{data}=await supabase.from('battleship_rooms').select('*').eq('code',code).single();
+  if(!data||data.status!=='waiting')return alert('Room gone');
+  if(data.host_momo===u.momo)return alert('Your own room!');
+  let{data:ud}=await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+  let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
+  if(bal<data.stake)return alert('❌ Insufficient wallet! Balance: E'+bal+' | Stake: E'+data.stake);
+  await updateWallet(u.momo,-data.stake);
+  await supabase.from('battleship_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'playing'}).eq('code',code);
+  bsRoom={...data,status:'playing',player2_momo:u.momo};bsMySide='joiner';bsState=data.state;bsResultShown=false;myShips=[];
+  document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
+  setupPlacement();startBSPoll();
+}
+function backToBSLobby(){clearInterval(bsPoll);clearInterval(bsTimerInt);document.getElementById('game').style.display='none';document.getElementById('lobby').style.display='block';loadBSRooms();}
+function closeBSResult(){document.getElementById('bsResult').style.display='none';backToBSLobby();}
+async function instantRematch(){
+  document.getElementById('bsResult').style.display='none';
+  const stake=bsRoom.stake;const u=bsUser();
+  let{data:ud}=await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
+  let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
+  if(bal<stake)return alert('❌ Insufficient for rematch! Balance: E'+bal+' | Stake: E'+stake);
+  const code=Math.random().toString(36).slice(2,6).toUpperCase();
+  const state={phase:'placing',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0};
+  const{data}=await supabase.from('battleship_rooms').insert([{code,host_name:u.name,host_momo:u.momo,stake,status:'waiting',state}]).select().single();
+  await updateWallet(u.momo,-stake);bsRoom=data;bsMySide='host';bsState=state;bsResultShown=false;myShips=[];
+  setupPlacement();startBSPoll();
+}
+// ===== PLACEMENT =====
+const BS_SHIPS=[{name:'Cruiser',size:3},{name:'Destroyer',size:2},{name:'Patrol Boat',size:2},{name:'Decoy',size:1}];
+let bsPlacingIdx=0,bsCurrentCells=[];
+function setupPlacement(){
+  bsPlacingIdx=0;bsCurrentCells=[];myShips=[];
+  document.getElementById('bsCode').innerText=bsRoom.code;
+  document.getElementById('bsStakeShow').innerText='E'+bsRoom.stake;
+  document.getElementById('bsYouAre').innerText='YOU ARE '+(bsMySide==='host'?'HOST 🔴':'JOINER 🟡');
+  document.getElementById('placeTitle').style.display='block';
+  document.getElementById('myGrid').style.display='grid';
+  document.getElementById('enemyTitle').style.display='none';
+  document.getElementById('enemyGrid').style.display='none';
+  document.getElementById('bsPlaceBtnWrap').style.display='none';
+  updateBSPlaceMsg();renderBSPlacementGrid();
+}
+function updateBSPlaceMsg(){
+  if(bsPlacingIdx>=BS_SHIPS.length){document.getElementById('bsMsg').innerText='✅ All ships placed! Tap CONFIRM to start battle';document.getElementById('bsPlaceBtnWrap').style.display='block';return;}
+  const s=BS_SHIPS[bsPlacingIdx];
+  document.getElementById('bsMsg').innerText=`Place your ${s.name} (${s.size} square${s.size>1?'s':''})${s.name==='Decoy'?' — FAKE HIT trap!':''} — Tap ${s.size} cell${s.size>1?'s':''} in a straight line`;
+}
+function isStraightLine(cells){
+  if(cells.length<=1)return true;
+  const rows=cells.map(c=>Math.floor(c/8)),cols=cells.map(c=>c%8);
+  const sameRow=rows.every(r=>r===rows[0]),sameCol=cols.every(c=>c===cols[0]);
+  if(!sameRow&&!sameCol)return false;
+  const sorted=[...cells].sort((a,b)=>a-b);
+  for(let i=1;i<sorted.length;i++){if(sorted[i]-sorted[i-1]!==1&&sorted[i]-sorted[i-1]!==8)return false;}
+  return true;
+}
+function tapPlaceCell(idx){
+  if(bsPlacingIdx>=BS_SHIPS.length)return;
+  if(myShips.flat().includes(idx))return;
+  if(bsCurrentCells.includes(idx)){bsCurrentCells=bsCurrentCells.filter(c=>c!==idx);renderBSPlacementGrid();return;}
+  const need=BS_SHIPS[bsPlacingIdx].size;
+  if(bsCurrentCells.length>=need)return alert('This ship needs only '+need+' cells. Tap CONFIRM or tap a cell again to remove it.');
+  bsCurrentCells.push(idx);
+  if(bsCurrentCells.length===need){
+    if(!isStraightLine(bsCurrentCells)){alert('❌ Must be in a STRAIGHT LINE (horizontal or vertical, touching)');bsCurrentCells=[];renderBSPlacementGrid();return;}
+    myShips.push([...bsCurrentCells]);bsCurrentCells=[];bsPlacingIdx++;updateBSPlaceMsg();
+  }
+  renderBSPlacementGrid();
+}
+function renderBSPlacementGrid(){
+  const g=document.getElementById('myGrid');g.innerHTML='';
+  const placed=myShips.flat();
+  for(let i=0;i<64;i++){
+    let cls='cell',txt='';
+    if(placed.includes(i)){cls+=' ship';txt='🚢';}
+    if(bsCurrentCells.includes(i)){cls+=' ship';txt='•';}
+    g.innerHTML+=`<div class="${cls}" onclick="tapPlaceCell(${i})">${txt}</div>`;
+  }
+}
+function clearBSPlacement(){setupPlacement();}
+async function confirmBSPlacement(){
+  if(myShips.length!==4)return alert('Place all 4 ships first');
+  const flat=myShips.flat();
+  const ships={cruiser:myShips[0],destroyer:myShips[1],patrol:myShips[2],decoy:myShips[3],all:flat};
+  const upd={...bsState};
+  if(bsMySide==='host'){upd.hostShips=ships;upd.hostReady=true;}else{upd.joinerShips=ships;upd.joinerReady=true;}
+  if(upd.hostReady&&upd.joinerReady)upd.phase='battle';
+  bsState=upd;bsLastWrite=Date.now();
+  await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+  if(upd.phase==='battle'){renderBSBattle();startBSTimer();}
+  else{document.getElementById('bsMsg').innerText='✅ Ships locked! Waiting for opponent to place theirs...';document.getElementById('bsPlaceBtnWrap').style.display='none';}
+}// ===== BATTLE =====
+function renderBSBattle(){
+  document.getElementById('placeTitle').style.display='none';
+  document.getElementById('bsPlaceBtnWrap').style.display='none';
+  document.getElementById('enemyTitle').style.display='block';
+  document.getElementById('enemyGrid').style.display='grid';
+  document.getElementById('bsCode').innerText=bsRoom.code;
+  document.getElementById('bsStakeShow').innerText='E'+bsRoom.stake;
+  document.getElementById('bsYouAre').innerText='YOU ARE '+(bsMySide==='host'?'HOST 🔴':'JOINER 🟡');
+  const isMyTurn=bsState.turn===bsMySide&&!bsState.winner;
+  const turnName=bsState.turn==='host'?'HOST 🔴':'JOINER 🟡';
+  document.getElementById('bsTurn').innerText=isMyTurn?'YOUR TURN 🎯':turnName+' Turn';
+  document.getElementById('bsMsg').innerText=bsState.winner?`🏆 ${bsState.winner==='host'?'HOST':'JOINER'} WINS!`:(isMyTurn?'🎯 YOUR TURN — Tap ENEMY WATERS to SHOOT! (HIT = Shoot Again)':`⏳ Waiting for ${turnName} to shoot...`);
+  document.getElementById('myHits').innerText=(bsMySide==='host'?bsState.hostHits:bsState.joinerHits)+'/7';
+  document.getElementById('enemyHits').innerText=(bsMySide==='host'?bsState.joinerHits:bsState.hostHits)+'/7';
+  // My grid - show my ships + enemy shots on me
+  const myGrid=document.getElementById('myGrid');myGrid.innerHTML='';
+  const myShipsObj=bsMySide==='host'?bsState.hostShips:bsState.joinerShips;
+  const myShipsFlat=myShipsObj?.all||[];
+  const enemyShots=bsMySide==='host'?bsState.joinerShots:bsState.hostShots;
+  const myDecoy=myShipsObj?.decoy||[];
+  for(let i=0;i<64;i++){
+    let cls='cell',txt='';
+    if(myShipsFlat.includes(i)){cls+=' ship';txt='🚢';}
+    if(enemyShots.includes(i)){
+      if(myDecoy.includes(i)){cls='cell fakehit';txt='💥';}
+      else if(myShipsFlat.includes(i)){cls='cell hit';txt='💥';}
+      else{cls='cell miss';txt='•';}
+    }
+    myGrid.innerHTML+=`<div class="${cls}">${txt}</div>`;
+  }
+  // Enemy grid - show my shots
+  const enGrid=document.getElementById('enemyGrid');enGrid.innerHTML='';
+  const myShots=bsMySide==='host'?bsState.hostShots:bsState.joinerShots;
+  const myFake=bsMySide==='host'?bsState.hostFake:bsState.joinerFake;
+  const enemyShipsObj=bsMySide==='host'?bsState.joinerShips:bsState.hostShips;
+  const enemyDecoy=enemyShipsObj?.decoy||[];
+  const enemyReal=enemyShipsObj?.all?.filter(c=>!enemyDecoy.includes(c))||[];
+  for(let i=0;i<64;i++){
+    let cls='cell',txt='';
+    if(myShots.includes(i)){
+      if(myFake.includes(i)){cls='cell fakehit';txt='💥';}
+      else if(enemyReal.includes(i)||enemyDecoy.includes(i)){cls='cell hit';txt='💥';}
+      else{
+        cls='cell miss';txt='•';
+        // SO CLOSE - miss by 1 square next to a real ship
+        const r=Math.floor(i/8),c=i%8;
+        const near=enemyReal.some(s=>{const sr=Math.floor(s/8),sc=s%8;return Math.abs(sr-r)+Math.abs(sc-c)===1;});
+        if(near){cls+=' close';txt='🔥';}
+      }
+    }
+    enGrid.innerHTML+=`<div class="${cls}" onclick="shootBS(${i})">${txt||''}</div>`;
+  }
+}
+function isSOClose(idx,enemyReal){
+  const r=Math.floor(idx/8),c=idx%8;
+  return enemyReal.some(s=>{const sr=Math.floor(s/8),sc=s%8;return Math.abs(sr-r)+Math.abs(sc-c)===1;});
+}
+async function shootBS(idx){
+  if(!bsState||bsState.winner)return;
+  if(bsState.phase!=='battle')return alert('Place ships first!');
+  if(bsState.turn!==bsMySide)return alert('Not your turn! Wait for opponent.');
+  const myShots=bsMySide==='host'?bsState.hostShots:bsState.joinerShots;
+  if(myShots.includes(idx))return alert('You already shot there!');
+  const enemyShipsObj=bsMySide==='host'?bsState.joinerShips:bsState.hostShips;
+  const enemyDecoy=enemyShipsObj?.decoy||[];
+  const enemyReal=enemyShipsObj?.all?.filter(c=>!enemyDecoy.includes(c))||[];
+  const isDecoy=enemyDecoy.includes(idx);
+  const isRealHit=enemyReal.includes(idx);
+  const isHit=isDecoy||isRealHit;
+  const upd={...bsState};
+  if(bsMySide==='host'){upd.hostShots=[...upd.hostShots,idx];if(isDecoy)upd.hostFake=[...upd.hostFake,idx];if(isRealHit)upd.hostHits++;}
+  else{upd.joinerShots=[...upd.joinerShots,idx];if(isDecoy)upd.joinerFake=[...upd.joinerFake,idx];if(isRealHit)upd.joinerHits++;}
+  bsState=upd;
+  // SO CLOSE flash
+  if(!isHit&&isSOClose(idx,enemyReal)){
+    document.getElementById('bsMsg').innerText='🔥 SO CLOSE! You missed by 1 square! Shoot again around there!';
+    document.getElementById('bsMsg').style.background='#FF6B00';
+    setTimeout(()=>{if(document.getElementById('bsMsg'))document.getElementById('bsMsg').style.background='#FFD700';},1500);
+  }
+  // Win check - 7 real hits
+  const myHits=bsMySide==='host'?upd.hostHits:upd.joinerHits;
+  if(myHits>=7){
+    upd.winner=bsMySide;upd.phase='finished';
+    bsLastWrite=Date.now();
+    await supabase.from('battleship_rooms').update({state:upd,status:'finished'}).eq('code',bsRoom.code);
+    await bsFinish(bsMySide);return;
+  }
+  // HIT = shoot again, MISS = pass turn. Fake Hit also = shoot again (trick!)
+  if(!isHit){upd.turn=upd.turn==='host'?'joiner':'host';}
+  bsLastWrite=Date.now();
+  await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+  renderBSBattle();
+  if(isHit)startBSTimer();else{clearInterval(bsTimerInt);bsTimeLeft=30;}
+}
+function startBSTimer(){
+  clearInterval(bsTimerInt);
+  if(!bsState||bsState.phase!=='battle'||bsState.winner){document.getElementById('bsTimer').innerText='Waiting...';return;}
+  if(bsState.turn!==bsMySide){document.getElementById('bsTimer').innerText="Opponent's Turn";return;}
+  bsTimeLeft=30;
+  bsTimerInt=setInterval(()=>{
+    bsTimeLeft--;document.getElementById('bsTimer').innerText='Play in '+bsTimeLeft+'s';
+    if(bsTimeLeft<=0){clearInterval(bsTimerInt);bsPassTurn();}
+  },1000);
+}
+async function bsPassTurn(){
+  if(!bsState||bsState.winner)return;
+  if(bsState.turn!==bsMySide)return;
+  const upd={...bsState,turn:bsState.turn==='host'?'joiner':'host'};
+  bsState=upd;bsLastWrite=Date.now();
+  await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+  renderBSBattle();startBSTimer();
+}
+function startBSPoll(){
+  clearInterval(bsPoll);
+  bsPoll=setInterval(async()=>{
+    if(!bsRoom)return;if(Date.now()-bsLastWrite<3000)return;
+    const{data}=await supabase.from('battleship_rooms').select('*').eq('code',bsRoom.code).single();
+    if(!data)return;
+    const oldPhase=bsState?.phase,oldTurn=bsState?.turn;
+    bsRoom=data;bsState=data.state;
+    if(data.state?.winner){showBSResult(data.state.winner,data);renderBSBattle();return;}
+    if(data.state?.phase==='battle'&&oldPhase==='placing'){renderBSBattle();startBSTimer();}
+    else if(data.state?.phase==='battle'){renderBSBattle();if(oldTurn!==data.state.turn&&data.state.turn===bsMySide)startBSTimer();}
+    else if(data.state?.phase==='placing'){document.getElementById('bsMsg').innerText=(bsMySide==='host'?data.state.hostReady:data.state.joinerReady)?'✅ Ships locked! Waiting for opponent...':'Place your ships!';}
+  },2000);
+}async function bsFinish(winner){
+  if(bsState.paid){showBSResult(winner,bsRoom);return;}
+  clearInterval(bsTimerInt);
+  const loser=winner==='host'?'joiner':'host';
+  const wMomo=winner==='host'?bsRoom.host_momo:bsRoom.player2_momo;
+  const pot=bsRoom.stake*2,house=pot*0.02,winAmt=pot-house;
+  const upd={...bsState,paid:true};bsState=upd;
+  await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+  // Only host pays to avoid double-pay
+  if(bsMySide==='host'){
+    await updateWallet(wMomo,winAmt);
+    try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house]}]);}catch(e){}
+  }
+  renderBSBattle();showBSResult(winner,bsRoom);
+}
+function showBSResult(winner,room){
+  if(bsResultShown)return;bsResultShown=true;
+  clearInterval(bsTimerInt);
+  const youWon=winner===bsMySide;
+  const pot=room.stake*2,house=pot*0.02,winAmt=pot-house;
+  const myHits=bsMySide==='host'?bsState.hostHits:bsState.joinerHits;
+  const enemyHits=bsMySide==='host'?bsState.joinerHits:bsState.hostHits;
+  document.getElementById('bsResultTitle').innerText=youWon?'🏆 YOU WIN!':'💥 YOU LOST';
+  document.getElementById('bsResultTitle').style.color=youWon?'#FFD700':'#ff3b30';
+  document.getElementById('bsResultBody').innerHTML=
+    `Stake: <b>E${room.stake}</b> • Pot: <b>E${pot.toFixed(2)}</b><br>`+
+    `House (2%): <b>E${house.toFixed(2)}</b><br><hr style="border:1px solid #2a4a7a">`+
+    `Your Hits: <b>${myHits}/7</b> • Enemy Hits: <b>${enemyHits}/7</b><br>`+
+    (youWon?`🏆 You win: <b style="color:#FFD700">E${winAmt.toFixed(2)}</b> — credited to wallet ✓<br>`:``)+
+    `Decoy trick: ${youWon?'You dodged their Decoy!':'Their Decoy got you!'}`;
+  document.getElementById('bsResult').style.display='flex';
+}
+loadBSRooms();
+</script>
+</body>
+</html>
