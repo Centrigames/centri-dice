@@ -519,7 +519,7 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V5 - FULL FIXED - 45s - 1 PAWN - SQUARE MONEY ===== -->
+<!-- ===== LUDO V6 - FULL - GOLD FIX - 10s NO-MOVE - GREEN HOME - RESULT POPUP ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
@@ -529,7 +529,7 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
 <div id="ludoLobby" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;background:#0a1628;z-index:9999;padding:16px">
   <div style="max-width:520px;margin:auto">
   <h2 style="text-align:center">🎲 LUDO LOBBY</h2>
-  <p style="text-align:center;color:#aaa">1 Token Each • 🔴 Red (Host) vs 🟡 Gold (Joiner) • 12 Squares • 6 to start • Exact roll HOME • 45s per turn</p>
+  <p style="text-align:center;color:#aaa">1 Token Each • 🔴 Red (Host) vs 🟡 Gold (Joiner) • 12 Squares • 6 to start • Exact roll HOME • 45s per turn • No move = 10s</p>
   <div style="background:#13294a;padding:16px;border-radius:16px;border:1px solid #2a4a7a">
     <label style="color:#fff">Stake (No Limits - any amount)</label><br>
     <input id="ludoStake" type="number" value="10" style="width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:1px solid #2a4a7a;border-radius:10px">
@@ -551,9 +551,8 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
 
   <div style="display:grid;grid-template-columns:1fr 90px;gap:10px;margin:14px 0">
     <div id="ludoTrack" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
-    <div style="background:#d4f5d4;border:3px solid green;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;color:#000">
-      <b style="font-size:18px">Home</b><span>Green</span><span>Colour</span><br><span style="font-size:11px">Exact roll to enter</span>
-    </div>
+    <!-- HOME - solid green, just Home -->
+    <div style="background:green;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:10px;color:#fff;font-size:20px;font-weight:900">Home</div>
   </div>
 
   <div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:10px;align-items:center">
@@ -570,9 +569,28 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
   </div>
 </div>
 
+<!-- RESULT POPUP - like Dice Battle - for BOTH players -->
+<div id="ludoResultPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:10000;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center;color:#fff">
+    <h2 id="ludoResultTitle" style="margin:0">🏆 RED WINS!</h2>
+    <div id="ludoResultBody" style="margin:14px 0;text-align:left;line-height:1.8"></div>
+    <button onclick="closeLudoResult()" style="width:100%;padding:14px;background:#FFD700;color:#000;font-weight:900;border:0;border-radius:12px;font-size:16px">BACK TO LOBBY</button>
+  </div>
+</div>
+
 <script>
-let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null;
+let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false;
 function ludoMoved(pl){ const p=ludoState[pl]?.pos ?? 0; if(p===13) return 12; if(p===0) return 0; return p; }
+// GOLD FIX: recompute can-move from dice+pos, never trust stale canMove flag
+function ludoCanMove(pl){
+  if(!ludoState || ludoState.winner) return false;
+  if(ludoState.turn!==pl) return false;
+  const d=ludoState.dice; if(!d) return false;
+  const pos=ludoState[pl]?.pos ?? 0;
+  if(pos===0) return d===6;
+  if(pos>=1 && pos<=12) return d <= (13-pos);
+  return false;
+}
 function fixLudoState(s){
   if(!s) return s;
   ['red','yellow'].forEach(pl=>{
@@ -580,13 +598,13 @@ function fixLudoState(s){
     if(s[pl] && typeof s[pl].pos!=='number') s[pl]={pos:0};
     if(s[pl] && s[pl].home===3) s[pl].pos=13;
   });
-  if(typeof s.canMove!=='boolean') s.canMove=false;
   if(typeof s.dice!=='number') s.dice=0;
   return s;
 }
 function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
 function backToGamesFromLudo(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
+function closeLudoResult(){ document.getElementById('ludoResultPopup').style.display='none'; backToLudoLobby(); }
 function getLudoUser(){
   try{ if(typeof myName!=='undefined' && typeof myMoMo!=='undefined' && myName && myMoMo) return {name:myName, momo:myMoMo}; }catch(e){}
   try{ let s = localStorage.getItem('centri_login'); if(s){ let v = JSON.parse(s); if(v && v.momo) return {name:v.name||v.username||'Player', momo:v.momo}; } }catch(e){}
@@ -611,11 +629,11 @@ async function createLudoRoom(){
     if(!stake || stake <= 0) return alert('Enter stake');
     const u = getLudoUser(); if(!u || !u.momo) return alert('Please login first');
     const code = Math.random().toString(36).slice(2,6).toUpperCase();
-    const state = {red:{pos:0}, yellow:{pos:0}, turn:'red', dice:0, canMove:false, winner:null};
+    const state = {red:{pos:0}, yellow:{pos:0}, turn:'red', dice:0, canMove:false, winner:null, paid:false};
     const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:u.name, host_momo:u.momo, stake, status:'waiting', state}]).select().single();
     if(error){ alert('Error: ' + error.message); return; }
     await updateWallet(u.momo, -stake, 'Ludo Stake - Room ' + code);
-    ludoRoom = data; ludoMyColor='red'; ludoState = fixLudoState(data.state);
+    ludoRoom = data; ludoMyColor='red'; ludoState = fixLudoState(data.state); ludoResultShown=false;
     document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block';
     document.getElementById('ludoMsg').innerText='Room '+code+' created! Waiting for GOLD to join...';
     renderLudo(); startLudoPoll();
@@ -647,9 +665,10 @@ async function resumeLudoRoom(code){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
   if(!data) return alert('Room gone');
   const u = getLudoUser();
-  ludoRoom=data; ludoMyColor = (data.host_momo===u.momo) ? 'red' : 'yellow'; ludoState=fixLudoState(data.state);
+  ludoRoom=data; ludoMyColor = (data.host_momo===u.momo) ? 'red' : 'yellow'; ludoState=fixLudoState(data.state); ludoResultShown=false;
   document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block';
   if(data.status==='playing') startLudoTimer();
+  if(data.status==='finished' && data.state?.winner) showLudoResult(data.state.winner, data);
   renderLudo(); startLudoPoll();
   document.getElementById('ludoMsg').innerText = data.status==='waiting' ? 'Waiting for GOLD to join... Code: '+code : 'Game resumed! You are '+ludoMyColor.toUpperCase();
 }
@@ -660,21 +679,45 @@ async function joinLudoRoom(code){
   if(data.host_momo===u.momo) return alert('This is your own room! Wait for opponent on another phone.');
   await updateWallet(u.momo,-data.stake,'Ludo Stake - Join '+code);
   await supabase.from('ludo_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'playing'}).eq('code',code);
-  ludoRoom={...data,status:'playing',player2_momo:u.momo}; ludoMyColor='yellow'; ludoState=fixLudoState(data.state);
+  ludoRoom={...data,status:'playing',player2_momo:u.momo}; ludoMyColor='yellow'; ludoState=fixLudoState(data.state); ludoResultShown=false;
   document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='block';
   renderLudo(); startLudoTimer(); startLudoPoll();
+}
+function showLudoResult(winner, room){
+  if(ludoResultShown) return; ludoResultShown=true;
+  clearInterval(ludoTimerInt);
+  const loser=winner==='red'?'yellow':'red';
+  const pot=room.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/24;
+  const loserMoved = winner ? (room.state?.[loser]?.pos===13?12:(room.state?.[loser]?.pos||0)) : 0;
+  const loserRemaining=12-loserMoved;
+  const lGets=loserMoved*per, wGets=(12+loserRemaining)*per;
+  const youWon = (winner==='red' && ludoMyColor==='red') || (winner==='yellow' && ludoMyColor==='yellow');
+  document.getElementById('ludoResultTitle').innerText = youWon ? `🏆 YOU WIN!` : `🏆 ${winner==='red'?'RED':'GOLD'} WINS`;
+  document.getElementById('ludoResultTitle').style.color = youWon ? '#FFD700' : '#fff';
+  document.getElementById('ludoResultBody').innerHTML =
+    `Stake: <b>${room.stake}</b> • Pot: <b>${pot.toFixed(2)}</b><br>`+
+    `House (2%): <b>${house.toFixed(2)}</b> • Leftover: <b>${leftover.toFixed(2)}</b><br>`+
+    `1 Square = <b>${per.toFixed(2)}</b><br><hr style="border:1px solid #2a4a7a">`+
+    `🔴 RED moved: <b>${winner==='red'?12:ludoState?ludoMoved('red'):0} squares</b><br>`+
+    `🟡 GOLD moved: <b>${winner==='yellow'?12:ludoState?ludoMoved('yellow'):0} squares</b><br><hr style="border:1px solid #2a4a7a">`+
+    `🏆 Winner (${winner==='red'?'RED':'GOLD'}): <b style="color:#FFD700">${wGets.toFixed(2)}</b> — credited to wallet ✓<br>`+
+    `Loser: <b>${lGets.toFixed(2)}</b> — credited to wallet ✓`;
+  document.getElementById('ludoResultPopup').style.display='flex';
 }
 function startLudoPoll(){
   clearInterval(ludoPollInt);
   ludoPollInt=setInterval(async()=>{
-    if(!ludoRoom || ludoState?.winner) return;
-    if(ludoState.dice!==0 && ludoState.canMove && ludoState.turn===ludoMyColor) return;
+    if(!ludoRoom) return;
     const {data}=await supabase.from('ludo_rooms').select('*').eq('code',ludoRoom.code).single();
     if(!data) return;
     const wasWaiting = ludoRoom.status==='waiting';
-    if(data.state && data.state.dice===0 && ludoState.dice!==0 && ludoState.turn===ludoMyColor) return;
+    const oldDice = ludoState?.dice, oldTurn = ludoState?.turn;
     ludoRoom=data; ludoState=fixLudoState(data.state);
+    // If opponent finished the game, show popup on MY phone too
+    if(data.status==='finished' && data.state?.winner){ showLudoResult(data.state.winner, data); renderLudo(); return; }
     if(wasWaiting && data.status==='playing'){ document.getElementById('ludoMsg').innerText='GOLD joined! 🔴 RED starts - Roll a SIX'; startLudoTimer(); }
+    // Keep my local dice if DB is stale (DB dice 0 but I just rolled)
+    if(data.state && data.state.dice===0 && oldDice!==0 && oldTurn===ludoMyColor && ludoState.turn===ludoMyColor){ ludoState.dice=oldDice; }
     renderLudo();
   },2000);
 }
@@ -685,9 +728,20 @@ function startLudoTimer(){
     ludoTimeLeft--; const el2=document.getElementById('ludoTimer'); if(el2) el2.innerText=ludoTimeLeft;
     if(ludoTimeLeft<=0){
       clearInterval(ludoTimerInt);
-      if(ludoState && ludoState.canMove && ludoState.turn===ludoMyColor){ ludoTimeLeft=15; startLudoTimer(); return; }
+      // If I just rolled and need to tap, give extra 15s - don't steal turn
+      if(ludoState && ludoCanMove(ludoMyColor)){ ludoTimeLeft=15; startLudoTimer(); return; }
       if(isMyTurn()) ludoPassTurn();
+      else { startLudoTimer(); } // opponent turn - keep counting, poll will sync
     }
+  },1000);
+}
+function startNoMoveTimer(){
+  // No move = only 10 seconds, then pass
+  clearInterval(ludoTimerInt); ludoTimeLeft=10;
+  const el=document.getElementById('ludoTimer'); if(el) el.innerText=ludoTimeLeft;
+  ludoTimerInt=setInterval(()=>{
+    ludoTimeLeft--; const e2=document.getElementById('ludoTimer'); if(e2) e2.innerText=ludoTimeLeft;
+    if(ludoTimeLeft<=0){ clearInterval(ludoTimerInt); if(isMyTurn()) ludoPassTurn(); }
   },1000);
 }
 async function ludoPassTurn(){ if(!ludoState||ludoState.winner) return; ludoState.turn=ludoState.turn==='red'?'yellow':'red'; ludoState.dice=0; ludoState.canMove=false; await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); startLudoTimer(); renderLudo(); }
@@ -698,19 +752,24 @@ async function ludoRoll(){
   if(ludoState.dice!==0) return;
   const d=Math.floor(Math.random()*6)+1; ludoState.dice=d; document.getElementById('ludoDice').innerText=['','⚀','⚁','⚂','⚃','⚄','⚅'][d];
   const me=ludoState.turn, pos=ludoState[me].pos, words=['','ONE','TWO','THREE','FOUR','FIVE','SIX'];
-  let can=false;
-  if(pos===0){ can = (d===6); }
-  else if(pos>=1 && pos<=12){ can = (d <= (13-pos)); }
+  const can = ludoCanMove(me);
   ludoState.canMove=can;
-  if(!can){ document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — No move possible ${pos>=1?' (need exact roll to HOME)':''}`; await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code); renderLudo(); setTimeout(()=>ludoPassTurn(),1500); return; }
-  else{ document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — TAP your glowing ♟️ pawn`; }
+  if(!can){
+    document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — No move possible. Passing in 10s...`;
+    await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
+    renderLudo(); startNoMoveTimer();
+    setTimeout(()=>{ if(isMyTurn() && !ludoCanMove(me)) ludoPassTurn(); },10000);
+    return;
+  }
+  document.getElementById('ludoMsg').innerText=`You rolled ${words[d]} — TAP your glowing ♟️ pawn`;
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
   renderLudo();
 }
 async function ludoTapToken(player){
   if(player!==ludoMyColor) return alert('That is not your pawn! You are ' + (ludoMyColor||'').toUpperCase());
   if(!isMyTurn()) return;
-  if(!ludoState.canMove || player!==ludoState.turn) return;
+  // GOLD FIX: recompute, don't rely on stale canMove
+  if(!ludoCanMove(player)) return;
   const d=ludoState.dice, me=ludoState.turn, opp=me==='red'?'yellow':'red'; let pos=ludoState[me].pos;
   let newPos = (pos===0) ? 1 : pos+d;
   if(newPos>=1 && newPos<=12 && newPos!==4 && newPos!==9 && ludoState[opp].pos===newPos){
@@ -724,27 +783,32 @@ async function ludoTapToken(player){
   renderLudo(); await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
 }
 async function ludoFinish(winner){
-  clearInterval(ludoTimerInt); clearInterval(ludoPollInt);
+  // Pay only ONCE - winner's device pays, loser device just shows popup via poll
+  if(ludoState.paid){ showLudoResult(winner, ludoRoom); return; }
+  clearInterval(ludoTimerInt);
   const loser=winner==='red'?'yellow':'red';
   const wMomo=winner==='red'?ludoRoom.host_momo:ludoRoom.player2_momo; const lMomo=loser==='red'?ludoRoom.host_momo:ludoRoom.player2_momo;
   const pot=ludoRoom.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/24;
-  const loserMoved=ludoMoved(loser);
+  const loserMoved = ludoState[loser].pos===13?12:(ludoState[loser].pos||0);
   const loserRemaining=12-loserMoved;
   const lGets=loserMoved*per;
   const wGets=(12+loserRemaining)*per;
+  ludoState.winner=winner; ludoState.paid=true;
+  await supabase.from('ludo_rooms').update({status:'finished',state:ludoState}).eq('code',ludoRoom.code);
   if(wGets>0) await updateWallet(wMomo,wGets,`Ludo Win - Room ${ludoRoom.code} - ${12+loserRemaining} squares`);
   if(lGets>0) await updateWallet(lMomo,lGets,`Ludo Loss - Room ${ludoRoom.code} - ${loserMoved} squares`);
-  ludoState.winner=winner;
-  document.getElementById('ludoMsg').innerText=`🏆 ${winner==='red'?'RED':'GOLD'} WINS! Winner ${wGets.toFixed(2)} (${12+loserRemaining} sq) • Loser ${lGets.toFixed(2)} (${loserMoved} sq) • 1 Sq ${per.toFixed(2)} • House ${house.toFixed(2)}`;
-  await supabase.from('ludo_rooms').update({status:'finished',state:ludoState}).eq('code',ludoRoom.code); renderLudo();
+  document.getElementById('ludoMsg').innerText=`🏆 ${winner==='red'?'RED':'GOLD'} WINS!`;
+  renderLudo(); showLudoResult(winner, ludoRoom);
 }
 function renderLudo(){
   if(!ludoState) return; ludoState=fixLudoState(ludoState); const track=document.getElementById('ludoTrack'); track.innerHTML='';
   for(let s=1;s<=12;s++){
     let isStart=(s===1||s===4||s===9);
     let hasRed=ludoState.red.pos===s, hasGold=ludoState.yellow.pos===s;
-    let isMyPawn = (ludoState.turn==='red' && hasRed) || (ludoState.turn==='yellow' && hasGold);
-    let glow = ludoState.canMove && isMyPawn && ludoState.turn===ludoMyColor;
+    // Glow from dice+pos, not stale flag - fixes GOLD
+    let glow = false;
+    if(ludoState.turn==='red' && hasRed && ludoState.turn===ludoMyColor) glow = ludoCanMove('red');
+    if(ludoState.turn==='yellow' && hasGold && ludoState.turn===ludoMyColor) glow = ludoCanMove('yellow');
     let bg = isStart ? '#000' : (glow ? '#FFD700' : '#13294a');
     let fg = isStart ? '#fff' : (glow ? '#000' : '#fff');
     let pawnHtml='';
@@ -755,16 +819,16 @@ function renderLudo(){
   document.getElementById('redHome').innerText=ludoMoved('red')+'/12 SQUARES'; document.getElementById('yellowHome').innerText=ludoMoved('yellow')+'/12 SQUARES';
   const baseHtml=(pl,bg,fg)=>{
     if(ludoState[pl].pos!==0) return '<span style="opacity:0.4">— on board —</span>';
-    const can = ludoState.canMove && ludoState.turn===pl && pl===ludoMyColor;
+    const can = (ludoState.turn===pl && pl===ludoMyColor) && ludoCanMove(pl);
     return `<span onclick="ludoTapToken('${pl}')" style="cursor:pointer;display:inline-block;${can?'filter:drop-shadow(0 0 10px #FFD700);transform:scale(1.2)':''};opacity:${can?1:0.6}"><span class="ludo-pawn" style="background:${bg};color:${fg};width:44px;height:44px;font-size:26px">♟</span></span><br><small>${can?'TAP TO MOVE OUT!':'In Base - need 6'}</small>`;
   };
   document.getElementById('redBase').innerHTML=baseHtml('red','#ff3b30','#fff');
   document.getElementById('yellowBase').innerHTML=baseHtml('yellow','#FFD700','#000');
   document.getElementById('ludoTurn').innerText=ludoState.turn==='red'?"🔴 Red's Turn":"🟡 Gold's Turn";
-  track.querySelectorAll('div').forEach(div=>{ div.onclick=()=>{ const s=parseInt(div.dataset.s); const pl=ludoState.turn; if(ludoState[pl].pos===s && ludoState.canMove) ludoTapToken(pl); }; });
+  track.querySelectorAll('div').forEach(div=>{ div.onclick=()=>{ const s=parseInt(div.dataset.s); const pl=ludoState.turn; if(ludoState[pl].pos===s && ludoCanMove(pl)) ludoTapToken(pl); }; });
   updateDiceGlow();
 }
 </script>
-<!-- ===== END LUDO V5 ===== -->
+<!-- ===== END LUDO V6 ===== -->
 </body>
 </html>
