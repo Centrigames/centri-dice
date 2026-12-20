@@ -20,7 +20,7 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 <button class="btn" onclick="createBSRoom()">CREATE BATTLESHIP ROOM</button>
 <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center">Winner takes Pot - 2% House • HIT = Shoot Again • Decoy looks like HIT but is FAKE</div>
 </div>
-<h3>Open Battleship Rooms</h3><div id="bsRoomsList">HELLO TEST - IF YOU SEE THIS, CACHE IS FRESH</div>
+<h3>Open Battleship Rooms</h3><div id="bsRoomsList">Loading</div>
 <button class="btn" onclick="location.href='index.html'">← BACK TO CENTRI</button>
 </div>
 <div id="game" style="display:none">
@@ -33,7 +33,7 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 <h3 id="enemyTitle" style="display:none">🎯 ENEMY WATERS — Tap to SHOOT</h3>
 <div id="enemyGrid" class="grid" style="display:none"></div>
 <div style="text-align:center;color:#aaa;font-size:13px">Your Hits: <b id="myHits" style="color:#FFD700">0/7</b> • Enemy Hits on You: <b id="enemyHits" style="color:#ff3b30">0/7</b></div>
-<button class="btn2" onclick="backToBSLobby()">← BACK TO LOBBY</button>
+<button class="btn" onclick="backToBSLobby()">← BACK TO LOBBY</button>
 </div>
 <div id="bsResult" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2 id="bsResultTitle">🏆 YOU WIN!</h2><div id="bsResultBody" style="margin:14px 0;line-height:1.8;text-align:left"></div><button class="btn" onclick="instantRematch()">⚡ INSTANT REMATCH</button><button class="btn2" onclick="closeBSResult()">BACK TO LOBBY</button></div></div>
 </div>
