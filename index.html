@@ -457,7 +457,17 @@ async function searchAdminUser(){
 let q=document.getElementById('adminUserSearch').value.trim();if(!q)return alert('Enter name or number');
 let {data}=await supabase.from('dice_wallets').select('*').or('player_name.ilike.%'+q+'%,momo.ilike.%'+q+'%').limit(10);
 if(!data||!data.length){document.getElementById('adminUserResult').innerHTML='No user found';return;}
-document.getElementById('adminUserResult').innerHTML=data.map(w=>'<div style="border:1px solid #333;padding:8px;margin:5px 0"><b>'+w.player_name+'</b> | '+w.momo+' | Bal: E'+w.balance+'<br><button onclick="adminAdjustWallet(\''+w.momo+'\',1)">+ Credit</button> <button onclick="adminAdjustWallet(\''+w.momo+'\',-1)">- Debit</button></div>').join('');
+let html='';
+for(let w of data){
+let {data:deps}=await supabase.from('dice_deposits').select('*').eq('momo',w.momo).order('created_at',{ascending:false}).limit(5);
+let {data:wds}=await supabase.from('dice_withdrawals').select('*').eq('momo',w.momo).order('created_at',{ascending:false}).limit(5);
+let {data:games}=await supabase.from('dice_results').select('*').or('host_momo.eq.'+w.momo+',player2_momo.eq.'+w.momo).order('created_at',{ascending:false}).limit(5);
+let depH=(deps||[]).map(d=>`<div style="font-size:12px">💳 Buy E${d.amount} • ${d.status} • ${new Date(d.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No deposits</div>';
+let wdH=(wds||[]).map(x=>`<div style="font-size:12px">🏧 Withdraw E${x.amount} • ${x.status} • ${new Date(x.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No withdrawals</div>';
+let gmH=(games||[]).map(g=>`<div style="font-size:12px">🎲 Game ${g.room_code} • Champion: ${g.champion} • ${new Date(g.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No games</div>';
+html+='<div style="border:1px solid #333;padding:10px;margin:8px 0;border-radius:8px"><b>'+w.player_name+'</b> | '+w.momo+' | Bal: <b>E'+w.balance+'</b><br><button onclick="adminAdjustWallet(\''+w.momo+'\',1)">+ Credit</button> <button onclick="adminAdjustWallet(\''+w.momo+'\',-1)">- Debit</button><div style="margin-top:10px"><b>📜 History:</b><br>'+depH+wdH+gmH+'</div></div>';
+}
+document.getElementById('adminUserResult').innerHTML=html;
 }
 async function adminAdjustWallet(momo,dir){
 if(currentAdminRole!=='super')return alert('Super only');
