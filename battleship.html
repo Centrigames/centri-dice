@@ -44,12 +44,12 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 <button class="btn" onclick="backToBSLobby()">← BACK TO LOBBY</button>
 </div>
 <div id="bsResult" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2 id="bsResultTitle">🏆 YOU WIN!</h2><div id="bsResultBody" style="margin:14px 0;line-height:1.8;text-align:left"></div><button class="btn" onclick="instantRematch()">⚡ INSTANT REMATCH</button><button class="btn2" onclick="closeBSResult()">BACK TO LOBBY</button></div></div>
-<div id="bsJoinPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10000;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2>🎉 OPPONENT JOINED!</h2><div id="bsJoinPopupText" style="margin:14px 0;font-size:18px;font-weight:700"></div><button class="btn" onclick="bsStartFromPopup()">▶ START GAME</button><button class="btn2" onclick="closeBsJoinPopup()">Stay in Lobby</button></div></div>
+<div id="bsJoinPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10000;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2 id="bsJoinPopupTitle">🎉 OPPONENT JOINED!</h2><div id="bsJoinPopupText" style="margin:14px 0;font-size:18px;font-weight:700"></div><button class="btn" id="bsJoinStartBtn" onclick="bsStartFromPopup()">▶ START GAME</button><button class="btn2" onclick="closeBsJoinPopup()">Stay in Lobby</button></div></div>
 </div>
 <script>
 const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 var supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let bsRoom=null,bsState=null,bsMySide=null,bsPoll=null,bsTimerInt=null,bsTimeLeft=50,bsLastWrite=0,bsResultShown=false,myShips=[],myShots=[],myName="",myMoMo="",bsPlaceTimerInt=null,bsLobbyPoll=null,bsPendingJoinCode=null,bsJoinPopupShownFor="";
+let bsRoom=null,bsState=null,bsMySide=null,bsPoll=null,bsTimerInt=null,bsTimeLeft=50,bsLastWrite=0,bsResultShown=false,myShips=[],myShots=[],myName="",myMoMo="",bsPlaceTimerInt=null,bsLobbyPoll=null,bsPendingJoinCode=null,bsJoinPopupShownFor="",bsJoinExpireHandled="";
 try{let s=localStorage.getItem('centri_login');if(s){let v=JSON.parse(s);myMoMo=v.momo||v.username||v.phone||v.name||"";myName=v.name||v.username||"Player";}}catch(e){}
 async function updateWallet(momo,amount){try{let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=parseFloat(data?.balance??data?.wallet??data?.amount??0);await supabase.from('dice_wallets').update({balance:bal+amount}).eq('momo',momo);}catch(e){console.log(e)}}
 function bsUser(){if(myMoMo)return{name:myName,momo:myMoMo};return null;}
@@ -62,7 +62,7 @@ async function createBSRoom(){
   let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
   if(bal<stake)return alert('❌ Insufficient wallet! Balance: E'+bal+' | Stake: E'+stake);
   const code=Math.random().toString(36).slice(2,6).toUpperCase();
-  const state={phase:'waiting',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0,missed:{host:0,joiner:0},placementDeadline:0,turnDeadline:0,forfeitReason:''};
+  const state={phase:'waiting',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0,missed:{host:0,joiner:0},placementDeadline:0,turnDeadline:0,forfeitReason:'',joinRequestAt:0};
   const{data,error}=await supabase.from('battleship_rooms').insert([{code,host_name:u.name,host_momo:u.momo,stake,status:'waiting',state}]).select().single();
   if(error)return alert('Error: '+error.message);
   await updateWallet(u.momo,-stake);
@@ -83,7 +83,9 @@ async function loadBSRooms(){
   const waiting=(data||[]).filter(r=>r.status==='waiting');
   if(!waiting.length&&!playing.length)html+='No open rooms. Create one!';
   waiting.forEach(r=>{
-    if(u&&r.host_momo===u.momo){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ⏳ Waiting for Opp to start</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">WAITING...</button></div>`}
+    const isPending=r.state?.phase==='pending';
+    if(u&&r.host_momo===u.momo){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ${isPending?'⏳ '+r.player2_name+' wants to join — Accept?':'⏳ Waiting for Opp to start'}</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">${isPending?'ACCEPT':'WAITING...'}</button></div>`}
+    else if(isPending){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • ⏳ Join request pending</small></div><button style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">PENDING</button></div>`}
     else{html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code}</small></div><button onclick="joinBSRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN</button></div>`}
   });
   list.innerHTML=html;
@@ -94,17 +96,28 @@ async function resumeBSRoom(code){
   bsRoom=data;bsMySide=(data.host_momo===u.momo)?'host':'joiner';bsState=data.state;bsResultShown=false;
   document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
   if(bsState.phase==='waiting'){document.getElementById('bsTurnBanner').innerText='⏳ Waiting for Opp to start';document.getElementById('bsTurnBanner').className='turnBanner turnOpp';document.getElementById('bsMsg').innerText='⏳ Waiting for Opp to start';document.getElementById('placeTitle').style.display='none';document.getElementById('myGrid').style.display='none';document.getElementById('bsCancelWrap').style.display=bsMySide==='host'?'block':'none';}
-  else if(bsState.phase==='ready'){showBsJoinPopup(data.player2_name||'Opp',data.code);}
+  else if(bsState.phase==='pending'){showBsJoinPopup(bsMySide==='host'?data.player2_name:data.host_name,data.code);}
   else if(bsState.phase==='placing')setupPlacement();else renderBSBattle();
   startBSPoll();startBSLobbyPoll();if(bsState.phase==='battle')startBSTimer();if(bsState.phase==='placing')startBSPlaceTimer();
 }
 function showBsJoinPopup(oppName,code){
-  bsPendingJoinCode=code;bsJoinPopupShownFor=code+'|'+oppName;
-  document.getElementById('bsJoinPopupText').innerText='Opp '+oppName+' Joined — Start';
+  bsPendingJoinCode=code;bsJoinPopupShownFor=code+'|'+oppName+'|'+bsMySide;
+  const btn=document.getElementById('bsJoinStartBtn');
+  const title=document.getElementById('bsJoinPopupTitle');
+  if(bsMySide==='host'){
+    title.innerText='🎉 OPPONENT WANTS TO JOIN!';
+    document.getElementById('bsJoinPopupText').innerText='Opp '+oppName+' wants to join — Press START to accept (60s)';
+    btn.style.display='block';btn.innerText='▶ START GAME';
+  }else{
+    title.innerText='⏳ WAITING FOR HOST';
+    document.getElementById('bsJoinPopupText').innerText='Waiting for host to accept... Your stake is held. If host does not accept in 60s, your stake will be refunded.';
+    btn.style.display='none';
+  }
   document.getElementById('bsJoinPopup').style.display='flex';
 }
 function closeBsJoinPopup(){document.getElementById('bsJoinPopup').style.display='none';}
 async function bsStartFromPopup(){
+  if(bsMySide!=='host')return;
   closeBsJoinPopup();
   const code=bsPendingJoinCode||bsRoom?.code;if(!code)return;
   if(document.getElementById('game').style.display==='none'){await resumeBSRoom(code);}
@@ -112,14 +125,22 @@ async function bsStartFromPopup(){
 }
 async function startBSGame(code){
   const{data}=await supabase.from('battleship_rooms').select('*').eq('code',code).single();
-  if(!data)return;if(data.state?.phase!=='ready'&&data.state?.phase!=='waiting')return;
+  if(!data)return;if(data.state?.phase!=='pending'&&data.state?.phase!=='waiting')return;
   if(!data.player2_momo)return alert('Waiting for Opp to start');
-  const upd={...data.state,phase:'placing',placementDeadline:Date.now()+115000,hostReady:false,joinerReady:false};
+  const upd={...data.state,phase:'placing',placementDeadline:Date.now()+115000,hostReady:false,joinerReady:false,joinRequestAt:0};
   bsState=upd;bsLastWrite=Date.now();
   await supabase.from('battleship_rooms').update({state:upd,status:'playing'}).eq('code',code);
   bsRoom={...data,state:upd,status:'playing'};
   document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
   setupPlacement();startBSPlaceTimer();startBSPoll();
+}
+async function expireJoinRequest(pending){
+  if(bsJoinExpireHandled===pending.code)return;bsJoinExpireHandled=pending.code;
+  // Only host refunds + clears, to avoid double refund
+  if(bsMySide==='host'||pending.host_momo===bsUser()?.momo){
+    await updateWallet(pending.player2_momo,pending.stake);
+    await supabase.from('battleship_rooms').update({player2_name:null,player2_momo:null,status:'waiting',state:{...pending.state,phase:'waiting',joinRequestAt:0}}).eq('code',pending.code);
+  }
 }
 function startBSLobbyPoll(){
   clearInterval(bsLobbyPoll);
@@ -127,16 +148,23 @@ function startBSLobbyPoll(){
     const u=bsUser();if(!u)return;
     const{data}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false});
     if(!data)return;
-    const mine=data.find(r=>r.host_momo===u.momo&&r.player2_momo&&r.state?.phase==='ready');
-    if(mine&&bsJoinPopupShownFor!==mine.code+'|'+mine.player2_name){
+    // 60s JOIN EXPIRE - check first
+    const pending=data.find(r=>r.state?.phase==='pending'&&r.state?.joinRequestAt&&Date.now()-r.state.joinRequestAt>60000);
+    if(pending){
+      const isHost=pending.host_momo===u.momo, isJoiner=pending.player2_momo===u.momo;
+      if(isHost){await expireJoinRequest(pending);alert('Join request expired after 60s — stake returned to joiner. Room still open.');bsJoinPopupShownFor='';loadBSRooms();}
+      else if(isJoiner){document.getElementById('bsJoinPopup').style.display='none';if(bsJoinExpireHandled!==pending.code){alert('Host did not accept in 60s — your stake was refunded. Room still stands.');bsJoinExpireHandled=pending.code;backToBSLobby();}}
+      return;
+    }
+    const mine=data.find(r=>r.host_momo===u.momo&&r.player2_momo&&r.state?.phase==='pending');
+    if(mine&&bsJoinPopupShownFor!==mine.code+'|'+mine.player2_name+'|host'){
       bsRoom=mine;bsMySide='host';bsState=mine.state;
       showBsJoinPopup(mine.player2_name||'Opp',mine.code);
     }
-    const joined=data.find(r=>r.player2_momo===u.momo&&r.state?.phase==='ready');
-    if(joined&&document.getElementById('game').style.display==='none'&&bsJoinPopupShownFor!==joined.code+'|'+joined.host_name){
+    const joined=data.find(r=>r.player2_momo===u.momo&&r.state?.phase==='pending');
+    if(joined&&bsJoinPopupShownFor!==joined.code+'|'+joined.host_name+'|joiner'){
       bsRoom=joined;bsMySide='joiner';bsState=joined.state;
       showBsJoinPopup(joined.host_name||'Opp',joined.code);
-      document.getElementById('bsJoinPopupText').innerText='You joined '+joined.host_name+' — Waiting for Host to Start';
     }
   },2000);
 }
@@ -144,27 +172,28 @@ async function joinBSRoom(code){
   const u=bsUser();if(!u)return alert('Login first');
   const{data}=await supabase.from('battleship_rooms').select('*').eq('code',code).single();
   if(!data||data.status!=='waiting')return alert('Room gone');
+  if(data.state?.phase==='pending')return alert('Someone already requested to join — wait');
   if(data.host_momo===u.momo)return alert('Your own room!');
   let{data:ud}=await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
   let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
   if(bal<data.stake)return alert('❌ Insufficient wallet! Balance: E'+bal+' | Stake: E'+data.stake);
   await updateWallet(u.momo,-data.stake);
-  const newState={...(data.state||{}),phase:'ready',missed:{host:0,joiner:0}};
+  const newState={...(data.state||{}),phase:'pending',joinRequestAt:Date.now(),missed:{host:0,joiner:0}};
   await supabase.from('battleship_rooms').update({player2_name:u.name,player2_momo:u.momo,status:'waiting',state:newState}).eq('code',code);
-  bsRoom={...data,status:'waiting',player2_momo:u.momo,player2_name:u.name,state:newState};bsMySide='joiner';bsState=newState;bsResultShown=false;myShips=[];
+  bsRoom={...data,status:'waiting',player2_momo:u.momo,player2_name:u.name,state:newState};bsMySide='joiner';bsState=newState;bsResultShown=false;myShips=[];bsJoinExpireHandled='';
   document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
-  document.getElementById('bsTurnBanner').innerText='🎉 Opp '+data.host_name+' Joined — Waiting for Host to Start';document.getElementById('bsTurnBanner').className='turnBanner turnOpp';
-  document.getElementById('bsMsg').innerText='✅ You joined! Waiting for Host to press START...';
+  document.getElementById('bsTurnBanner').innerText='⏳ Waiting for host to accept...';document.getElementById('bsTurnBanner').className='turnBanner turnOpp';
+  document.getElementById('bsMsg').innerText='✅ Request sent! Waiting for host to press START... (60s)';
   document.getElementById('placeTitle').style.display='none';document.getElementById('myGrid').style.display='none';document.getElementById('bsCancelWrap').style.display='none';
   document.getElementById('bsCode').innerText=code;document.getElementById('bsStakeShow').innerText='E'+data.stake;
   showBsJoinPopup(data.host_name||'Opp',code);
-  document.getElementById('bsJoinPopupText').innerText='Opp '+data.host_name+' Joined — Start';
   startBSPoll();startBSLobbyPoll();
 }
 async function cancelBSRoom(){
   if(!bsRoom)return;const u=bsUser();
   if(bsMySide!=='host')return alert('Only host can cancel');
-  if(bsRoom.player2_momo)return alert('❌ Cannot cancel — opponent already joined!');
+  if(bsRoom.player2_momo&&bsRoom.state?.phase!=='pending')return alert('❌ Cannot cancel — opponent already joined!');
+  if(bsRoom.state?.phase==='pending')return alert('❌ Join request pending — wait 60s for it to expire, or press START to accept');
   if(!confirm('Cancel this room? Your stake will be refunded.'))return;
   const stake=bsRoom.stake;
   await supabase.from('battleship_rooms').delete().eq('code',bsRoom.code);
@@ -182,7 +211,7 @@ async function instantRematch(){
   let bal=parseFloat(ud?.balance??ud?.wallet??ud?.amount??0);
   if(bal<stake)return alert('❌ Insufficient for rematch! Balance: E'+bal+' | Stake: E'+stake);
   const code=Math.random().toString(36).slice(2,6).toUpperCase();
-  const state={phase:'waiting',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0,missed:{host:0,joiner:0},placementDeadline:0,turnDeadline:0,forfeitReason:''};
+  const state={phase:'waiting',turn:'host',winner:null,paid:false,hostReady:false,joinerReady:false,hostShips:[],joinerShips:[],hostShots:[],joinerShots:[],hostFake:[],joinerFake:[],hostHits:0,joinerHits:0,missed:{host:0,joiner:0},placementDeadline:0,turnDeadline:0,forfeitReason:'',joinRequestAt:0};
   const{data}=await supabase.from('battleship_rooms').insert([{code,host_name:u.name,host_momo:u.momo,stake,status:'waiting',state}]).select().single();
   await updateWallet(u.momo,-stake);bsRoom=data;bsMySide='host';bsState=state;bsResultShown=false;myShips=[];
   document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';
@@ -301,7 +330,6 @@ async function confirmBSPlacement(){
   const myMissed=(bsState.missed||{host:0,joiner:0})[bsMySide]||0;
   const oppMissed=(bsState.missed||{host:0,joiner:0})[bsMySide==='host'?'joiner':'host']||0;
   const left=Math.max(0,Math.ceil(((bsState.turnDeadline||Date.now())-Date.now())/1000));
-  // OPP WATERS title - live countdown
   const et=document.getElementById('enemyTitle');
   if(bsState.winner){et.innerText='🎯 OPP WATERS — GAME OVER';}
   else if(isMyTurn){et.innerText=`🎯 OPP WATERS — YOUR TURN Tap to SHOOT (${left}s)`;}
@@ -406,7 +434,6 @@ function startBSTimer(){
     document.getElementById('bsTimer').innerText=bsState.turn===bsMySide?'Play in '+left+'s':"Opp Turn: "+left+'s';
     if(left<=0){
       clearInterval(bsTimerInt);
-      // EITHER player enforces timeout - game never freezes if Opp leaves
       await bsPassTurn(true);
     }
   },1000);
@@ -416,7 +443,6 @@ async function bsPassTurn(force){
   const missedSide=bsState.turn;
   if(!force&&missedSide!==bsMySide)return;
   if(Date.now()-bsLastWrite<2000&&force&&missedSide!==bsMySide){
-    // Small guard against double-pass, but still allow if deadline is well past
     if(Date.now()<bsState.turnDeadline+3000)return;
   }
   const missed={...(bsState.missed||{host:0,joiner:0})};
@@ -442,9 +468,15 @@ function startBSPoll(){
     const oldPhase=bsState?.phase,oldTurn=bsState?.turn;
     bsRoom=data;bsState=data.state;
     if(data.state?.winner){showBSResult(data.state.winner,data,data.state.forfeitReason||'');renderBSBattle();return;}
-    if(data.state?.phase==='ready'&&oldPhase!=='ready'){
+    if(data.state?.phase==='pending'&&oldPhase!=='pending'){
       const oppName=bsMySide==='host'?data.player2_name:data.host_name;
       if(oppName)showBsJoinPopup(oppName,data.code);
+    }
+    if(data.state?.phase==='waiting'&&oldPhase==='pending'){
+      // Join expired - joiner was refunded, back to waiting
+      document.getElementById('bsJoinPopup').style.display='none';
+      if(bsMySide==='joiner'){alert('Host did not accept in 60s — stake refunded.');backToBSLobby();return;}
+      document.getElementById('bsMsg').innerText='⏳ Waiting for Opp to start';
     }
     if(data.state?.phase==='placing'&&oldPhase!=='placing'){document.getElementById('bsJoinPopup').style.display='none';setupPlacement();startBSPlaceTimer();}
     else if(data.state?.phase==='battle'&&oldPhase==='placing'){renderBSBattle();startBSTimer();}
