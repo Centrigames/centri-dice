@@ -37,14 +37,13 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 <h3 id="placeTitle">🛡️ PLACE YOUR SHIPS — Tap Your Board</h3>
 <div id="myGrid" class="grid"></div>
 <div id="bsPlaceBtnWrap" style="display:none"><button class="btn" onclick="confirmBSPlacement()">✅ CONFIRM MY SHIPS — START BATTLE</button><button class="btn2" onclick="clearBSPlacement()">Clear Ships</button></div>
-<h3 id="enemyTitle" style="display:none">🎯 ENEMY WATERS — Tap to SHOOT</h3>
+<h3 id="enemyTitle" style="display:none">🎯 OPP WATERS — Tap to SHOOT</h3>
 <div id="enemyGrid" class="grid" style="display:none"></div>
 <div style="text-align:center;color:#aaa;font-size:13px">Your Hits: <b id="myHits" style="color:#FFD700">0/7</b> • Enemy Hits on You: <b id="enemyHits" style="color:#ff3b30">0/7</b> • Missed Turns: <b id="bsMissed" style="color:#ff3b30">0/3</b></div>
 <div id="bsCancelWrap" style="display:none"><button class="btnRed" onclick="cancelBSRoom()">❌ CANCEL ROOM — Refund Stake</button></div>
 <button class="btn" onclick="backToBSLobby()">← BACK TO LOBBY</button>
 </div>
 <div id="bsResult" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2 id="bsResultTitle">🏆 YOU WIN!</h2><div id="bsResultBody" style="margin:14px 0;line-height:1.8;text-align:left"></div><button class="btn" onclick="instantRematch()">⚡ INSTANT REMATCH</button><button class="btn2" onclick="closeBSResult()">BACK TO LOBBY</button></div></div>
-<!-- OPP JOINED POPUP - shows even in lobby -->
 <div id="bsJoinPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10000;align-items:center;justify-content:center;padding:16px"><div style="background:#13294a;max-width:420px;width:100%;padding:22px;border-radius:20px;border:2px solid #FFD700;text-align:center"><h2>🎉 OPPONENT JOINED!</h2><div id="bsJoinPopupText" style="margin:14px 0;font-size:18px;font-weight:700"></div><button class="btn" onclick="bsStartFromPopup()">▶ START GAME</button><button class="btn2" onclick="closeBsJoinPopup()">Stay in Lobby</button></div></div>
 </div>
 <script>
@@ -99,7 +98,6 @@ async function resumeBSRoom(code){
   else if(bsState.phase==='placing')setupPlacement();else renderBSBattle();
   startBSPoll();startBSLobbyPoll();if(bsState.phase==='battle')startBSTimer();if(bsState.phase==='placing')startBSPlaceTimer();
 }
-// --- OPP JOINED POPUP (works in lobby + in game) ---
 function showBsJoinPopup(oppName,code){
   bsPendingJoinCode=code;bsJoinPopupShownFor=code+'|'+oppName;
   document.getElementById('bsJoinPopupText').innerText='Opp '+oppName+' Joined — Start';
@@ -302,13 +300,18 @@ async function confirmBSPlacement(){
   const turnName=bsState.turn==='host'?'HOST 🔴':'JOINER 🟡';
   const myMissed=(bsState.missed||{host:0,joiner:0})[bsMySide]||0;
   const oppMissed=(bsState.missed||{host:0,joiner:0})[bsMySide==='host'?'joiner':'host']||0;
-  // BIG TURN BANNER
+  const left=Math.max(0,Math.ceil(((bsState.turnDeadline||Date.now())-Date.now())/1000));
+  // OPP WATERS title - live countdown
+  const et=document.getElementById('enemyTitle');
+  if(bsState.winner){et.innerText='🎯 OPP WATERS — GAME OVER';}
+  else if(isMyTurn){et.innerText=`🎯 OPP WATERS — YOUR TURN Tap to SHOOT (${left}s)`;}
+  else{et.innerText=`🎯 OPP WATERS — OPP TURN (${left}s) — Waiting...`;}
   const banner=document.getElementById('bsTurnBanner');
   if(bsState.winner){banner.innerText='🏆 '+(bsState.winner==='host'?'HOST':'JOINER')+' WINS!'+(bsState.forfeitReason?' — '+bsState.forfeitReason:'');banner.className='turnBanner turnOpp';}
   else if(isMyTurn){banner.innerText='🎯 YOUR TURN — SHOOT NOW! (50s)';banner.className='turnBanner turnMine';}
   else{banner.innerText='⏳ OPP TURN — '+turnName+' is playing...';banner.className='turnBanner turnOpp';}
   document.getElementById('bsTurn').innerText=isMyTurn?'YOUR TURN 🎯':turnName+' Turn';
-  document.getElementById('bsMsg').innerText=bsState.winner?`🏆 ${bsState.winner==='host'?'HOST':'JOINER'} WINS!`+(bsState.forfeitReason?' — '+bsState.forfeitReason:''):(isMyTurn?'🎯 YOUR TURN — Tap ENEMY WATERS to SHOOT! (HIT = Shoot Again)':`⏳ Waiting for ${turnName} to shoot... Missed: You ${myMissed}/3 • Opp ${oppMissed}/3`);
+  document.getElementById('bsMsg').innerText=bsState.winner?`🏆 ${bsState.winner==='host'?'HOST':'JOINER'} WINS!`+(bsState.forfeitReason?' — '+bsState.forfeitReason:''):(isMyTurn?'🎯 YOUR TURN — Tap OPP WATERS to SHOOT! (HIT = Shoot Again, WATERS = Turn Passes)':`⏳ Waiting for ${turnName} to shoot... Missed: You ${myMissed}/3 • Opp ${oppMissed}/3`);
   document.getElementById('bsMissed').innerText=myMissed+'/3';
   document.getElementById('myHits').innerText=(bsMySide==='host'?bsState.hostHits:bsState.joinerHits)+'/7';
   document.getElementById('enemyHits').innerText=(bsMySide==='host'?bsState.joinerHits:bsState.hostHits)+'/7';
@@ -365,7 +368,6 @@ async function shootBS(idx){
   const isRealHit=enemyReal.includes(idx);
   const isHit=isDecoy||isRealHit;
   const upd={...bsState,missed:{...(bsState.missed||{host:0,joiner:0})}};
-  // You played, so reset YOUR missed streak
   upd.missed[bsMySide]=0;
   if(bsMySide==='host'){upd.hostShots=[...upd.hostShots,idx];if(isDecoy)upd.hostFake=[...upd.hostFake,idx];if(isRealHit)upd.hostHits++;}
   else{upd.joinerShots=[...upd.joinerShots,idx];if(isDecoy)upd.joinerFake=[...upd.joinerFake,idx];if(isRealHit)upd.joinerHits++;}
@@ -382,8 +384,9 @@ async function shootBS(idx){
     await supabase.from('battleship_rooms').update({state:upd,status:'finished'}).eq('code',bsRoom.code);
     await bsFinish(bsMySide,'');return;
   }
-  if(!isHit){upd.turn=upd.turn==='host'?'joiner':'host';upd.turnDeadline=Date.now()+50000;}
-  else{upd.turnDeadline=Date.now()+50000;}
+  // WATERS = turn passes INSTANTLY, no waiting. HIT = same player again, timer resets to 50s
+  if(!isHit){upd.turn=upd.turn==='host'?'joiner':'host';}
+  upd.turnDeadline=Date.now()+50000;
   bsLastWrite=Date.now();
   await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
   renderBSBattle();
@@ -392,33 +395,40 @@ async function shootBS(idx){
 function startBSTimer(){
   clearInterval(bsTimerInt);
   if(!bsState||bsState.phase!=='battle'||bsState.winner){document.getElementById('bsTimer').innerText='Waiting...';return;}
-  // Use server deadline so both players see same 50s
   bsTimerInt=setInterval(async()=>{
     if(!bsState||bsState.phase!=='battle'||bsState.winner){clearInterval(bsTimerInt);return;}
     const left=Math.max(0,Math.ceil((bsState.turnDeadline-Date.now())/1000));
-    if(bsState.turn===bsMySide){document.getElementById('bsTimer').innerText='Play in '+left+'s';}
-    else{document.getElementById('bsTimer').innerText="Opp Turn: "+left+'s';}
+    const et=document.getElementById('enemyTitle');
+    if(et&&!bsState.winner){
+      const isMy=bsState.turn===bsMySide;
+      et.innerText=isMy?`🎯 OPP WATERS — YOUR TURN Tap to SHOOT (${left}s)`:`🎯 OPP WATERS — OPP TURN (${left}s) — Waiting...`;
+    }
+    document.getElementById('bsTimer').innerText=bsState.turn===bsMySide?'Play in '+left+'s':"Opp Turn: "+left+'s';
     if(left<=0){
       clearInterval(bsTimerInt);
-      // Only the player whose turn expired handles the pass - the other just waits for poll
-      if(bsState.turn===bsMySide){await bsPassTurn();}
+      // EITHER player enforces timeout - game never freezes if Opp leaves
+      await bsPassTurn(true);
     }
   },1000);
 }
-async function bsPassTurn(){
+async function bsPassTurn(force){
   if(!bsState||bsState.winner)return;
-  if(bsState.turn!==bsMySide)return;
+  const missedSide=bsState.turn;
+  if(!force&&missedSide!==bsMySide)return;
+  if(Date.now()-bsLastWrite<2000&&force&&missedSide!==bsMySide){
+    // Small guard against double-pass, but still allow if deadline is well past
+    if(Date.now()<bsState.turnDeadline+3000)return;
+  }
   const missed={...(bsState.missed||{host:0,joiner:0})};
-  missed[bsMySide]=(missed[bsMySide]||0)+1;
-  // 3 consecutive missed turns = FORFEIT
-  if(missed[bsMySide]>=3){
-    const winner=bsMySide==='host'?'joiner':'host';
+  missed[missedSide]=(missed[missedSide]||0)+1;
+  if(missed[missedSide]>=3){
+    const winner=missedSide==='host'?'joiner':'host';
     const upd={...bsState,missed,winner,phase:'finished',forfeitReason:'Missed 3 turns in a row — Forfeit'};
     bsState=upd;bsLastWrite=Date.now();
     await supabase.from('battleship_rooms').update({state:upd,status:'finished'}).eq('code',bsRoom.code);
     await bsFinish(winner,'Missed 3 turns in a row — Forfeit');return;
   }
-  const upd={...bsState,missed,turn:bsState.turn==='host'?'joiner':'host',turnDeadline:Date.now()+50000};
+  const upd={...bsState,missed,turn:missedSide==='host'?'joiner':'host',turnDeadline:Date.now()+50000};
   bsState=upd;bsLastWrite=Date.now();
   await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
   renderBSBattle();startBSTimer();
@@ -433,7 +443,6 @@ function startBSPoll(){
     bsRoom=data;bsState=data.state;
     if(data.state?.winner){showBSResult(data.state.winner,data,data.state.forfeitReason||'');renderBSBattle();return;}
     if(data.state?.phase==='ready'&&oldPhase!=='ready'){
-      // Opp joined while I was waiting
       const oppName=bsMySide==='host'?data.player2_name:data.host_name;
       if(oppName)showBsJoinPopup(oppName,data.code);
     }
@@ -442,10 +451,8 @@ function startBSPoll(){
     else if(data.state?.phase==='battle'){
       renderBSBattle();
       if(oldTurn!==data.state.turn)startBSTimer();
-      // If opp missed 3 turns, poll will show winner above - handled by winner check
     }
     else if(data.state?.phase==='placing'){
-      // Keep placement timer running, update msg if opp locked
       const meReady=bsMySide==='host'?data.state.hostReady:data.state.joinerReady;
       if(meReady)document.getElementById('bsMsg').innerText='✅ Ships locked! Waiting for opponent to place theirs...';
     }
