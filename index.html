@@ -471,14 +471,11 @@ document.getElementById('adminUserResult').innerHTML=html;
 }
 async function adminAdjustWallet(momo,dir){
 if(currentAdminRole!='super')return alert('Super only');
-let amt=parseFloat(prompt((dir>0?'Credit':'Debit')+' amount for '+momo));if(!amt||amt<=0)return;
-let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(!w)return alert('Wallet not found');
-let nb=w.balance+dir*amt;await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);
-let label=dir>0?'Manual Credit':'Manual Debit';
-if(dir>0){await supabase.from('dice_deposits').insert({momo:momo,amount:amt,status:'Manual Credit'});}
-else{await supabase.from('dice_withdrawals').insert({momo:momo,amount:amt,status:'Manual Debit'});}
-await supabase.from('dice_audit').insert({admin:currentAdminName||'admin',action:label+' E'+amt+' to '+w.player_name+' ('+momo+') | New Bal: E'+nb});
-alert('Done. '+label+' E'+amt+' | New balance: E'+nb);searchAdminUser();
+let amt=parseFloat(prompt((dir>0?'Credit':'Debit')+' amount for '+momo)); if(!amt||amt<=0)return;
+let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single(); if(!w)return alert('Wallet not found');
+let nb=w.balance+dir*amt; await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);
+await supabase.from('dice_audit').insert({admin:currentAdminName||'admin',action:(dir>0?'credit':'debit')+' E'+amt+' to '+w.player_name+' ('+momo+')'});
+alert('Done. New balance: E'+nb); searchAdminUser();
 }
 async function approveDeposit(id,momo,amt,playerName){if(currentAdminRole==='viewer')return alert('Viewer cannot approve');await supabase.from('dice_deposits').update({status:'approved',approved_by:currentAdminName,approved_at:new Date().toISOString()}).eq('id',id);const{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(data)await supabase.from('dice_wallets').update({balance:Number(data.balance||0)+Number(amt)}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:playerName||'Player',momo:momo,balance:Number(amt)});await logAdminAction(currentAdminName,'approve_deposit',`Approved deposit +${amt} to ${playerName} (${momo}) - ID ${id}`,momo,playerName);alert('Approved +'+amt);loadAdmin()}
 async function rejectDeposit(id,playerName){await supabase.from('dice_deposits').update({status:'rejected',approved_by:currentAdminName}).eq('id',id);await logAdminAction(currentAdminName,'reject_deposit',`Rejected deposit ID ${id} for ${playerName}`,null,playerName);loadAdmin()}
