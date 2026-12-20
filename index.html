@@ -463,19 +463,19 @@ let {data:deps}=await supabase.from('dice_deposits').select('*').eq('momo',w.mom
 let {data:wds}=await supabase.from('dice_withdrawals').select('*').eq('momo',w.momo).order('created_at',{ascending:false}).limit(5);
 let {data:games}=await supabase.from('dice_results').select('*').or('host_momo.eq.'+w.momo+',player2_momo.eq.'+w.momo).order('created_at',{ascending:false}).limit(5);
 let depH=(deps||[]).map(d=>`<div style="font-size:12px">💳 Buy E${d.amount} • ${d.status} • ${new Date(d.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No deposits</div>';
-let depH=(deps||[]).map(d=>`<div style="font-size:12px">💳 Buy E${d.amount} • ${d.status} • ${new Date(d.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No deposits</div>';
-  let wdH=(wds||[]).map(x=>`<div style="font-size:12px">🏧 Withdraw E${x.amount} • ${x.status} • ${new Date(x.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No withdrawals</div>';
+let wdH=(wds||[]).map(x=>`<div style="font-size:12px">🏧 Withdraw E${x.amount} • ${x.status} • ${new Date(x.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No withdrawals</div>';
+let gmH=(games||[]).map(g=>`<div style="font-size:12px">🎲 Game ${g.room_code} • Champion: ${g.champion} • ${new Date(g.created_at).toLocaleDateString()}</div>`).join('')||'<div style="font-size:12px;color:#aaa">No games</div>';
 html+='<div style="border:1px solid #333;padding:10px;margin:8px 0;border-radius:8px"><b>'+w.player_name+'</b> | '+w.momo+' | Bal: <b>E'+w.balance+'</b><br><button onclick="adminAdjustWallet(\''+w.momo+'\',1)">+ Credit</button> <button onclick="adminAdjustWallet(\''+w.momo+'\',-1)">- Debit</button><div style="margin-top:10px"><b>📜 History:</b><br>'+depH+wdH+gmH+'</div></div>';
 }
 document.getElementById('adminUserResult').innerHTML=html;
 }
 async function adminAdjustWallet(momo,dir){
-if(currentAdminRole!='super')return alert('Super only');
-let amt=parseFloat(prompt((dir>0?'Credit':'Debit')+' amount for '+momo)); if(!amt||amt<=0)return;
-let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single(); if(!w)return alert('Wallet not found');
-let nb=w.balance+dir*amt; await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);
+if(currentAdminRole!=='super')return alert('Super only');
+let amt=parseFloat(prompt((dir>0?'Credit':'Debit')+' amount for '+momo));if(!amt||amt<=0)return;
+let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(!w)return alert('Wallet not found');
+let nb=w.balance+dir*amt;await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);
 await supabase.from('dice_audit').insert({admin:currentAdminName||'admin',action:(dir>0?'credit':'debit')+' E'+amt+' to '+w.player_name+' ('+momo+')'});
-alert('Done. New balance: E'+nb); searchAdminUser();
+alert('Done. New balance: E'+nb);searchAdminUser();
 }
 async function approveDeposit(id,momo,amt,playerName){if(currentAdminRole==='viewer')return alert('Viewer cannot approve');await supabase.from('dice_deposits').update({status:'approved',approved_by:currentAdminName,approved_at:new Date().toISOString()}).eq('id',id);const{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(data)await supabase.from('dice_wallets').update({balance:Number(data.balance||0)+Number(amt)}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:playerName||'Player',momo:momo,balance:Number(amt)});await logAdminAction(currentAdminName,'approve_deposit',`Approved deposit +${amt} to ${playerName} (${momo}) - ID ${id}`,momo,playerName);alert('Approved +'+amt);loadAdmin()}
 async function rejectDeposit(id,playerName){await supabase.from('dice_deposits').update({status:'rejected',approved_by:currentAdminName}).eq('id',id);await logAdminAction(currentAdminName,'reject_deposit',`Rejected deposit ID ${id} for ${playerName}`,null,playerName);loadAdmin()}
