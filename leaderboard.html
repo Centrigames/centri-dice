@@ -28,8 +28,6 @@ function rankFromWins(wins){
   return ['Legend','🔥🦅'];
 }
 
-// Winner = whoever got won_usd > 0. Works for Ludo (champion=RED), Reversi, Dice.
-// Champion column is NOT used - it means colour in Ludo, name in Reversi.
 function addResult(map, hostMomo, p2Momo, hostName, p2Name, hostWon, p2Won){
   if(!hostMomo || !p2Momo) return;
   if(!map[hostMomo]) map[hostMomo]={momo:hostMomo,name:hostName||'Player',wins:0,losses:0,won:0};
@@ -39,18 +37,16 @@ function addResult(map, hostMomo, p2Momo, hostName, p2Name, hostWon, p2Won){
   let h=Number(hostWon||0), p=Number(p2Won||0);
   if(h>0 && p===0){ map[hostMomo].wins++; map[hostMomo].won+=h; map[p2Momo].losses++; }
   else if(p>0 && h===0){ map[p2Momo].wins++; map[p2Momo].won+=p; map[hostMomo].losses++; }
-  else if(h>0 && p>0 && h!==p){ // just in case
+  else if(h>0 && p>0 && h!==p){
     if(h>p){ map[hostMomo].wins++; map[hostMomo].won+=h; map[p2Momo].losses++; }
     else{ map[p2Momo].wins++; map[p2Momo].won+=p; map[hostMomo].losses++; }
   }
-  // else draw - no win/loss
 }
 
 async function loadLeaderboard(){
   document.getElementById('board').innerHTML='Loading...';
   let map={};
 
-  // 1. DICE + LUDO + REVERSI - same shape, same logic (like Admin does)
   for(let table of ['dice_results','ludo_results','reversi_results']){
     try{
       let {data}=await sb.from(table).select('host_momo,player2_momo,host_name,player2_name,host_won_usd,player2_won_usd').limit(1000);
@@ -58,14 +54,12 @@ async function loadLeaderboard(){
     }catch(e){ console.log(table,'skip'); }
   }
 
-  // 2. DOMINOES - dominoes_rooms is its results table
   try{
     let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake').eq('status','finished').limit(1000);
     (data||[]).forEach(r=>{
       let w=r.state?.winner;
-      if(!w) return; // draw
+      if(!w) return;
       let isHostWin = w===r.host_momo;
-      // Dominoes: winner gets pot - 2% fee, loser gets 0
       let pot=Number(r.stake)*2;
       let winnerGets=Math.floor(pot*0.98);
       addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,isHostWin?winnerGets:0,isHostWin?0:winnerGets);
@@ -73,7 +67,6 @@ async function loadLeaderboard(){
   }catch(e){}
 
   let players=Object.values(map).filter(p=>p.wins+p.losses>0);
-  // Sort by wins, then by total won
   players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
 
   if(!players.length){ document.getElementById('board').innerHTML='No finished games yet.'; return; }
@@ -85,7 +78,10 @@ async function loadLeaderboard(){
     let [level,avatar]=rankFromWins(p.wins);
     let isChamp = i===0 && p.wins>0;
     if(isChamp){ level='Champion'; avatar='🪙'; }
-    html+=`<div class="row"><div><b>#${i+1} ${avatar} ${p.name}</b> <span class="badge ${isChamp?'champ':''}">${level}</span><br><span style="color:#aaa;font-size:13px">${p.wins} Wins • ${p.losses} Losses • ${winRate}% Win Rate • Won ${p.won}</span></div><div style="font-weight:800">🏆 ${p.wins}</div></div>`;
+    // FIX 1: If name is just numbers (MoMo), show Player + last 4 digits
+    let displayName = /^\d+$/.test(String(p.name).trim()) ? 'Player ' + String(p.momo).slice(-4) : p.name;
+    // FIX 2: Round Won - no long decimals
+    html+=`<div class="row"><div><b>#${i+1} ${avatar} ${displayName}</b> <span class="badge ${isChamp?'champ':''}">${level}</span><br><span style="color:#aaa;font-size:13px">${p.wins} Wins • ${p.losses} Losses • ${winRate}% Win Rate • Won ${Math.round(p.won)}</span></div><div style="font-weight:800">🏆 ${p.wins}</div></div>`;
   });
   document.getElementById('board').innerHTML=html;
 }
