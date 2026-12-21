@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dominoes - Centri Games</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{background:#0f0f1a;color:#fff;font-family:sans-serif;margin:0;padding:16px}
+button{background:#FFC600;border:0;padding:12px 16px;border-radius:10px;font-weight:800;cursor:pointer}
+input,select{padding:12px;border-radius:10px;border:0}
+.room-row{background:#1e1e2e;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.domino{display:inline-flex;border:2px solid #fff;border-radius:8px;background:#fff;color:#000;overflow:hidden;margin:4px;cursor:pointer}
+.domino span{padding:10px 12px;font-size:22px;font-weight:900;border-right:1px solid #000}
+.domino span:last-child{border:0}
+.domino.playable{box-shadow:0 0 0 3px #00e676}
+.domino.selected{box-shadow:0 0 0 3px #FFC600;transform:translateY(-6px)}
+.domino.disabled{opacity:.3}
+</style></head><body>
+<h2>🁢 DOMINOES <small style="color:#FFC600">[TEST LINK]</small></h2>
+<p id="userInfo">Loading...</p>
+<div id="lobby">
+  Stake: <select id="domStake"><option>10</option><option>20</option><option>50</option><option>100</option></select>
+  <button onclick="createDominoesRoom()">+ CREATE ROOM</button><br><br>
+  <input id="domCode" placeholder="Room Code"><button onclick="joinDominoesRoom()">JOIN</button>
+  <div id="domLobbyList"></div>
+</div>
+<div id="domBoard"></div>
+<script>
+// --- COPY FROM REVERSI.HTML: your supabaseUrl, supabaseKey, supabase client, currentUser, deductWallet, updateWallet ---
+const supabaseUrl = "PASTE_FROM_REVERSI";
+const supabaseKey = "PASTE_FROM_REVERSI";
+const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+// --- END COPY ---
+
+let currentRoom=null, currentUser=null;
+function createDominoesDeck(){let d=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)d.push([i,j]);return d.sort(()=>Math.random()-0.5);}
+async function createDominoesRoom(){
+  let stake=Number(document.getElementById('domStake').value);
+  let code=Math.random().toString(36).slice(2,6).toUpperCase();
+  if(!await deductWallet(stake)) return alert('Not enough coins');
+  let deck=createDominoesDeck(); let h1=deck.splice(0,7), h2=deck.splice(0,7);
+  let {error}=await supabase.from('dominoes_rooms').insert({code,host_momo:currentUser.momo,host_name:currentUser.name,stake,status:'waiting',state:{hands:{[currentUser.momo]:h1},boneyard:deck,board:[],turn:currentUser.momo,phase:'waiting',pendingHand:h2}});
+  if(error) return alert(error.message);
+  joinDominoesGame(code);
+}
+async function joinDominoesRoom(){let c=document.getElementById('domCode').value.trim().toUpperCase(); if(c) joinDominoesGame(c);}
+async function loadDominoesLobby(){
+  let {data}=await supabase.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
+  document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'No open rooms';
+}
+async function joinDominoesGame(code){ /* PART 2 - board + play */ alert('Joined '+code+' - Part 2 next'); }
+loadDominoesLobby();
+</script></body></html>
