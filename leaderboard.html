@@ -12,7 +12,7 @@ h1 span{color:#FFC600}
 button{background:#FFC600;border:0;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;color:#000}
 </style></head><body>
 <h1>🏆 <span>LEADERBOARD</span></h1>
-<p style="color:#aaa">From all game results - Dice + Ludo + Reversi + Dominoes</p>
+<p style="color:#aaa">From all game results - Dice + Ludo + Reversi + Dominoes + Battleship</p>
 <button onclick="loadLeaderboard()">↻ REFRESH</button>
 <div id="board" class="card">Loading...</div>
 
@@ -47,28 +47,40 @@ async function loadLeaderboard(){
   document.getElementById('board').innerHTML='Loading...';
   let map={};
 
+  // Dice + Ludo + Reversi - winner = who got won_usd > 0
   for(let table of ['dice_results','ludo_results','reversi_results']){
     try{
       let {data}=await sb.from(table).select('host_momo,player2_momo,host_name,player2_name,host_won_usd,player2_won_usd').limit(1000);
       (data||[]).forEach(r=>addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,r.host_won_usd,r.player2_won_usd));
-    }catch(e){ console.log(table,'skip'); }
+    }catch(e){}
   }
 
+  // Dominoes - winner = state.winner (momo)
   try{
     let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake').eq('status','finished').limit(1000);
     (data||[]).forEach(r=>{
-      let w=r.state?.winner;
-      if(!w) return;
+      let w=r.state?.winner; if(!w) return;
       let isHostWin = w===r.host_momo;
-      let pot=Number(r.stake)*2;
-      let winnerGets=Math.floor(pot*0.98);
+      let winnerGets=Math.floor(Number(r.stake)*2*0.98);
       addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,isHostWin?winnerGets:0,isHostWin?0:winnerGets);
     });
   }catch(e){}
 
+  // Battleship - winner = 'host' / 'player2', winner gets pot - house
+  try{
+    let {data}=await sb.from('battleship_results').select('host_momo,player2_momo,host_name,player2_name,winner,pot,house,house_fee,house_fee_usd').limit(1000);
+    (data||[]).forEach(r=>{
+      if(r.winner!=='host' && r.winner!=='player2') return;
+      let isHostWin = r.winner==='host';
+      let pot=Number(r.pot||0);
+      let house=Number(r.house ?? r.house_fee ?? r.house_fee_usd ?? pot*0.02);
+      let winnerGets=Math.round((pot-house)*100)/100;
+      addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,isHostWin?winnerGets:0,isHostWin?0:winnerGets);
+    });
+  }catch(e){ console.log('battleship skip',e.message); }
+
   let players=Object.values(map).filter(p=>p.wins+p.losses>0);
   players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
-
   if(!players.length){ document.getElementById('board').innerHTML='No finished games yet.'; return; }
 
   let html='';
@@ -78,9 +90,7 @@ async function loadLeaderboard(){
     let [level,avatar]=rankFromWins(p.wins);
     let isChamp = i===0 && p.wins>0;
     if(isChamp){ level='Champion'; avatar='🪙'; }
-    // FIX 1: If name is just numbers (MoMo), show Player + last 4 digits
     let displayName = /^\d+$/.test(String(p.name).trim()) ? 'Player ' + String(p.momo).slice(-4) : p.name;
-    // FIX 2: Round Won - no long decimals
     html+=`<div class="row"><div><b>#${i+1} ${avatar} ${displayName}</b> <span class="badge ${isChamp?'champ':''}">${level}</span><br><span style="color:#aaa;font-size:13px">${p.wins} Wins • ${p.losses} Losses • ${winRate}% Win Rate • Won ${Math.round(p.won)}</span></div><div style="font-weight:800">🏆 ${p.wins}</div></div>`;
   });
   document.getElementById('board').innerHTML=html;
