@@ -7,8 +7,9 @@
 .top{display:flex;justify-content:space-between;align-items:center}
 .top button{background:#1AB5A6;border:0;color:#fff;padding:8px 12px;border-radius:99px;font-weight:900}
 .score{display:flex;gap:8px;margin:12px 0}
-.s{flex:1;background:#12294A;border:2px solid #1E3A5F;border-radius:14px;padding:12px;text-align:center;transition:.3s}
-.s.on{border-color:#FFC600;transform:scale(1.03)}.s b{font-size:26px}
+.s{flex:1;background:#12294A;border:2px solid #1E3A5F;border-radius:14px;padding:12px;text-align:center;transition:.3s;overflow:hidden}
+.s.on{border-color:#FFC600;transform:scale(1.03)}.s b{font-size:26px}.s .uname{font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.miss{font-size:11px;color:#ff6b6b;font-weight:800}.miss.warn{color:#FFC600}
 .timerBar{height:8px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:8px 0}
 .timerBar div{height:100%;background:#FFC600;transition:width 1s linear}
 .timerBar.red div{background:#e74c3c}
@@ -22,28 +23,58 @@
 .white{background:radial-gradient(circle at 35% 30%,#fff,#bbb)}
 .btn{width:100%;padding:14px;border:0;border-radius:12px;background:#FFC600;font-weight:900;font-size:16px;margin-top:12px;cursor:pointer}
 .msg{background:#FFC600;color:#111;padding:12px;border-radius:12px;font-weight:900;text-align:center;margin:12px 0}
+.msg.danger{background:#e74c3c;color:#fff}
 .result{background:#12294A;border:2px solid #FFC600;border-radius:16px;padding:16px;text-align:center;margin-top:12px}
+.nameRow{display:flex;gap:8px;margin:8px 0}
+.nameRow input{flex:1;background:#0A1B33;border:1px solid #1E3A5F;color:#fff;padding:10px;border-radius:10px;font-weight:800;text-align:center}
 </style></head><body><div class="card">
 <div class="top"><div style="font-weight:900;font-size:19px">CENTRI <span style="color:#FFC600">REVERSI</span></div><button onclick="location.href='index.html'">← BACK</button></div>
-<div class="msg" id="msg">⚫ Black starts!</div>
-<div style="display:flex;justify-content:space-between;font-size:13px"><span id="turnLabel">⚫ Black turn</span><span>⏰ <b id="timeLeft">20</b>s</span></div>
+<div class="nameRow"><input id="nameBlackInput" placeholder="⚫ Player 1 Username"><input id="nameWhiteInput" placeholder="⚪ Player 2 Username"></div>
+<div class="msg" id="msg">Game starts!</div>
+<div style="display:flex;justify-content:space-between;font-size:13px"><span id="turnLabel">Turn</span><span>⏰ <b id="timeLeft">20</b>s</span></div>
 <div class="timerBar" id="timerBar"><div id="timerFill" style="width:100%"></div></div>
-<div class="score"><div class="s on" id="sBlack">⚫ BLACK<br><b id="cBlack">2</b></div><div class="s" id="sWhite">⚪ WHITE<br><b id="cWhite">2</b></div></div>
+<div class="score">
+<div class="s on" id="sBlack"><span class="uname" id="labelBlack">⚫ Player 1</span><b id="cBlack">2</b><br><span class="miss" id="missBlack">Misses: 0/3</span></div>
+<div class="s" id="sWhite"><span class="uname" id="labelWhite">⚪ Player 2</span><b id="cWhite">2</b><br><span class="miss" id="missWhite">Misses: 0/3</span></div>
+</div>
 <div class="board" id="board"></div>
 <div id="resultBox"></div>
 <button class="btn" onclick="newGame()">🔄 NEW GAME</button>
-<div style="text-align:center;color:#aaa;font-size:12px;margin-top:10px">Score = Discs • Each disc = money • 20s per turn • No move = auto pass</div>
+<div style="text-align:center;color:#aaa;font-size:12px;margin-top:10px">Winner by score • 3 misses = forfeit • Winner takes ALL on forfeit</div>
 </div>
 <script>
 let board=[], turn='B', lastMove=null, timerInt=null, timeLeft=20, gameOver=false;
-const STAKE=100; // change this later for online stake
+let missB=0, missW=0;
+let blackName='Player 1', whiteName='Player 2';
+const STAKE=100;
+function getNames(){
+  // 1. Try logged-in user for Black (Host)
+  try{
+    let s=JSON.parse(localStorage.getItem('centri_login')||'null');
+    if(s && s.username) blackName=s.username;
+  }catch(e){}
+  // 2. Inputs override (for offline test on same phone)
+  let ib=document.getElementById('nameBlackInput').value.trim();
+  let iw=document.getElementById('nameWhiteInput').value.trim();
+  if(ib) blackName=ib;
+  if(iw) whiteName=iw;
+  if(!iw && blackName!=='Player 1') whiteName='Player 2';
+  document.getElementById('labelBlack').textContent='⚫ '+blackName;
+  document.getElementById('labelWhite').textContent='⚪ '+whiteName;
+  // keep inputs in sync
+  document.getElementById('nameBlackInput').value=blackName==='Player 1'?'':blackName;
+  document.getElementById('nameWhiteInput').value=whiteName==='Player 2'?'':whiteName;
+}
+function nameOf(c){ return c==='B'?blackName:whiteName; }
+function discOf(c){ return c==='B'?'⚫':'⚪'; }
 function newGame(){
-  clearInterval(timerInt);
+  clearInterval(timerInt); getNames();
   board=Array(8).fill().map(()=>Array(8).fill(''));
   board[3][3]='W'; board[3][4]='B'; board[4][3]='B'; board[4][4]='W';
-  turn='B'; lastMove=null; gameOver=false;
+  turn='B'; lastMove=null; gameOver=false; missB=0; missW=0;
   document.getElementById('resultBox').innerHTML='';
-  document.getElementById('msg').textContent='⚫ Black starts!';
+  document.getElementById('msg').textContent=`${discOf('B')} ${blackName} starts!`;
+  document.getElementById('msg').className='msg';
   render(); startTimer();
 }
 const dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
@@ -62,12 +93,13 @@ function validMoves(color){ let m=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++) 
 function place(r,c){
   if(gameOver) return;
   let f=flips(r,c,turn); if(!f.length) return;
+  if(turn==='B') missB=0; else missW=0;
   board[r][c]=turn; f.forEach(([fr,fc])=>board[fr][fc]=turn); lastMove=[r,c];
   turn=opp(turn);
   if(!validMoves(turn).length){
     turn=opp(turn);
     if(!validMoves(turn).length){ endGame(); return; }
-    document.getElementById('msg').textContent=`⏭️ No move — Pass! ${turn==='B'?'Black':'White'} plays again`;
+    document.getElementById('msg').textContent=`⏭️ No move — Pass! ${nameOf(turn)} plays again`;
   }
   render(); startTimer();
 }
@@ -77,36 +109,67 @@ function startTimer(){
     timeLeft--; updateTimerUI();
     if(timeLeft<=0){
       clearInterval(timerInt);
-      // auto pass
+      if(turn==='B'){ missB++; } else { missW++; }
+      const missed = turn==='B' ? missB : missW;
+      const missedName = nameOf(turn);
+      updateMissUI();
+      if(missed>=3){ forfeitGame(opp(turn), turn); return; }
       turn=opp(turn);
-      document.getElementById('msg').textContent=`⏰ Time up! Pass to ${turn==='B'?'Black ⚫':'White ⚪'}`;
+      document.getElementById('msg').textContent=`⏰ ${missedName} missed! (${missed}/3) — Pass to ${nameOf(turn)}`;
+      document.getElementById('msg').className='msg danger';
       if(!validMoves(turn).length){ turn=opp(turn); if(!validMoves(turn).length){ endGame(); return; } }
       render(); startTimer();
     }
   },1000);
 }
+function updateMissUI(){
+  document.getElementById('missBlack').textContent=`Misses: ${missB}/3`;
+  document.getElementById('missWhite').textContent=`Misses: ${missW}/3`;
+  document.getElementById('missBlack').className='miss'+(missB>=2?' warn':'');
+  document.getElementById('missWhite').className='miss'+(missW>=2?' warn':'');
+}
 function updateTimerUI(){
   document.getElementById('timeLeft').textContent=timeLeft;
   document.getElementById('timerFill').style.width=(timeLeft/20*100)+'%';
   document.getElementById('timerBar').classList.toggle('red', timeLeft<=5);
-  document.getElementById('turnLabel').textContent = turn==='B'?'⚫ Black turn':'⚪ White turn';
+  document.getElementById('turnLabel').textContent = `${discOf(turn)} ${nameOf(turn)} turn`;
+  updateMissUI();
+}
+function forfeitGame(winnerColor, loserColor){
+  gameOver=true; clearInterval(timerInt);
+  const pot=STAKE*2, house=pot*0.02, leftover=pot-house;
+  document.getElementById('msg').textContent=`🚨 ${nameOf(loserColor)} FORFEITED — 3 Missed Turns!`;
+  document.getElementById('msg').className='msg danger';
+  document.getElementById('resultBox').innerHTML=`
+  <div class="result" style="border-color:#e74c3c">
+    <div style="font-size:20px;font-weight:900">🏆 ${nameOf(winnerColor)} WINS BY FORFEIT</div>
+    <div style="margin-top:10px;text-align:left;line-height:1.8;font-size:14px">
+      Reason: <b>${nameOf(loserColor)} missed 3 turns in a row / left game</b><br>
+      Stake: <b>${STAKE}</b> each • Pot: <b>${pot.toFixed(2)}</b><br>
+      House (2%): <b>${house.toFixed(2)}</b><br><hr>
+      🏆 ${nameOf(winnerColor)}: <b style="color:#FFC600">+${leftover.toFixed(2)} — TAKES ALL</b><br>
+      ❌ ${nameOf(loserColor)}: <b>+0.00</b>
+    </div>
+  </div>`;
+  render();
 }
 function endGame(){
   gameOver=true; clearInterval(timerInt);
   let b=0,w=0; board.flat().forEach(x=>{if(x==='B')b++; if(x==='W')w++;});
   const pot=STAKE*2, house=pot*0.02, leftover=pot-house, per=leftover/64;
   const bWin=b*per, wWin=w*per;
-  const winner = b>w?'⚫ BLACK' : w>b?'⚪ WHITE' : '🤝 DRAW';
-  document.getElementById('msg').textContent = b>w?`🏆 BLACK WINS ${b}-${w}!` : w>b?`🏆 WHITE WINS ${w}-${b}!` : `🤝 DRAW ${b}-${w}`;
+  const winnerName = b>w?blackName : w>b?whiteName : 'DRAW';
+  document.getElementById('msg').textContent = b>w?`🏆 ${blackName} WINS ${b}-${w}!` : w>b?`🏆 ${whiteName} WINS ${w}-${b}!` : `🤝 DRAW ${b}-${w}`;
+  document.getElementById('msg').className='msg';
   document.getElementById('resultBox').innerHTML=`
   <div class="result">
-    <div style="font-size:20px;font-weight:900">${winner} WINS BY SCORE</div>
+    <div style="font-size:20px;font-weight:900">${b===w?'🤝 DRAW':`🏆 ${winnerName} WINS BY SCORE`}</div>
     <div style="margin-top:10px;text-align:left;line-height:1.8;font-size:14px">
       Stake: <b>${STAKE}</b> each • Pot: <b>${pot.toFixed(2)}</b><br>
       House (2%): <b>${house.toFixed(2)}</b> • Leftover: <b>${leftover.toFixed(2)}</b><br>
       1 Disc = <b>${per.toFixed(2)}</b><br><hr>
-      ⚫ Black: <b>${b} discs</b> → <b style="color:#FFC600">+${bWin.toFixed(2)}</b><br>
-      ⚪ White: <b>${w} discs</b> → <b style="color:#FFC600">+${wWin.toFixed(2)}</b>
+      ⚫ ${blackName}: <b>${b} discs</b> → <b style="color:#FFC600">+${bWin.toFixed(2)}</b><br>
+      ⚪ ${whiteName}: <b>${w} discs</b> → <b style="color:#FFC600">+${wWin.toFixed(2)}</b>
     </div>
   </div>`;
   render();
@@ -117,7 +180,8 @@ function render(){
   document.getElementById('cWhite').textContent=w;
   document.getElementById('sBlack').classList.toggle('on',turn==='B');
   document.getElementById('sWhite').classList.toggle('on',turn==='W');
-  if(!gameOver) document.getElementById('msg').textContent = turn==='B' ? '⚫ Black turn — tap a dot' : '⚪ White turn — tap a dot';
+  if(!gameOver) document.getElementById('msg').textContent = `${discOf(turn)} ${nameOf(turn)} turn — tap a dot`;
+  if(!gameOver) document.getElementById('msg').className='msg';
   const valid = validMoves(turn).map(m=>m.join(','));
   const el=document.getElementById('board'); el.innerHTML='';
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
@@ -129,5 +193,7 @@ function render(){
     el.appendChild(d);
   }
 }
+// auto-fill Black name from login on load
+try{ let s=JSON.parse(localStorage.getItem('centri_login')||'null'); if(s&&s.username) document.getElementById('nameBlackInput').value=s.username; }catch(e){}
 newGame();
 </script></body></html>
