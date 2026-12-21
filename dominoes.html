@@ -29,9 +29,7 @@ input,select{padding:12px;border-radius:10px;border:0;color:#000}
 const supabaseUrl = "https://dksflktmnmhehmyihvls.supabase.co";
 const supabaseKey = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
-
 let currentRoom=null, currentUser=null, selectedTile=-1;
-
 async function initUser(){
   try{
     let saved = localStorage.getItem('centri_user') || localStorage.getItem('centriUser') || localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('centri_user_data');
@@ -43,14 +41,7 @@ async function initUser(){
     }
   }catch(e){}
   if(!currentUser || !currentUser.momo){
-    document.getElementById('userInfo').innerHTML = `
-      <div style="background:#1e1e2e;padding:12px;border-radius:10px">
-        <b>Login to play Dominoes:</b><br><br>
-        <input id="loginMomo" placeholder="MoMo number" style="width:45%">
-        <input id="loginName" placeholder="Your name" style="width:45%"><br><br>
-        <button onclick="doDomLogin()">LOGIN & PLAY</button>
-        <p style="font-size:12px;opacity:.7">Use same MoMo you use on main Centri site</p>
-      </div>`;
+    document.getElementById('userInfo').innerHTML = `<div style="background:#1e1e2e;padding:12px;border-radius:10px"><b>Login to play Dominoes:</b><br><br><input id="loginMomo" placeholder="MoMo number" style="width:45%"> <input id="loginName" placeholder="Your name" style="width:45%"><br><br><button onclick="doDomLogin()">LOGIN & PLAY</button></div>`;
     return;
   }
   document.getElementById('userInfo').innerHTML = `👤 ${currentUser.name} • ${currentUser.momo} • Balance: <b id="bal">...</b> coins <button onclick="refreshBal()">↻</button>`;
@@ -65,30 +56,11 @@ function doDomLogin(){
   initUser();
 }
 async function getBal(momo){
-  try{
-    let {data,error} = await sb.from('wallets').select('balance').eq('momo',momo).single();
-    if(error) return 9999;
-    return data ? Number(data.balance) : 9999;
-  }catch(e){ return 9999; }
+  try{ let {data,error} = await sb.from('wallets').select('balance').eq('momo',momo).single(); if(error) return 9999; return data ? Number(data.balance) : 9999; }catch(e){ return 9999; }
 }
-async function refreshBal(){
-  let b = await getBal(currentUser.momo);
-  let el=document.getElementById('bal'); if(el) el.textContent = b===9999 ? 'TEST MODE' : b;
-}
-async function deductWallet(amount){
-  let b = await getBal(currentUser.momo);
-  if(b===9999) return true;
-  if(b < amount) return false;
-  await sb.from('wallets').update({balance: b-amount}).eq('momo',currentUser.momo);
-  refreshBal(); return true;
-}
-async function updateWallet(momo, amount){
-  let b = await getBal(momo);
-  if(b===9999) return;
-  await sb.from('wallets').update({balance: b+amount}).eq('momo',momo);
-  if(momo===currentUser.momo) refreshBal();
-}
-
+async function refreshBal(){ let b = await getBal(currentUser.momo); let el=document.getElementById('bal'); if(el) el.textContent = b===9999 ? 'TEST MODE' : b; }
+async function deductWallet(amount){ let b = await getBal(currentUser.momo); if(b===9999) return true; if(b < amount) return false; await sb.from('wallets').update({balance: b-amount}).eq('momo',currentUser.momo); refreshBal(); return true; }
+async function updateWallet(momo, amount){ let b = await getBal(momo); if(b===9999) return; await sb.from('wallets').update({balance: b+amount}).eq('momo',momo); if(momo===currentUser.momo) refreshBal(); }
 function createDominoesDeck(){let d=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)d.push([i,j]);return d.sort(()=>Math.random()-0.5);}
 async function createDominoesRoom(){
   if(!currentUser) return alert('Login first');
@@ -195,6 +167,5 @@ function renderDominoesBoard(room){
     ${winHtml}
   </div>`;
 }
-
 initUser(); loadDominoesLobby();
 </script></body></html>
