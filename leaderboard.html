@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaderboard - Centri Games</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{background:#0f0f1a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0;padding:16px}
+h1 span{color:#FFC600}
+.card{background:#1e1e2e;border-radius:16px;padding:16px;margin:14px 0}
+.row{background:#2a2a3a;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;background:#444}
+.badge.champ{background:#FFC600;color:#000}
+button{background:#FFC600;border:0;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;color:#000}
+</style></head><body>
+<h1>🏆 <span>LEADERBOARD</span></h1>
+<p style="color:#aaa">From all game results - Dice + Ludo + Reversi + Dominoes</p>
+<button onclick="loadLeaderboard()">↻ REFRESH</button>
+<div id="board" class="card">Loading...</div>
+
+<script>
+const sb = window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
+
+function rankFromWins(wins){
+  if(wins<=0) return ['Newbie','🐧'];
+  if(wins<=4) return ['Rookie','🐺'];
+  if(wins<=14) return ['Rising Star','⭐'];
+  if(wins<=29) return ['Pro','😈'];
+  if(wins<=49) return ['Elite','🐉'];
+  return ['Legend','🔥🦅'];
+}
+
+// Winner = whoever got won_usd > 0. Works for Ludo (champion=RED), Reversi, Dice.
+// Champion column is NOT used - it means colour in Ludo, name in Reversi.
+function addResult(map, hostMomo, p2Momo, hostName, p2Name, hostWon, p2Won){
+  if(!hostMomo || !p2Momo) return;
+  if(!map[hostMomo]) map[hostMomo]={momo:hostMomo,name:hostName||'Player',wins:0,losses:0,won:0};
+  if(!map[p2Momo]) map[p2Momo]={momo:p2Momo,name:p2Name||'Player',wins:0,losses:0,won:0};
+  if(hostName) map[hostMomo].name=hostName;
+  if(p2Name) map[p2Momo].name=p2Name;
+  let h=Number(hostWon||0), p=Number(p2Won||0);
+  if(h>0 && p===0){ map[hostMomo].wins++; map[hostMomo].won+=h; map[p2Momo].losses++; }
+  else if(p>0 && h===0){ map[p2Momo].wins++; map[p2Momo].won+=p; map[hostMomo].losses++; }
+  else if(h>0 && p>0 && h!==p){ // just in case
+    if(h>p){ map[hostMomo].wins++; map[hostMomo].won+=h; map[p2Momo].losses++; }
+    else{ map[p2Momo].wins++; map[p2Momo].won+=p; map[hostMomo].losses++; }
+  }
+  // else draw - no win/loss
+}
+
+async function loadLeaderboard(){
+  document.getElementById('board').innerHTML='Loading...';
+  let map={};
+
+  // 1. DICE + LUDO + REVERSI - same shape, same logic (like Admin does)
+  for(let table of ['dice_results','ludo_results','reversi_results']){
+    try{
+      let {data}=await sb.from(table).select('host_momo,player2_momo,host_name,player2_name,host_won_usd,player2_won_usd').limit(1000);
+      (data||[]).forEach(r=>addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,r.host_won_usd,r.player2_won_usd));
+    }catch(e){ console.log(table,'skip'); }
+  }
+
+  // 2. DOMINOES - dominoes_rooms is its results table
+  try{
+    let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake').eq('status','finished').limit(1000);
+    (data||[]).forEach(r=>{
+      let w=r.state?.winner;
+      if(!w) return; // draw
+      let isHostWin = w===r.host_momo;
+      // Dominoes: winner gets pot - 2% fee, loser gets 0
+      let pot=Number(r.stake)*2;
+      let winnerGets=Math.floor(pot*0.98);
+      addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,isHostWin?winnerGets:0,isHostWin?0:winnerGets);
+    });
+  }catch(e){}
+
+  let players=Object.values(map).filter(p=>p.wins+p.losses>0);
+  // Sort by wins, then by total won
+  players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
+
+  if(!players.length){ document.getElementById('board').innerHTML='No finished games yet.'; return; }
+
+  let html='';
+  players.forEach((p,i)=>{
+    let total=p.wins+p.losses;
+    let winRate=total?Math.round(p.wins/total*100):0;
+    let [level,avatar]=rankFromWins(p.wins);
+    let isChamp = i===0 && p.wins>0;
+    if(isChamp){ level='Champion'; avatar='🪙'; }
+    html+=`<div class="row"><div><b>#${i+1} ${avatar} ${p.name}</b> <span class="badge ${isChamp?'champ':''}">${level}</span><br><span style="color:#aaa;font-size:13px">${p.wins} Wins • ${p.losses} Losses • ${winRate}% Win Rate • Won ${p.won}</span></div><div style="font-weight:800">🏆 ${p.wins}</div></div>`;
+  });
+  document.getElementById('board').innerHTML=html;
+}
+loadLeaderboard();
+</script></body></html>
