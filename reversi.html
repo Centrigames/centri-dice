@@ -7,30 +7,44 @@
 .top{display:flex;justify-content:space-between;align-items:center}
 .top button{background:#1AB5A6;border:0;color:#fff;padding:8px 12px;border-radius:99px;font-weight:900}
 .score{display:flex;gap:8px;margin:12px 0}
-.s{flex:1;background:#12294A;border:2px solid #1E3A5F;border-radius:14px;padding:12px;text-align:center}
-.s.on{border-color:#FFC600}.s b{font-size:24px}
+.s{flex:1;background:#12294A;border:2px solid #1E3A5F;border-radius:14px;padding:12px;text-align:center;transition:.3s}
+.s.on{border-color:#FFC600;transform:scale(1.03)}.s b{font-size:26px}
+.timerBar{height:8px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:8px 0}
+.timerBar div{height:100%;background:#FFC600;transition:width 1s linear}
+.timerBar.red div{background:#e74c3c}
 .board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#0B6E4F;padding:6px;border-radius:14px;border:3px solid #FFC600}
 .cell{aspect-ratio:1;background:#0a5c42;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-.cell.valid::after{content:'';width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.35);position:absolute}
-.disc{width:82%;height:82%;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.5)}
+.cell.valid::after{content:'';width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.4);position:absolute}
+.cell.last{outline:3px solid #FFD700;outline-offset:-2px}
+.disc{width:82%;height:82%;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.5);animation:flip .35s ease}
+@keyframes flip{0%{transform:rotateY(90deg) scale(.6)}100%{transform:rotateY(0) scale(1)}}
 .black{background:radial-gradient(circle at 35% 30%,#555,#000)}
 .white{background:radial-gradient(circle at 35% 30%,#fff,#bbb)}
 .btn{width:100%;padding:14px;border:0;border-radius:12px;background:#FFC600;font-weight:900;font-size:16px;margin-top:12px;cursor:pointer}
 .msg{background:#FFC600;color:#111;padding:12px;border-radius:12px;font-weight:900;text-align:center;margin:12px 0}
+.result{background:#12294A;border:2px solid #FFC600;border-radius:16px;padding:16px;text-align:center;margin-top:12px}
 </style></head><body><div class="card">
 <div class="top"><div style="font-weight:900;font-size:19px">CENTRI <span style="color:#FFC600">REVERSI</span></div><button onclick="location.href='index.html'">← BACK</button></div>
 <div class="msg" id="msg">⚫ Black starts!</div>
+<div style="display:flex;justify-content:space-between;font-size:13px"><span id="turnLabel">⚫ Black turn</span><span>⏰ <b id="timeLeft">20</b>s</span></div>
+<div class="timerBar" id="timerBar"><div id="timerFill" style="width:100%"></div></div>
 <div class="score"><div class="s on" id="sBlack">⚫ BLACK<br><b id="cBlack">2</b></div><div class="s" id="sWhite">⚪ WHITE<br><b id="cWhite">2</b></div></div>
 <div class="board" id="board"></div>
+<div id="resultBox"></div>
 <button class="btn" onclick="newGame()">🔄 NEW GAME</button>
-<div style="text-align:center;color:#aaa;font-size:12px;margin-top:10px">Tap a glowing dot to place • Flip all discs in between • Most discs wins</div>
+<div style="text-align:center;color:#aaa;font-size:12px;margin-top:10px">Score = Discs • Each disc = money • 20s per turn • No move = auto pass</div>
 </div>
 <script>
-let board=[], turn='B';
+let board=[], turn='B', lastMove=null, timerInt=null, timeLeft=20, gameOver=false;
+const STAKE=100; // change this later for online stake
 function newGame(){
+  clearInterval(timerInt);
   board=Array(8).fill().map(()=>Array(8).fill(''));
   board[3][3]='W'; board[3][4]='B'; board[4][3]='B'; board[4][4]='W';
-  turn='B'; render();
+  turn='B'; lastMove=null; gameOver=false;
+  document.getElementById('resultBox').innerHTML='';
+  document.getElementById('msg').textContent='⚫ Black starts!';
+  render(); startTimer();
 }
 const dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 function opp(c){return c==='B'?'W':'B'}
@@ -38,33 +52,63 @@ function flips(r,c,color){
   if(board[r][c]) return [];
   let all=[];
   for(let [dr,dc] of dirs){
-    let flipsDir=[], nr=r+dr, nc=c+dc;
-    while(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===opp(color)){ flipsDir.push([nr,nc]); nr+=dr; nc+=dc; }
-    if(flipsDir.length && nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===color) all.push(...flipsDir);
+    let fd=[], nr=r+dr, nc=c+dc;
+    while(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===opp(color)){ fd.push([nr,nc]); nr+=dr; nc+=dc; }
+    if(fd.length && nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===color) all.push(...fd);
   }
   return all;
 }
-function validMoves(color){
-  let m=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(flips(r,c,color).length) m.push([r,c]);
-  return m;
-}
+function validMoves(color){ let m=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(flips(r,c,color).length) m.push([r,c]); return m; }
 function place(r,c){
-  let f=flips(r,c,turn);
-  if(!f.length) return;
-  board[r][c]=turn; f.forEach(([fr,fc])=>board[fr][fc]=turn);
+  if(gameOver) return;
+  let f=flips(r,c,turn); if(!f.length) return;
+  board[r][c]=turn; f.forEach(([fr,fc])=>board[fr][fc]=turn); lastMove=[r,c];
   turn=opp(turn);
-  // pass if no move
   if(!validMoves(turn).length){
     turn=opp(turn);
     if(!validMoves(turn).length){ endGame(); return; }
-    document.getElementById('msg').textContent = `⏭️ No move for ${turn==='B'?'White':'Black'} — Pass! ${turn==='B'?'Black':'White'} plays again`;
-    setTimeout(()=>render(),800); return;
+    document.getElementById('msg').textContent=`⏭️ No move — Pass! ${turn==='B'?'Black':'White'} plays again`;
   }
-  render();
+  render(); startTimer();
+}
+function startTimer(){
+  clearInterval(timerInt); timeLeft=20; updateTimerUI();
+  timerInt=setInterval(()=>{
+    timeLeft--; updateTimerUI();
+    if(timeLeft<=0){
+      clearInterval(timerInt);
+      // auto pass
+      turn=opp(turn);
+      document.getElementById('msg').textContent=`⏰ Time up! Pass to ${turn==='B'?'Black ⚫':'White ⚪'}`;
+      if(!validMoves(turn).length){ turn=opp(turn); if(!validMoves(turn).length){ endGame(); return; } }
+      render(); startTimer();
+    }
+  },1000);
+}
+function updateTimerUI(){
+  document.getElementById('timeLeft').textContent=timeLeft;
+  document.getElementById('timerFill').style.width=(timeLeft/20*100)+'%';
+  document.getElementById('timerBar').classList.toggle('red', timeLeft<=5);
+  document.getElementById('turnLabel').textContent = turn==='B'?'⚫ Black turn':'⚪ White turn';
 }
 function endGame(){
+  gameOver=true; clearInterval(timerInt);
   let b=0,w=0; board.flat().forEach(x=>{if(x==='B')b++; if(x==='W')w++;});
+  const pot=STAKE*2, house=pot*0.02, leftover=pot-house, per=leftover/64;
+  const bWin=b*per, wWin=w*per;
+  const winner = b>w?'⚫ BLACK' : w>b?'⚪ WHITE' : '🤝 DRAW';
   document.getElementById('msg').textContent = b>w?`🏆 BLACK WINS ${b}-${w}!` : w>b?`🏆 WHITE WINS ${w}-${b}!` : `🤝 DRAW ${b}-${w}`;
+  document.getElementById('resultBox').innerHTML=`
+  <div class="result">
+    <div style="font-size:20px;font-weight:900">${winner} WINS BY SCORE</div>
+    <div style="margin-top:10px;text-align:left;line-height:1.8;font-size:14px">
+      Stake: <b>${STAKE}</b> each • Pot: <b>${pot.toFixed(2)}</b><br>
+      House (2%): <b>${house.toFixed(2)}</b> • Leftover: <b>${leftover.toFixed(2)}</b><br>
+      1 Disc = <b>${per.toFixed(2)}</b><br><hr>
+      ⚫ Black: <b>${b} discs</b> → <b style="color:#FFC600">+${bWin.toFixed(2)}</b><br>
+      ⚪ White: <b>${w} discs</b> → <b style="color:#FFC600">+${wWin.toFixed(2)}</b>
+    </div>
+  </div>`;
   render();
 }
 function render(){
@@ -73,13 +117,13 @@ function render(){
   document.getElementById('cWhite').textContent=w;
   document.getElementById('sBlack').classList.toggle('on',turn==='B');
   document.getElementById('sWhite').classList.toggle('on',turn==='W');
-  if(!document.getElementById('msg').textContent.includes('WINS') && !document.getElementById('msg').textContent.includes('DRAW'))
-    document.getElementById('msg').textContent = turn==='B' ? '⚫ Black turn — tap a dot' : '⚪ White turn — tap a dot';
+  if(!gameOver) document.getElementById('msg').textContent = turn==='B' ? '⚫ Black turn — tap a dot' : '⚪ White turn — tap a dot';
   const valid = validMoves(turn).map(m=>m.join(','));
   const el=document.getElementById('board'); el.innerHTML='';
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
     let d=document.createElement('div'); d.className='cell';
-    if(valid.includes(r+','+c)) d.classList.add('valid');
+    if(lastMove && lastMove[0]===r && lastMove[1]===c) d.classList.add('last');
+    if(valid.includes(r+','+c) && !gameOver) d.classList.add('valid');
     if(board[r][c]){ let disc=document.createElement('div'); disc.className='disc '+(board[r][c]==='B'?'black':'white'); d.appendChild(disc); }
     d.onclick=()=>place(r,c);
     el.appendChild(d);
