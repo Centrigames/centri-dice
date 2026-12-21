@@ -4,44 +4,50 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{background:#0B1026;color:#E8EAF6;font-family:Georgia,serif;margin:0;padding:14px;padding-bottom:30px}
-h2{font-family:Georgia,serif;margin:6px 0}
-.sub{color:#9AA3C7;font-size:14px;line-height:1.4}
-button{background:#FFC600;border:0;padding:12px 16px;border-radius:10px;font-weight:800;cursor:pointer;margin:4px;color:#000;font-family:inherit}
-button.ghost{background:transparent;border:1.5px solid #5A6A9A;color:#E8EAF6}
-button:disabled{opacity:.4}
-input,select{padding:12px;border-radius:10px;border:0;color:#000;font-family:inherit}
-.card{background:#1A2342;border-radius:14px;padding:14px;margin:12px 0}
-.card h3{margin:0 0 10px;font-weight:400;color:#CBD2F0;font-size:16px}
-.room-row{background:#1A2342;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
-/* DOMINO WITH PIPS */
-.domino{display:inline-flex;background:#F5EEDD;border-radius:8px;padding:5px;gap:4px;margin:4px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.4);vertical-align:top;border:3px solid transparent}
+body{background:#0f0f1a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0;padding:16px;padding-bottom:40px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:26px;margin:8px 0}
+.top h1 span{color:#FFC600}
+.pill{display:inline-block;padding:8px 14px;border-radius:20px;font-weight:800;font-size:14px;margin:6px 0}
+.pill.green{background:#00e676;color:#000}
+.pill.gold{background:#FFC600;color:#000}
+.pill.grey{background:#2a2a3a;color:#ccc}
+button{background:#FFC600;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px;color:#000;font-size:15px}
+button.ghost{background:#2a2a3a;color:#fff}
+button:disabled{opacity:.35}
+input,select{padding:12px;border-radius:12px;border:0;color:#000;font-size:15px}
+.card{background:#1e1e2e;border-radius:16px;padding:16px;margin:14px 0}
+.card h3{margin:0 0 12px;font-size:14px;letter-spacing:.5px;color:#aaa;text-transform:uppercase}
+.room-row{background:#1e1e2e;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.board-area{background:#0a5c36;background:linear-gradient(180deg,#0a5c36,#073d24);border-radius:16px;padding:16px;min-height:140px;border:2px solid #1e1e2e}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* DOMINO - white tile, black pips, Centri style */
+.domino{display:inline-flex;background:#fff;border-radius:10px;padding:6px;gap:5px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4);border:3px solid transparent;transition:.15s}
 .domino.vert{flex-direction:column}
-.domino .half{width:44px;height:44px;background:#F5EEDD;position:relative;border:1px solid #D8CFAF;border-radius:4px}
-.domino.vert .half{width:44px;height:44px}
-.domino .half:first-child{border-bottom:2px solid #8A7F63}
-.domino.vert .half:first-child{border-bottom:2px solid #8A7F63;border-right:0}
-.pip{position:absolute;width:8px;height:8px;background:#111;border-radius:50%}
-.domino.playable{border-color:#2ECC71;box-shadow:0 0 0 2px #2ECC71}
-.domino.selected{border-color:#FF9F2E;box-shadow:0 0 0 3px #FF9F2E}
-.domino.disabled{opacity:.45;filter:grayscale(1)}
-.domino.back{background:#D99A3D;border-color:#D99A3D}
-.domino.back .half{background:#D99A3D;border-color:#D99A3D}
+.domino .half{width:46px;height:46px;background:#fff;position:relative;border-radius:6px}
+.domino .half:first-child{border-bottom:2px solid #ddd}
+.domino.vert .half:first-child{border-bottom:2px solid #ddd}
+.pip{position:absolute;width:9px;height:9px;background:#111;border-radius:50%}
+.domino.playable{border-color:#00e676;box-shadow:0 0 0 3px #00e676,0 6px 14px rgba(0,0,0,.4)}
+.domino.selected{border-color:#FFC600;box-shadow:0 0 0 3px #FFC600;transform:translateY(-6px)}
+.domino.disabled{opacity:.35;filter:grayscale(1)}
+.domino.back{background:#FFC600;border-color:#FFC600}
+.domino.back .half{background:#FFC600}
 .domino.back .pip{display:none}
-.chain{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start}
-.hand{display:flex;flex-wrap:wrap;gap:2px}
+.center{text-align:center}
 </style></head><body>
-<h2>Dominoes</h2>
-<p class="sub">Double-six draw game. Match a tile to either end of the chain; first to empty their hand wins.</p>
-<p id="statusLine" class="sub" style="font-size:18px;color:#fff"></p>
-<p id="userInfo">Loading...</p>
+<div class="top"><h1>🁢 <span>DOMINOES</span></h1><div id="balBadge" style="background:#1e1e2e;padding:8px 12px;border-radius:20px;font-weight:800">🪙 ...</div></div>
+<p id="userInfo" style="color:#aaa;font-size:14px">Loading...</p>
+<div id="statusWrap" class="center"></div>
 <div id="debug" style="background:#333;color:#fff;padding:10px;border-radius:8px;font-size:12px;display:none"></div>
 <script>window.onerror=function(m,s,l){var d=document.getElementById('debug'); d.style.display='block'; d.style.background='red'; d.innerHTML='ERROR: '+m+' line '+l;}</script>
 
 <div id="lobby" class="card">
+  <h3>Play Dominoes</h3>
   Stake: <select id="domStake"><option>10</option><option>20</option><option>50</option><option>100</option></select>
   <button onclick="createDominoesRoom()">+ CREATE ROOM</button><br><br>
-  <input id="domCode" placeholder="Room Code"><button onclick="joinDominoesRoom()">JOIN</button>
+  <input id="domCode" placeholder="Room Code" style="width:55%"><button onclick="joinDominoesRoom()">JOIN</button>
   <div id="domLobbyList"></div>
 </div>
 <div id="domBoard"></div>
@@ -51,26 +57,23 @@ const supabaseUrl = "https://dksflktmnmhehmyihvls.supabase.co";
 const supabaseKey = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
 let currentRoom=null, currentUser=null, selectedTile=-1;
-
 async function initUser(){
   try{
     let saved = localStorage.getItem('centri_user') || localStorage.getItem('centriUser') || localStorage.getItem('user') || localStorage.getItem('currentUser');
     if(saved){ try{ currentUser=JSON.parse(saved); currentUser.momo=currentUser.momo||currentUser.phone||currentUser.number; currentUser.name=currentUser.name||currentUser.username||'Player'; }catch(e){ currentUser=null; } }
   }catch(e){}
   if(!currentUser || !currentUser.momo){
-    document.getElementById('userInfo').innerHTML = `<div class="card"><b>Login:</b><br><br><input id="loginMomo" placeholder="MoMo number" style="width:45%"> <input id="loginName" placeholder="Your name" style="width:45%"><br><br><button onclick="doDomLogin()">LOGIN & PLAY</button></div>`;
+    document.getElementById('userInfo').innerHTML = `<div class="card"><b>Login to play</b><br><br><input id="loginMomo" placeholder="MoMo number" style="width:45%"> <input id="loginName" placeholder="Your name" style="width:45%"><br><br><button onclick="doDomLogin()">LOGIN & PLAY</button></div>`;
     return;
   }
-  document.getElementById('userInfo').innerHTML = `👤 ${currentUser.name} • ${currentUser.momo} • Balance: <b id="bal">...</b> <button onclick="refreshBal()">↻</button>`;
+  document.getElementById('userInfo').innerHTML = `👤 ${currentUser.name} • ${currentUser.momo}`;
   refreshBal();
 }
 function doDomLogin(){ let momo=document.getElementById('loginMomo').value.trim(); let name=document.getElementById('loginName').value.trim()||('Player'+momo.slice(-4)); if(!momo) return alert('Enter MoMo'); currentUser={momo,name}; localStorage.setItem('centri_user',JSON.stringify(currentUser)); initUser(); }
 async function getBal(momo){ try{ let {data,error}=await sb.from('wallets').select('balance').eq('momo',momo).single(); if(error) return 9999; return data?Number(data.balance):9999; }catch(e){ return 9999; } }
-async function refreshBal(){ let b=await getBal(currentUser.momo); let el=document.getElementById('bal'); if(el) el.textContent=b===9999?'TEST MODE':b; }
+async function refreshBal(){ let b=await getBal(currentUser.momo); let el=document.getElementById('balBadge'); if(el) el.textContent='🪙 '+(b===9999?'TEST MODE':b); }
 async function deductWallet(a){ let b=await getBal(currentUser.momo); if(b===9999) return true; if(b<a) return false; await sb.from('wallets').update({balance:b-a}).eq('momo',currentUser.momo); refreshBal(); return true; }
 async function updateWallet(momo,a){ let b=await getBal(momo); if(b===9999) return; await sb.from('wallets').update({balance:b+a}).eq('momo',momo); if(momo===currentUser.momo) refreshBal(); }
-
-/* PIPS */
 const PIP_POS = {1:[[50,50]],2:[[25,25],[75,75]],3:[[25,25],[50,50],[75,75]],4:[[25,25],[75,25],[25,75],[75,75]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],6:[[25,20],[75,20],[25,50],[75,50],[25,80],[75,80]],0:[]};
 function halfHtml(n){ return `<div class="half">${PIP_POS[n].map(p=>`<span class="pip" style="left:${p[0]}%;top:${p[1]}%;transform:translate(-50%,-50%)"></span>`).join('')}</div>`; }
 function dominoPips(tile, extraClass, onclick, isBack){
@@ -78,7 +81,6 @@ function dominoPips(tile, extraClass, onclick, isBack){
   if(isBack) return `<div class="domino back ${extraClass}" onclick="${onclick||''}"><div class="half"></div><div class="half"></div></div>`;
   return `<div class="domino ${isDouble?'vert':''} ${extraClass}" onclick="${onclick||''}">${halfHtml(tile[0])}${halfHtml(tile[1])}</div>`;
 }
-
 function createDominoesDeck(){let d=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)d.push([i,j]);return d.sort(()=>Math.random()-0.5);}
 async function createDominoesRoom(){
   if(!currentUser) return alert('Login first');
@@ -94,7 +96,7 @@ async function joinDominoesRoom(){let c=document.getElementById('domCode').value
 async function loadDominoesLobby(){
   let {data,error}=await sb.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
   if(error){ document.getElementById('domLobbyList').innerHTML='Table error: '+error.message; return; }
-  document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'No open rooms';
+  document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'<p style="color:#aaa">No open rooms</p>';
 }
 async function joinDominoesGame(code){
   let {data:room} = await sb.from('dominoes_rooms').select('*').eq('code',code).single();
@@ -135,7 +137,6 @@ async function drawDomTile(){
   let st=room.state; if(st.turn!==currentUser.momo) return;
   if(!st.boneyard.length) return passDomTurn();
   let t=st.boneyard.pop(); st.hands[currentUser.momo].push(t);
-  document.getElementById('statusLine').textContent='You drew a tile.';
   let can=st.hands[currentUser.momo].some(x=>canPlayTile(x,st.board));
   if(!can){ let opp=room.host_momo===currentUser.momo?room.player2_momo:room.host_momo; st.turn=opp; }
   await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
@@ -153,29 +154,23 @@ function renderDominoesBoard(room){
   let oppCount=((st.hands||{})[oppMomo]||[]).length;
   let isMyTurn=st.turn===currentUser.momo && st.phase==='playing';
   let canAny=myHand.some(t=>canPlayTile(t,st.board));
-  let status = st.phase==='finished' ? (st.winner===currentUser.momo?'🎉 You win! +'+(Number(room.stake)*2)+' coins':'😔 You lost') : (st.phase==='waiting'?'Waiting for opponent to join... Room '+room.code : isMyTurn ? (canAny?'Your turn — tap a tile':'No playable tile — draw one') : 'Opponent turn...');
-  document.getElementById('statusLine').textContent = st.phase==='finished' ? status : (isMyTurn||st.phase==='waiting' ? status : status);
-  let oppHtml = '';
-  for(let i=0;i<oppCount;i++) oppHtml += dominoPips([0,0],'', '', true);
-  let chainHtml = (st.board||[]).map(t=>dominoPips(t,'', '')).join('') || '<p style="opacity:.6">Board empty — play any tile</p>';
-  let handHtml = myHand.map((t,i)=>{
-    let playable = isMyTurn && canPlayTile(t,st.board);
-    return dominoPips(t, (playable?'playable':'')+' '+(selectedTile===i?'selected':'')+' '+(!playable&&isMyTurn?'disabled':''), `selectDomTile(${i})`);
-  }).join('');
-  let leftRight = selectedTile>=0 ? `<div style="margin:10px 0"><button onclick="playDomTile(${selectedTile},'left')">⬅ Put Left</button><button onclick="playDomTile(${selectedTile},'right')">Put Right ➡</button><button class="ghost" onclick="selectedTile=-1;renderDominoesBoard(window._domRoom)">Cancel</button></div>` : '';
-  let winBtn = st.phase==='finished' ? `<button onclick="location.reload()">New game</button>` : '';
+  let statusText = st.phase==='finished' ? (st.winner===currentUser.momo?'🎉 YOU WIN! +'+(Number(room.stake)*2):'😔 You lost') : (st.phase==='waiting'?'Waiting for opponent... • Room '+room.code : isMyTurn ? (canAny?'✅ YOUR TURN — Tap a green tile':'No playable tile — Draw one') : '⏳ Opponent turn...');
+  let statusClass = st.phase==='finished' ? 'pill gold' : isMyTurn ? 'pill green' : 'pill grey';
+  document.getElementById('statusWrap').innerHTML = `<span class="${statusClass}">${statusText}</span><div style="color:#aaa;font-size:13px;margin-top:6px">Room ${room.code} • Stake ${room.stake} • Pot ${Number(room.stake)*2} • Boneyard ${(st.boneyard||[]).length}</div>`;
+  let oppHtml=''; for(let i=0;i<oppCount;i++) oppHtml+=dominoPips([0,0],'','',true);
+  let chainHtml=(st.board||[]).map(t=>dominoPips(t,'','')).join('')||'<p style="color:#cfe8d8;opacity:.8">Board empty — play any tile</p>';
+  let handHtml=myHand.map((t,i)=>{ let playable=isMyTurn&&canPlayTile(t,st.board); return dominoPips(t,(playable?'playable':'')+' '+(selectedTile===i?'selected':'')+' '+(!playable&&isMyTurn?'disabled':''),`selectDomTile(${i})`); }).join('');
+  let leftRight=selectedTile>=0?`<div class="center"><button onclick="playDomTile(${selectedTile},'left')">⬅ PUT LEFT</button><button onclick="playDomTile(${selectedTile},'right')">PUT RIGHT ➡</button><br><button class="ghost" onclick="selectedTile=-1;renderDominoesBoard(window._domRoom)">Cancel</button></div>`:'';
+  let winBtn=st.phase==='finished'?`<div class="center"><button onclick="location.reload()">🔄 NEW GAME</button></div>`:'';
   document.getElementById('domBoard').innerHTML=`
-  <div class="card"><h3>${oppName}, ${oppCount} tiles</h3><div>${oppHtml||'Waiting...'}</div></div>
-  <div class="card"><h3>Chain, ${(st.boneyard||[]).length} in the boneyard • Room ${room.code} • Pot ${Number(room.stake)*2}</h3><div class="chain">${chainHtml}</div></div>
-  <div class="card"><h3>Your hand</h3><div class="hand">${handHtml}</div>
-  ${leftRight}
-  <div style="margin-top:12px">
-    <button onclick="drawDomTile()" ${!isMyTurn||canAny?'disabled':''} style="background:#5A6A9A;color:#fff">Draw tile</button>
-    <button class="ghost" onclick="passDomTurn()" ${!isMyTurn?'disabled':''}>Pass</button>
-    <button class="ghost" onclick="location.reload()">New game</button>
-  </div>
-  ${winBtn}
-  </div>`;
+  <div class="card"><h3>👤 ${oppName} • ${oppCount} tiles</h3><div>${oppHtml||'Waiting for opponent...'}</div></div>
+  <div class="board-area"><h3 style="color:#cfe8d8;text-align:center;margin:0 0 12px">CHAIN</h3><div class="chain">${chainHtml}</div></div>
+  <div class="card"><h3>🖐️ Your Hand — Tap green to play</h3><div class="hand">${handHtml}</div>${leftRight}
+  <div class="center" style="margin-top:14px">
+    <button onclick="drawDomTile()" ${!isMyTurn||canAny?'disabled':''} style="background:#00e676">DRAW TILE</button>
+    <button class="ghost" onclick="passDomTurn()" ${!isMyTurn?'disabled':''}>PASS</button>
+    <button class="ghost" onclick="location.reload()">NEW GAME</button>
+  </div>${winBtn}</div>`;
 }
 initUser(); loadDominoesLobby();
 </script></body></html>
