@@ -67,16 +67,24 @@ async function getMyRank(momo){
   let wins=0,losses=0,won=0;
   async function countTable(table){
     try{
-      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd,win_type').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
       (data||[]).forEach(r=>{
+        // FORFEIT: winner takes ALL, loser 0 - winner is the one with money
+        // SCORE (Reversi): both get paid, higher pay = winner
+        // DRAW: both equal - no win/loss
         let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+        if(r.win_type==='draw') return;
+        if(r.win_type==='forfeit'){
+          if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+          return;
+        }
         if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
         else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
-        else if(h>0 && p>0 && h!==p){ // Reversi score game - both get paid, higher discs = higher pay = winner
+        else if(h>0 && p>0 && h!==p){
           if(h>p){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
           else { if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
         }
-        // else draw - both equal, no win/loss
       });
     }catch(e){}
   }
@@ -127,7 +135,20 @@ async function joinRoom(code){let{data}=await supabase.from('reversi_rooms').sel
 async function acceptJoin(){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';if(!room)return;let jr=room.state.joinRequest;if(!jr||jr.status!=='pending')return;let newState={...room.state,joinRequest:{...jr,status:'accepted'},turnStart:Date.now()};await supabase.from('reversi_rooms').update({player2_name:jr.name,player2_momo:jr.momo,status:'playing',state:newState}).eq('code',room.code);room={...room,player2_name:jr.name,player2_momo:jr.momo,status:'playing',state:newState};myColor='B';openGame();startPoll();}
 async function declineJoin(){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';if(!room)return;let jr=room.state.joinRequest;if(jr&&jr.status==='pending'){await updateWallet(jr.momo,room.stake);let newState={...room.state,joinRequest:{...jr,status:'declined'}};await supabase.from('reversi_rooms').update({state:newState}).eq('code',room.code);room={...room,state:newState};}loadRooms();}
 async function autoCancelJoinRequest(){if(!room)return;let jr=room.state?.joinRequest;if(!jr||jr.status!=='pending')return;if(room.host_momo===myMoMo){await updateWallet(jr.momo,room.stake);let newState={...room.state,joinRequest:{...jr,status:'timeout'}};await supabase.from('reversi_rooms').update({state:newState}).eq('code',room.code);room={...room,state:newState};document.getElementById('joinReqModal').style.display='none';alert('⏰ 60s expired — Joiner refunded. Room still stands.');loadRooms();}}
-function showJoinPopup(jr){if(document.getElementById('joinReqModal').style.display==='flex')return;document.getElementById('joinReqModal').style.display='flex';document.getElementById('joinReqText').innerHTML=`<b>${jr.name}</b> wants to join your room<br>Stake: <b>${room.stake}</b> • Pot: <b>${room.stake*2}</b><br><small>Accept to START game now</small>`;joinReqLeft=60;document.getElementById('joinReqTimer').textContent=joinReqLeft;clearInterval(joinReqTimerInt);joinReqTimerInt=setInterval(()=>{joinReqLeft--;document.getElementById('joinReqTimer').textContent=joinReqLeft;document.getElementById('joinReqBar').style.width=(joinReqLeft/60*100)+'%';if(joinReqLeft<=0){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';autoCancelJoinRequest();}},1000);}
+async function showJoinPopup(jr){
+  if(document.getElementById('joinReqModal').style.display==='flex') return;
+  let rk=await getMyRank(jr.momo);
+  let myRk=await getMyRank(myMoMo);
+  let rankOrder={'Newbie':0,'Rookie':1,'Rising Star':2,'Pro':3,'Elite':4,'Legend':5,'Champion':6};
+  let warn='', warnColor='#aaa';
+  if(rk.wins>=20 && rk.winRate>=60){ warn='👑 DANGER - TOP PLAYER - CHAMPION LEVEL'; warnColor='#FFC600'; }
+  else if(rankOrder[rk.level] > rankOrder[myRk.level]){ warn=`⚠️ BE CAREFUL - This guy is ${rk.level.toUpperCase()} - Higher than you (${myRk.level})`; warnColor='#e74c3c'; }
+  else if(rankOrder[rk.level] < rankOrder[myRk.level]){ warn=`😏 EASY WIN? - This guy is ${rk.level.toUpperCase()} - Lower than you`; warnColor='#1AB5A6'; }
+  else { warn=`⚖️ EVEN MATCH - Same level (${rk.level})`; warnColor='#aaa'; }
+  document.getElementById('joinReqModal').style.display='flex';
+  document.getElementById('joinReqText').innerHTML=`<b>${jr.name}</b> wants to join your room<br>${rk.avatar} <b>${rk.level}</b> • ${rk.winRate}% Win Rate • ${rk.wins} Wins<br>Your level: ${myRk.avatar} ${myRk.level} • ${myRk.winRate}%<br><b style="color:${warnColor}">${warn}</b><br>Stake: <b>${room.stake}</b> • Pot: <b>${room.stake*2}</b><br><small>Accept to START game now</small>`;
+  joinReqLeft=60;document.getElementById('joinReqTimer').textContent=joinReqLeft;clearInterval(joinReqTimerInt);joinReqTimerInt=setInterval(()=>{joinReqLeft--;document.getElementById('joinReqTimer').textContent=joinReqLeft;document.getElementById('joinReqBar').style.width=(joinReqLeft/60*100)+'%';if(joinReqLeft<=0){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';autoCancelJoinRequest();}},1000);
+}
 async function cancelMyRoom(code){if(!confirm('Cancel room + refund your stake?'))return;let{data}=await supabase.from('reversi_rooms').select('*').eq('code',code).single();if(!data)return;if(data.state?.joinRequest?.status==='pending'){await updateWallet(data.state.joinRequest.momo,data.stake);}await updateWallet(data.host_momo,data.stake);await supabase.from('reversi_rooms').delete().eq('code',code);alert('✅ Room cancelled + refunded');loadRooms();}
 async function resumeRoom(code){let{data}=await supabase.from('reversi_rooms').select('*').eq('code',code).single();if(!data)return alert('Room gone');room=data;myColor=(data.host_momo===myMoMo)?'B':'W';openGame();startPoll();}
 function openGame(){document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';document.getElementById('resultPopup').style.display='none';document.getElementById('roomCode').textContent=room.code;document.getElementById('youAre').textContent=(myColor==='B'?'⚫ '+myName:'⚪ '+myName);document.getElementById('resultBox').innerHTML='';render();startTimer();}
@@ -179,8 +200,46 @@ function updateTimerUI(){document.getElementById('timeLeft').textContent=timeLef
 function counts(){let b=0,w=0;(room?.state?.board||[]).flat().forEach(x=>{if(x==='B')b++;if(x==='W')w++;});return{b,w};}
 async function forfeitGame(winnerColor,loserColor){let st=room.state;if(st.winner)return;st.winner=winnerColor;st.winType='forfeit';st.turnStart=Date.now();await supabase.from('reversi_rooms').update({state:st,status:'finished'}).eq('code',room.code);await payout(st);render();showResult(st);}
 async function finishGame(){let st=room.state;if(st.winner)return;let{b,w}=counts();st.winner=b>w?'B':w>b?'W':'D';st.winType=b===w?'draw':'score';await supabase.from('reversi_rooms').update({state:st,status:'finished'}).eq('code',room.code);await payout(st);render();showResult(st);}
-async function payout(st){if(st.paid)return;st.paid=true;let{b,w}=counts();let pot=room.stake*2,house=pot*0.02,leftover=pot-house,per=leftover/TOTAL;let bWin=0,wWin=0,champ='';if(st.winType==='forfeit'){if(st.winner==='B'){bWin=leftover;wWin=0;champ=room.host_name;}else{wWin=leftover;bWin=0;champ=room.player2_name;}}else if(st.winType==='draw'){bWin=leftover/2;wWin=leftover/2;champ='DRAW';}else{bWin=b*per;wWin=w*per;champ=b>w?room.host_name:room.player2_name;}let{data:ex}=await supabase.from('reversi_results').select('*').eq('room_code',room.code).single();if(!ex){if(bWin>0)await updateWallet(room.host_momo,bWin);if(wWin>0&&room.player2_momo)await updateWallet(room.player2_momo,wWin);await supabase.from('reversi_results').insert([{room_code:room.code,host_name:room.host_name,player2_name:room.player2_name,host_momo:room.host_momo,player2_momo:room.player2_momo,host_discs:b,player2_discs:w,host_won_usd:bWin,player2_won_usd:wWin,champion:champ,pot:pot,house:house,win_type:st.winType}]);await supabase.from('reversi_rooms').update({state:{...st,paid:true}}).eq('code',room.code);}}
-function showResult(st){let{b,w}=counts();let pot=room.stake*2,house=pot*0.02,leftover=pot-house,per=leftover/TOTAL;let html='';if(st.winType==='forfeit'){let winnerName=nameOf(st.winner),loserName=nameOf(opp(st.winner));html=`<div style="font-size:22px;font-weight:900">🏆 ${winnerName} WINS BY FORFEIT</div><div style="margin-top:12px;text-align:left;line-height:1.8;font-size:14px">Reason: <b>${loserName} missed 3 turns / left</b><br>Pot: <b>${pot.toFixed(2)}</b> • House: <b>${house.toFixed(2)}</b><br><hr>🏆 ${winnerName}: <b style="color:#FFC600">+${leftover.toFixed(2)} — TAKES ALL</b><br>❌ ${loserName}: <b>+0.00</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px;text-align:center">✅ Credits Credited</div></div>`;}else if(st.winType==='draw'){html=`<div style="font-size:22px;font-weight:900">🤝 DRAW ${b}-${w}</div><div style="margin-top:12px;line-height:1.8">Pot: ${pot.toFixed(2)} • Each gets <b style="color:#FFC600">+${(leftover/2).toFixed(2)}</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px">✅ Credits Credited</div></div>`;}else{let bWin=b*per,wWin=w*per;html=`<div style="font-size:22px;font-weight:900">🏆 ${nameOf(st.winner)} WINS BY SCORE ${b}-${w}</div><div style="margin-top:12px;text-align:left;line-height:1.8;font-size:14px">Pot: <b>${pot.toFixed(2)}</b> • House: <b>${house.toFixed(2)}</b> • 1 Disc = <b>${per.toFixed(2)}</b><br><hr>⚫ ${nameOf('B')}: <b>${b} discs</b> → <b style="color:#FFC600">+${bWin.toFixed(2)}</b><br>⚪ ${nameOf('W')}: <b>${w} discs</b> → <b style="color:#FFC600">+${wWin.toFixed(2)}</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px;text-align:center">✅ Credits Credited</div></div>`;}document.getElementById('resultPopupBody').innerHTML=html;document.getElementById('resultPopup').style.display='flex';document.getElementById('resultBox').innerHTML='';document.getElementById('msg').textContent=st.winType==='forfeit'?`🚨 ${nameOf(opp(st.winner))} FORFEITED!`:`🏆 GAME OVER — ${nameOf(st.winner)} WINS`;if(st.winType==='forfeit')document.getElementById('msg').className='msg danger';else document.getElementById('msg').className='msg';}
+// ===== PAYOUT - FORFEIT FIX =====
+// Forfeit: winner = FULL POT - HOUSE, loser = 0. NOT split by discs.
+// Score: split by discs. Draw: split 50/50.
+async function payout(st){
+  if(st.paid) return;
+  st.paid=true;
+  let{b,w}=counts();
+  let pot=room.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/TOTAL;
+  let bWin=0, wWin=0, champ='';
+  if(st.winType==='forfeit'){
+    if(st.winner==='B'){ bWin=leftover; wWin=0; champ=room.host_name; }
+    else { wWin=leftover; bWin=0; champ=room.player2_name; }
+  } else if(st.winType==='draw'){
+    bWin=leftover/2; wWin=leftover/2; champ='DRAW';
+  } else {
+    bWin=b*per; wWin=w*per; champ=b>w?room.host_name:room.player2_name;
+  }
+  let{data:ex}=await supabase.from('reversi_results').select('*').eq('room_code',room.code).single();
+  if(!ex){
+    if(bWin>0) await updateWallet(room.host_momo,bWin);
+    if(wWin>0 && room.player2_momo) await updateWallet(room.player2_momo,wWin);
+    await supabase.from('reversi_results').insert([{room_code:room.code,host_name:room.host_name,player2_name:room.player2_name,host_momo:room.host_momo,player2_momo:room.player2_momo,host_discs:b,player2_discs:w,host_won_usd:bWin,player2_won_usd:wWin,champion:champ,pot:pot,house:house,win_type:st.winType}]);
+    await supabase.from('reversi_rooms').update({state:{...st,paid:true}}).eq('code',room.code);
+  }
+}
+function showResult(st){
+  let{b,w}=counts();
+  let pot=room.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/TOTAL;
+  let html='';
+  if(st.winType==='forfeit'){
+    let winnerName=nameOf(st.winner), loserName=nameOf(opp(st.winner));
+    html=`<div style="font-size:22px;font-weight:900">🏆 ${winnerName} WINS BY FORFEIT</div><div style="margin-top:12px;text-align:left;line-height:1.8;font-size:14px">Reason: <b>${loserName} missed 3 turns / left</b><br>Pot: <b>${pot.toFixed(2)}</b> • House: <b>${house.toFixed(2)}</b><br><hr>🏆 ${winnerName}: <b style="color:#FFC600">+${leftover.toFixed(2)} — TAKES ALL (Pot - House)</b><br>❌ ${loserName}: <b>+0.00</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px;text-align:center">✅ Credits Credited</div></div>`;
+  } else if(st.winType==='draw'){
+    html=`<div style="font-size:22px;font-weight:900">🤝 DRAW ${b}-${w}</div><div style="margin-top:12px;line-height:1.8">Pot: ${pot.toFixed(2)} • Each gets <b style="color:#FFC600">+${(leftover/2).toFixed(2)}</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px">✅ Credits Credited</div></div>`;
+  } else {
+    let bWin=b*per,wWin=w*per;
+    html=`<div style="font-size:22px;font-weight:900">🏆 ${nameOf(st.winner)} WINS BY SCORE ${b}-${w}</div><div style="margin-top:12px;text-align:left;line-height:1.8;font-size:14px">Pot: <b>${pot.toFixed(2)}</b> • House: <b>${house.toFixed(2)}</b> • 1 Disc = <b>${per.toFixed(2)}</b><br><hr>⚫ ${nameOf('B')}: <b>${b} discs</b> → <b style="color:#FFC600">+${bWin.toFixed(2)}</b><br>⚪ ${nameOf('W')}: <b>${w} discs</b> → <b style="color:#FFC600">+${wWin.toFixed(2)}</b><br><br><div style="background:#0B6E4F;padding:10px;border-radius:10px;text-align:center">✅ Credits Credited</div></div>`;
+  }
+  document.getElementById('resultPopupBody').innerHTML=html;document.getElementById('resultPopup').style.display='flex';document.getElementById('resultBox').innerHTML='';document.getElementById('msg').textContent=st.winType==='forfeit'?`🚨 ${nameOf(opp(st.winner))} FORFEITED!`:`🏆 GAME OVER — ${nameOf(st.winner)} WINS`;if(st.winType==='forfeit')document.getElementById('msg').className='msg danger';else document.getElementById('msg').className='msg';
+}
 function render(){if(!room||!room.state)return;let st=room.state,{b,w}=counts();document.getElementById('cBlack').textContent=b;document.getElementById('cWhite').textContent=w;document.getElementById('labelBlack').textContent='⚫ '+nameOf('B');document.getElementById('labelWhite').textContent='⚪ '+nameOf('W');document.getElementById('missBlack').textContent=`Misses: ${st.missB||0}/3`;document.getElementById('missWhite').textContent=`Misses: ${st.missW||0}/3`;document.getElementById('sBlack').classList.toggle('on',st.turn==='B');document.getElementById('sWhite').classList.toggle('on',st.turn==='W');if(!st.winner)document.getElementById('msg').textContent=`${discOf(st.turn)} ${nameOf(st.turn)} turn — ${isMyTurn()?'YOUR TURN! Tap a dot':'Waiting...'}`;if(st.winner)showResult(st);let valid=isMyTurn()?validMoves(st.board,st.turn).map(m=>m.join(',')):[];let el=document.getElementById('board');el.innerHTML='';for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){let d=document.createElement('div');d.className='cell';if(st.lastMove&&st.lastMove[0]===r&&st.lastMove[1]===c)d.classList.add('last');if(valid.includes(r+','+c))d.classList.add('valid');if(st.board[r][c]){let disc=document.createElement('div');let isNew=st.lastFlips&&st.lastFlips.some(([fr,fc])=>fr===r&&fc===c);disc.className='disc '+(st.board[r][c]==='B'?'black':'white')+(isNew?' newFlip':'');d.appendChild(disc);}d.onclick=()=>place(r,c);el.appendChild(d);}}
 function startPoll(){clearInterval(pollInt);pollInt=setInterval(async()=>{if(!room)return;if(Date.now()-lastWrite<2500)return;let{data}=await supabase.from('reversi_rooms').select('*').eq('code',room.code).single();if(!data)return;let oldTurn=room.state?.turn;let oldStart=room.state?.turnStart;room=data;if(room.state?.winner){clearInterval(timerInt);render();return;}if(oldTurn!==room.state.turn||oldStart!==room.state.turnStart){render();startTimer();}else render();},2000);}
 function startLobbyPoll(){setInterval(async()=>{if(!myMoMo)return;let{data:mine}=await supabase.from('reversi_rooms').select('*').eq('host_momo',myMoMo).eq('status','waiting').single();if(mine){room=mine;let jr=mine.state?.joinRequest;if(jr&&jr.status==='pending'){if(document.getElementById('game').style.display!=='block')showJoinPopup(jr);}}if(myPendingJoinCode){let{data:r}=await supabase.from('reversi_rooms').select('*').eq('code',myPendingJoinCode).single();if(r){let jr=r.state?.joinRequest;if(r.status==='playing'&&r.player2_momo===myMoMo){myPendingJoinCode=null;room=r;myColor='W';openGame();startPoll();}else if(jr&&jr.status==='declined'){myPendingJoinCode=null;alert('❌ Host declined. Stake refunded.');await loadWallet();loadRooms();}else if(jr&&jr.status==='timeout'){myPendingJoinCode=null;alert('⏰ Host did not accept in 60s. Stake refunded. Room still stands.');await loadWallet();loadRooms();}}}},2000);}
