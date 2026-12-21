@@ -30,8 +30,10 @@ input{width:100%;background:#0A1B33;border:1px solid #1E3A5F;color:#fff;padding:
 .msg.danger{background:#e74c3c;color:#fff}
 .room-row{display:flex;justify-content:space-between;align-items:center;background:#12294A;border:1px solid #1E3A5F;border-radius:12px;padding:10px;margin-bottom:7px}
 .join-btn{background:#1AB5A6;border:0;color:#fff;padding:9px 14px;border-radius:99px;font-weight:900}
+.rank-badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;background:#0A1B33;border:1px solid #1E3A5F}
 </style></head><body><div class="card">
 <div class="top"><div style="font-weight:900;font-size:19px">CENTRI <span style="color:#FFC600">REVERSI</span></div><button onclick="location.href='index.html'">← BACK</button></div>
+<div id="myRankBadge" style="background:#12294A;padding:9px 12px;border-radius:12px;font-weight:800;display:block;margin-top:10px;text-align:center;border:1px solid #FFC600">Loading rank...</div>
 <div id="lobby">
 <div style="background:#12294A;padding:14px;border-radius:14px;margin-top:12px"><label>Stake (credits)</label><input id="stakeInput" type="number" value="10"><button class="btn" onclick="createRoom()">➕ CREATE MY ROOM</button><div style="font-size:12px;color:#aaa;text-align:center;margin-top:6px">6x6 Board • Pot = Stake x2 • House 2% • Score = Discs • 1 Disc = Leftover/36<br>3 misses = forfeit • Winner takes ALL on forfeit<br>Leave = Timer keeps running • No pause</div></div>
 <h3>Open Rooms</h3><div id="roomsList">Loading...</div>
@@ -57,11 +59,68 @@ const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY
 const SIZE=6, TOTAL=36, TURN_SECS=20;
 let myName='',myMoMo='',myBalance=0,room=null,myColor=null,pollInt=null,timerInt=null,timeLeft=20,lastWrite=0,processingTimeout=false;
 let joinReqTimerInt=null,joinReqLeft=60,myPendingJoinCode=null;
+// ===== RANK BADGE - same as leaderboard, 5 games =====
+let _rankCache={};
+async function getMyRank(momo){
+  if(!momo) return {wins:0,losses:0,winRate:0,level:'Newbie',avatar:'🐧',won:0};
+  if(_rankCache[momo] && Date.now()-_rankCache[momo].at<30000) return _rankCache[momo].info;
+  let wins=0,losses=0,won=0;
+  async function countTable(table){
+    try{
+      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+      (data||[]).forEach(r=>{
+        let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+        if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+        else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        else if(h>0 && p>0 && h!==p){ // Reversi score game - both get paid, higher discs = higher pay = winner
+          if(h>p){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else { if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        }
+        // else draw - both equal, no win/loss
+      });
+    }catch(e){}
+  }
+  await countTable('dice_results');
+  await countTable('ludo_results');
+  await countTable('reversi_results');
+  try{
+    let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,state,stake').eq('status','finished').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{ let w=r.state?.winner; if(!w) return; if(w===momo){ wins++; won+=Math.floor(Number(r.stake)*2*0.98); } else losses++; });
+  }catch(e){}
+  try{
+    let {data}=await supabase.from('battleship_results').select('host_momo,player2_momo,winner,pot,house').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{
+      if(r.winner!=='host' && r.winner!=='player2') return;
+      let isHostWin=r.winner==='host';
+      let winnerGets=Number(r.pot||0)-Number(r.house||0);
+      if(isHostWin && r.host_momo===momo){ wins++; won+=winnerGets; }
+      else if(!isHostWin && r.player2_momo===momo){ wins++; won+=winnerGets; }
+      else losses++;
+    });
+  }catch(e){}
+  let total=wins+losses;
+  let winRate=total?Math.round(wins/total*100):0;
+  let level='Newbie', avatar='🐧';
+  if(wins>4){ level='Rookie'; avatar='🐺'; }
+  if(wins>14){ level='Rising Star'; avatar='⭐'; }
+  if(wins>29){ level='Pro'; avatar='😈'; }
+  if(wins>49){ level='Elite'; avatar='🐉'; }
+  if(wins>50){ level='Legend'; avatar='🔥🦅'; }
+  let info={wins,losses,winRate,level,avatar,won:Math.round(won)};
+  _rankCache[momo]={info,at:Date.now()};
+  return info;
+}
+async function showMyRankBadge(){
+  if(!myMoMo) return;
+  let r=await getMyRank(myMoMo);
+  let el=document.getElementById('myRankBadge');
+  if(el) el.innerHTML=`${r.avatar} ${r.level} • ${r.winRate}% Win Rate • ${r.wins} Wins`;
+}
 function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:s.momo};}catch(e){}return{name:'',momo:''};}
-async function init(){let u=getUser();myName=u.name;myMoMo=u.momo;if(!myMoMo){document.getElementById('roomsList').innerHTML='Please login from Home first → <a href="index.html" style="color:#FFC600">Go Login</a>';return;}document.getElementById('loggedAs').textContent=myName+' ('+myMoMo+')';await loadWallet();loadRooms();startLobbyPoll();loadAdminPots();}
+async function init(){let u=getUser();myName=u.name;myMoMo=u.momo;if(!myMoMo){document.getElementById('roomsList').innerHTML='Please login from Home first → <a href="index.html" style="color:#FFC600">Go Login</a>';return;}document.getElementById('loggedAs').textContent=myName+' ('+myMoMo+')';await loadWallet();loadRooms();showMyRankBadge();startLobbyPoll();loadAdminPots();}
 async function loadWallet(){let{data}=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();myBalance=Number(data?.balance||0);document.getElementById('bal').textContent=myBalance.toFixed(2);}
 async function updateWallet(momo,delta){let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=Number(data?.balance||0),nb=bal+delta;if(nb<0)return false;if(data)await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:myName,momo:momo,balance:nb});if(momo===myMoMo)myBalance=nb;return true;}
-async function loadRooms(){let{data}=await supabase.from('reversi_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false});let waiting=data||[];let{data:playing}=await supabase.from('reversi_rooms').select('*').eq('status','playing').or('host_momo.eq.'+myMoMo+',player2_momo.eq.'+myMoMo);let html='';(playing||[]).forEach(r=>{html+=`<div class="room-row" style="border-color:#FFC600"><div><b>▶ RESUME</b><br><small>${r.code} • Stake ${r.stake} • You are ${r.host_momo===myMoMo?'⚫ '+r.host_name:'⚪ '+r.player2_name}</small></div><button class="join-btn" style="background:#FFC600;color:#111" onclick="resumeRoom('${r.code}')">RESUME</button></div>`;});waiting.forEach(r=>{if(r.host_momo===myMoMo)html+=`<div class="room-row"><div><b>YOUR ROOM</b> • ${r.stake}<br><small>${r.code} • ⏳ WAITING...</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="join-btn" style="background:#555" onclick="resumeRoom('${r.code}')">WAITING</button><button class="join-btn" style="background:#e74c3c" onclick="cancelMyRoom('${r.code}')">❌ CANCEL + REFUND</button></div></div>`;else html+=`<div class="room-row"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small>${r.code}</small></div><button class="join-btn" onclick="joinRoom('${r.code}')">JOIN AS ⚪</button></div>`;});document.getElementById('roomsList').innerHTML=html||'No open rooms. Create one!';}
+async function loadRooms(){let{data}=await supabase.from('reversi_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false});let waiting=data||[];let{data:playing}=await supabase.from('reversi_rooms').select('*').eq('status','playing').or('host_momo.eq.'+myMoMo+',player2_momo.eq.'+myMoMo);let html='';(playing||[]).forEach(r=>{html+=`<div class="room-row" style="border-color:#FFC600"><div><b>▶ RESUME</b><br><small>${r.code} • Stake ${r.stake} • You are ${r.host_momo===myMoMo?'⚫ '+r.host_name:'⚪ '+r.player2_name}</small></div><button class="join-btn" style="background:#FFC600;color:#111" onclick="resumeRoom('${r.code}')">RESUME</button></div>`;});for(let r of waiting){if(r.host_momo===myMoMo)html+=`<div class="room-row"><div><b>YOUR ROOM</b> • ${r.stake}<br><small>${r.code} • ⏳ WAITING...</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="join-btn" style="background:#555" onclick="resumeRoom('${r.code}')">WAITING</button><button class="join-btn" style="background:#e74c3c" onclick="cancelMyRoom('${r.code}')">❌ CANCEL + REFUND</button></div></div>`;else{let rk=await getMyRank(r.host_momo);html+=`<div class="room-row"><div><b>${r.host_name}</b> <span class="rank-badge">${rk.avatar} ${rk.level} • ${rk.winRate}%</span> • Stake ${r.stake}<br><small>${r.code}</small></div><button class="join-btn" onclick="joinRoom('${r.code}')">JOIN AS ⚪</button></div>`;}}document.getElementById('roomsList').innerHTML=html||'No open rooms. Create one!';}
 function freshBoard(){let b=Array(SIZE).fill().map(()=>Array(SIZE).fill(''));b[2][2]='W';b[2][3]='B';b[3][2]='B';b[3][3]='W';return b;}
 async function createRoom(){let stake=parseFloat(document.getElementById('stakeInput').value);if(!stake||stake<=0)return alert('Enter stake');await loadWallet();if(myBalance<stake)return alert('Not enough. Balance: '+myBalance);let code=Math.random().toString(36).slice(2,6).toUpperCase();let state={board:freshBoard(),turn:'B',missB:0,missW:0,lastMove:null,lastFlips:[],winner:null,winType:null,paid:false,turnStart:Date.now(),joinRequest:null};let{data,error}=await supabase.from('reversi_rooms').insert([{code,host_name:myName,host_momo:myMoMo,stake,status:'waiting',state}]).select().single();if(error)return alert(error.message);if(!await updateWallet(myMoMo,-stake))return alert('Deduct failed');room=data;myColor='B';alert('✅ Room '+code+' created! Stay in lobby — join request will POP UP here.');loadRooms();}
 async function joinRoom(code){let{data}=await supabase.from('reversi_rooms').select('*').eq('code',code).single();if(!data||data.status!=='waiting')return alert('Room gone');if(data.host_momo===myMoMo)return alert('Your own room');if(data.state?.joinRequest?.status==='pending')return alert('Someone already requested — wait');await loadWallet();if(myBalance<data.stake)return alert('Not enough. Balance: '+myBalance);if(!confirm('Send JOIN REQUEST to '+data.host_name+' for '+data.stake+'? Stake held until host accepts.'))return;if(!await updateWallet(myMoMo,-data.stake))return alert('Deduct failed');myPendingJoinCode=code;let newState={...data.state,joinRequest:{name:myName,momo:myMoMo,at:Date.now(),status:'pending'}};await supabase.from('reversi_rooms').update({state:newState}).eq('code',code);alert('✅ Request sent to '+data.host_name+'! Wait for ACCEPT (60s). If no accept, auto-refund.');loadRooms();}
@@ -85,7 +144,6 @@ async function saveState(){lastWrite=Date.now();await supabase.from('reversi_roo
 async function place(r,c){if(!isMyTurn())return alert('Not your turn! Wait for '+nameOf(room.state.turn));let st=room.state,f=flips(st.board,r,c,st.turn);if(!f.length)return;if(st.turn==='B')st.missB=0;else st.missW=0;st.board[r][c]=st.turn;f.forEach(([fr,fc])=>st.board[fr][fc]=st.turn);st.lastMove=[r,c];st.lastFlips=[[r,c],...f];st.turn=opp(st.turn);st.turnStart=Date.now();if(!validMoves(st.board,st.turn).length){st.turn=opp(st.turn);st.turnStart=Date.now();if(!validMoves(st.board,st.turn).length){await finishGame();return;}}await saveState();render();startTimer();}
 function startTimer(){
   clearInterval(timerInt);
-  // NO PAUSE: timer = 20 - (now - turnStart). Both phones run it. Leaver's timer keeps counting on opponent's phone.
   timerInt=setInterval(async()=>{
     if(!room||!room.state||room.state.winner) return;
     let elapsed=Math.floor((Date.now()-(room.state.turnStart||Date.now()))/1000);
@@ -99,13 +157,11 @@ function startTimer(){
   updateTimerUI();
 }
 async function handleTimeout(){
-  // Re-read fresh state to avoid double-counting
   let {data:fresh}=await supabase.from('reversi_rooms').select('*').eq('code',room.code).single();
   if(!fresh||fresh.state?.winner) return;
   let st=fresh.state;
   let elapsed=Math.floor((Date.now()-(st.turnStart||Date.now()))/1000);
-  if(elapsed < TURN_SECS) return; // someone already moved, turnStart changed
-  // This turn player missed - works even if they LEFT, because opponent's phone runs this too
+  if(elapsed < TURN_SECS) return;
   let missedColor=st.turn;
   if(missedColor==='B') st.missB=(st.missB||0)+1; else st.missW=(st.missW||0)+1;
   let missed=missedColor==='B'?st.missB:st.missW;
