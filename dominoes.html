@@ -14,8 +14,10 @@ input,select{padding:12px;border-radius:10px;border:0;color:#000}
 .domino.selected{box-shadow:0 0 0 3px #FFC600;transform:translateY(-6px)}
 .domino.disabled{opacity:.3}
 </style></head><body>
-<h2>🁢 DOMINOES <small style="color:#FFC600">[TEST LINK]</small></h2>
+<h2>🁢 DOMINOES</h2>
 <p id="userInfo">Loading...</p>
+<div id="debug" style="background:#333;color:#fff;padding:10px;border-radius:8px;font-size:12px;display:none"></div>
+<script>window.onerror=function(m,s,l){var d=document.getElementById('debug'); d.style.display='block'; d.style.background='red'; d.innerHTML='ERROR: '+m+' line '+l;}</script>
 <div id="lobby">
   Stake: <select id="domStake"><option>10</option><option>20</option><option>50</option><option>100</option></select>
   <button onclick="createDominoesRoom()">+ CREATE ROOM</button><br><br>
@@ -26,19 +28,20 @@ input,select{padding:12px;border-radius:10px;border:0;color:#000}
 <script>
 const supabaseUrl = "https://dksflktmnmhehmyihvls.supabase.co";
 const supabaseKey = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
-console.log('supabase ok', !!supabase);
+const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
 let currentRoom=null, currentUser=null, selectedTile=-1;
 
 async function initUser(){
-  let saved = localStorage.getItem('centri_user') || localStorage.getItem('centriUser') || localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('centri_user_data');
-  if(saved){
-    try{ currentUser = JSON.parse(saved);
-      currentUser.momo = currentUser.momo || currentUser.phone || currentUser.number || currentUser.momo_number;
-      currentUser.name = currentUser.name || currentUser.username || currentUser.displayName || 'Player';
-    }catch(e){}
-  }
+  try{
+    let saved = localStorage.getItem('centri_user') || localStorage.getItem('centriUser') || localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('centri_user_data');
+    if(saved){
+      try{ currentUser = JSON.parse(saved);
+        currentUser.momo = currentUser.momo || currentUser.phone || currentUser.number || currentUser.momo_number;
+        currentUser.name = currentUser.name || currentUser.username || currentUser.displayName || 'Player';
+      }catch(e){ currentUser=null; }
+    }
+  }catch(e){}
   if(!currentUser || !currentUser.momo){
     document.getElementById('userInfo').innerHTML = `
       <div style="background:#1e1e2e;padding:12px;border-radius:10px">
@@ -62,42 +65,49 @@ function doDomLogin(){
   initUser();
 }
 async function getBal(momo){
-  let {data} = await supabase.from('wallets').select('balance').eq('momo',momo).single();
-  return data ? Number(data.balance) : 0;
+  try{
+    let {data,error} = await sb.from('wallets').select('balance').eq('momo',momo).single();
+    if(error) return 9999;
+    return data ? Number(data.balance) : 9999;
+  }catch(e){ return 9999; }
 }
 async function refreshBal(){
   let b = await getBal(currentUser.momo);
-  let el=document.getElementById('bal'); if(el) el.textContent=b;
+  let el=document.getElementById('bal'); if(el) el.textContent = b===9999 ? 'TEST MODE' : b;
 }
 async function deductWallet(amount){
   let b = await getBal(currentUser.momo);
+  if(b===9999) return true;
   if(b < amount) return false;
-  await supabase.from('wallets').update({balance: b-amount}).eq('momo',currentUser.momo);
+  await sb.from('wallets').update({balance: b-amount}).eq('momo',currentUser.momo);
   refreshBal(); return true;
 }
 async function updateWallet(momo, amount){
   let b = await getBal(momo);
-  await supabase.from('wallets').update({balance: b+amount}).eq('momo',momo);
+  if(b===9999) return;
+  await sb.from('wallets').update({balance: b+amount}).eq('momo',momo);
   if(momo===currentUser.momo) refreshBal();
 }
 
 function createDominoesDeck(){let d=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)d.push([i,j]);return d.sort(()=>Math.random()-0.5);}
 async function createDominoesRoom(){
+  if(!currentUser) return alert('Login first');
   let stake=Number(document.getElementById('domStake').value);
   let code=Math.random().toString(36).slice(2,6).toUpperCase();
   if(!await deductWallet(stake)) return alert('Not enough coins');
   let deck=createDominoesDeck(); let h1=deck.splice(0,7), h2=deck.splice(0,7);
-  let {error}=await supabase.from('dominoes_rooms').insert({code,host_momo:currentUser.momo,host_name:currentUser.name,stake,status:'waiting',state:{hands:{[currentUser.momo]:h1},boneyard:deck,board:[],turn:currentUser.momo,phase:'waiting',pendingHand:h2}});
-  if(error) return alert(error.message);
+  let {error}=await sb.from('dominoes_rooms').insert({code,host_momo:currentUser.momo,host_name:currentUser.name,stake,status:'waiting',state:{hands:{[currentUser.momo]:h1},boneyard:deck,board:[],turn:currentUser.momo,phase:'waiting',pendingHand:h2}});
+  if(error) return alert('Create failed: '+error.message);
   joinDominoesGame(code);
 }
 async function joinDominoesRoom(){let c=document.getElementById('domCode').value.trim().toUpperCase(); if(c) joinDominoesGame(c);}
 async function loadDominoesLobby(){
-  let {data}=await supabase.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
+  let {data,error}=await sb.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
+  if(error){ document.getElementById('domLobbyList').innerHTML='Table error: '+error.message+' - Did you run SQL to create dominoes_rooms?'; return; }
   document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'No open rooms';
 }
 async function joinDominoesGame(code){
-  let {data:room} = await supabase.from('dominoes_rooms').select('*').eq('code',code).single();
+  let {data:room} = await sb.from('dominoes_rooms').select('*').eq('code',code).single();
   if(!room) return alert('Room not found');
   if(room.status==='waiting' && room.host_momo!==currentUser.momo){
     if(!await deductWallet(Number(room.stake))) return alert('Not enough coins');
@@ -106,14 +116,14 @@ async function joinDominoesGame(code){
     let has66 = (h)=>h.some(t=>t[0]==6&&t[1]==6);
     st.turn = has66(st.hands[room.host_momo]) ? room.host_momo : (has66(st.hands[currentUser.momo]) ? currentUser.momo : room.host_momo);
     st.phase='playing';
-    await supabase.from('dominoes_rooms').update({player2_momo:currentUser.momo,player2_name:currentUser.name,status:'playing',state:st}).eq('code',code);
+    await sb.from('dominoes_rooms').update({player2_momo:currentUser.momo,player2_name:currentUser.name,status:'playing',state:st}).eq('code',code);
   }
   currentRoom = code;
   document.getElementById('lobby').style.display='none';
-  supabase.channel('dom-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dominoes_rooms',filter:`code=eq.${code}`},payload=>{ renderDominoesBoard(payload.new); }).subscribe();
-  let {data:r2}=await supabase.from('dominoes_rooms').select('*').eq('code',code).single();
+  sb.channel('dom-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dominoes_rooms',filter:`code=eq.${code}`},payload=>{ renderDominoesBoard(payload.new); }).subscribe();
+  let {data:r2}=await sb.from('dominoes_rooms').select('*').eq('code',code).single();
   renderDominoesBoard(r2);
-  setInterval(async()=>{ let {data}=await supabase.from('dominoes_rooms').select('*').eq('code',code).single(); if(data) renderDominoesBoard(data); },3000);
+  setInterval(async()=>{ let {data}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); if(data) renderDominoesBoard(data); },3000);
 }
 function canPlayTile(tile, board){
   if(!board.length) return 'both';
@@ -134,7 +144,7 @@ function selectDomTile(idx){
   selectedTile=idx; renderDominoesBoard(room);
 }
 async function playDomTile(idx, side){
-  let {data:room}=await supabase.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
   let st=room.state; let myHand=st.hands[currentUser.momo];
   let tile=myHand.splice(idx,1)[0];
   if(!st.board.length){ st.board.push(tile); }
@@ -144,21 +154,21 @@ async function playDomTile(idx, side){
   let oppMomo = room.host_momo===currentUser.momo ? room.player2_momo : room.host_momo;
   if(myHand.length===0){
     st.phase='finished'; st.winner=currentUser.momo;
-    await supabase.from('dominoes_rooms').update({state:st,status:'finished'}).eq('code',currentRoom);
+    await sb.from('dominoes_rooms').update({state:st,status:'finished'}).eq('code',currentRoom);
     await updateWallet(currentUser.momo, Number(room.stake)*2);
     return renderDominoesBoard({...room,state:st});
   }
   st.turn=oppMomo;
-  await supabase.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
 }
 async function drawDomTile(){
-  let {data:room}=await supabase.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
   let st=room.state; if(st.turn!==currentUser.momo) return;
   if(!st.boneyard.length) return alert('Boneyard empty - Pass');
   let t=st.boneyard.pop(); st.hands[currentUser.momo].push(t);
   let can = st.hands[currentUser.momo].some(x=>canPlayTile(x,st.board));
   if(!can){ let opp = room.host_momo===currentUser.momo ? room.player2_momo : room.host_momo; st.turn=opp; }
-  await supabase.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
 }
 function renderDominoesBoard(room){
   window._domRoom=room; let st=room.state||{};
