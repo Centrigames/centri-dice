@@ -27,22 +27,39 @@ input,select{padding:12px;border-radius:10px;border:0;color:#000}
 const supabaseUrl = "https://dksflktmnmhehmyihvls.supabase.co";
 const supabaseKey = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+console.log('supabase ok', !!supabase);
 
 let currentRoom=null, currentUser=null, selectedTile=-1;
 
-// --- USER / WALLET (same pattern as other games) ---
 async function initUser(){
-  let saved = localStorage.getItem('centri_user');
-  if(saved){ currentUser = JSON.parse(saved); }
-  else{
-    let momo = prompt('Enter your MoMo number');
-    let name = prompt('Enter your name') || ('Player'+momo.slice(-4));
-    if(!momo) return alert('Need MoMo to play');
-    currentUser = {momo, name};
-    localStorage.setItem('centri_user', JSON.stringify(currentUser));
+  let saved = localStorage.getItem('centri_user') || localStorage.getItem('centriUser') || localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('centri_user_data');
+  if(saved){
+    try{ currentUser = JSON.parse(saved);
+      currentUser.momo = currentUser.momo || currentUser.phone || currentUser.number || currentUser.momo_number;
+      currentUser.name = currentUser.name || currentUser.username || currentUser.displayName || 'Player';
+    }catch(e){}
+  }
+  if(!currentUser || !currentUser.momo){
+    document.getElementById('userInfo').innerHTML = `
+      <div style="background:#1e1e2e;padding:12px;border-radius:10px">
+        <b>Login to play Dominoes:</b><br><br>
+        <input id="loginMomo" placeholder="MoMo number" style="width:45%">
+        <input id="loginName" placeholder="Your name" style="width:45%"><br><br>
+        <button onclick="doDomLogin()">LOGIN & PLAY</button>
+        <p style="font-size:12px;opacity:.7">Use same MoMo you use on main Centri site</p>
+      </div>`;
+    return;
   }
   document.getElementById('userInfo').innerHTML = `👤 ${currentUser.name} • ${currentUser.momo} • Balance: <b id="bal">...</b> coins <button onclick="refreshBal()">↻</button>`;
   refreshBal();
+}
+function doDomLogin(){
+  let momo = document.getElementById('loginMomo').value.trim();
+  let name = document.getElementById('loginName').value.trim() || ('Player'+momo.slice(-4));
+  if(!momo) return alert('Enter MoMo');
+  currentUser = {momo, name};
+  localStorage.setItem('centri_user', JSON.stringify(currentUser));
+  initUser();
 }
 async function getBal(momo){
   let {data} = await supabase.from('wallets').select('balance').eq('momo',momo).single();
@@ -64,7 +81,6 @@ async function updateWallet(momo, amount){
   if(momo===currentUser.momo) refreshBal();
 }
 
-// --- LOBBY ---
 function createDominoesDeck(){let d=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)d.push([i,j]);return d.sort(()=>Math.random()-0.5);}
 async function createDominoesRoom(){
   let stake=Number(document.getElementById('domStake').value);
@@ -80,8 +96,6 @@ async function loadDominoesLobby(){
   let {data}=await supabase.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
   document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'No open rooms';
 }
-
-// --- GAME ---
 async function joinDominoesGame(code){
   let {data:room} = await supabase.from('dominoes_rooms').select('*').eq('code',code).single();
   if(!room) return alert('Room not found');
