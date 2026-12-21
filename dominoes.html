@@ -15,6 +15,7 @@ body{background:#0f0f1a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 .pill.red{background:#e74c3c;color:#fff}
 button{background:#FFC600;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px;color:#000;font-size:15px}
 button.ghost{background:#2a2a3a;color:#fff}
+button.red{background:#e74c3c;color:#fff}
 button:disabled{opacity:.35}
 input,select{padding:12px;border-radius:12px;border:0;color:#000;font-size:15px}
 .card{background:#1e1e2e;border-radius:16px;padding:16px;margin:14px 0}
@@ -71,6 +72,7 @@ const supabaseKey = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
 const HOUSE_FEE = 0.02;
 const TURN_SECONDS = 25;
+const APPROVE_SECONDS = 60;
 let currentRoom=null, currentUser=null, selectedTile=-1, timerInt=null, lastShownResult=null, lastBoardHash='';
 
 async function initUser(){
@@ -86,7 +88,6 @@ async function initUser(){
   refreshBal();
 }
 function doDomLogin(){ let momo=document.getElementById('loginMomo').value.trim(); let name=document.getElementById('loginName').value.trim()||('Player'+momo.slice(-4)); if(!momo) return alert('Enter MoMo'); currentUser={momo,name}; localStorage.setItem('centri_user',JSON.stringify(currentUser)); initUser(); }
-// REAL MODE - no 9999 test bypass. No wallet = 0 balance. Must deposit first.
 async function getBal(momo){ try{ let {data,error}=await sb.from('wallets').select('balance').eq('momo',momo).single(); if(error||!data) return 0; return Number(data.balance)||0; }catch(e){ return 0; } }
 async function refreshBal(){ let b=await getBal(currentUser.momo); let el=document.getElementById('balBadge'); if(el) el.textContent='🪙 '+b; }
 async function deductWallet(a){ let b=await getBal(currentUser.momo); if(b<a){ alert('Not enough coins. Balance: '+b+' - Please deposit first.'); return false; } let {error}=await sb.from('wallets').update({balance:b-a}).eq('momo',currentUser.momo); if(error){ alert('Payment failed: '+error.message); return false; } refreshBal(); return true; }
@@ -106,7 +107,7 @@ async function createDominoesRoom(){
   let code=Math.random().toString(36).slice(2,6).toUpperCase();
   if(!await deductWallet(stake)) return;
   let deck=createDominoesDeck(); let h1=deck.splice(0,7), h2=deck.splice(0,7);
-  let {error}=await sb.from('dominoes_rooms').insert({code,host_momo:currentUser.momo,host_name:currentUser.name,stake,status:'waiting',state:{hands:{[currentUser.momo]:h1},boneyard:deck,board:[],turn:currentUser.momo,phase:'waiting',pendingHand:h2,misses:{},turnStartedAt:Date.now()}});
+  let {error}=await sb.from('dominoes_rooms').insert({code,host_momo:currentUser.momo,host_name:currentUser.name,stake,status:'waiting',state:{hands:{[currentUser.momo]:h1},boneyard:deck,board:[],turn:currentUser.momo,phase:'waiting',pendingHand:h2,misses:{},turnStartedAt:Date.now(),pendingJoin:null}});
   if(error){ await updateWallet(currentUser.momo, stake); return alert('Create failed: '+error.message+' - Stake refunded'); }
   joinDominoesGame(code);
 }
@@ -114,25 +115,106 @@ async function joinDominoesRoom(){let c=document.getElementById('domCode').value
 async function loadDominoesLobby(){
   let {data,error}=await sb.from('dominoes_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(10);
   if(error){ document.getElementById('domLobbyList').innerHTML='Table error: '+error.message; return; }
-  document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'<p style="color:#aaa">No open rooms</p>';
+  document.getElementById('domLobbyList').innerHTML=(data||[]).map(r=>`<div class="room-row"><b>${r.code} • ${r.host_name} • ${r.stake} ${r.state?.pendingJoin?'• ⏳ Request pending':''}</b><button onclick="joinDominoesGame('${r.code}')">JOIN</button></div>`).join('')||'<p style="color:#aaa">No open rooms</p>';
 }
-async function joinDominoesGame(code){
-  let {data:room} = await sb.from('dominoes_rooms').select('*').eq('code',code).single();
+// CANCEL ROOM - host cancels waiting room, gets stake back
+async function cancelDomRoom(){
+  if(!confirm('Cancel room? Your stake will be refunded.')) return;
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  if(!room) return location.reload();
+  if(room.state?.phase==='playing') return alert('Game already started - cannot cancel. Finish or forfeit.');
+  // Refund host
+  await updateWallet(room.host_momo, Number(room.stake));
+  // Refund pending joiner if any
+  if(room.state?.pendingJoin) await updateWallet(room.state.pendingJoin.momo, Number(room.stake));
+  await sb.from('dominoes_rooms').update({status:'cancelled',state:{...room.state,phase:'cancelled'}}).eq('code',currentRoom);
+  alert('Room cancelled. Stake refunded.');
+  location.reload();
+}
+// JOINER: send request - stake taken, waits for host approve
+async function requestJoinDominoes(code){
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',code).single();
   if(!room) return alert('Room not found');
-  if(room.status==='waiting' && room.host_momo!==currentUser.momo){
-    if(!await deductWallet(Number(room.stake))) return;
-    let st=room.state; st.hands[currentUser.momo]=st.pendingHand; delete st.pendingHand;
-    let has66=(h)=>h.some(t=>t[0]==6&&t[1]==6);
-    st.turn=has66(st.hands[room.host_momo])?room.host_momo:(has66(st.hands[currentUser.momo])?currentUser.momo:room.host_momo);
-    st.phase='playing'; st.turnStartedAt=Date.now(); st.misses={};
-    await sb.from('dominoes_rooms').update({player2_momo:currentUser.momo,player2_name:currentUser.name,status:'playing',state:st}).eq('code',code);
-  }
+  if(room.state?.pendingJoin) return alert('Someone already waiting for approval');
+  if(!await deductWallet(Number(room.stake))) return;
+  let st=room.state;
+  st.pendingJoin={momo:currentUser.momo,name:currentUser.name,requestedAt:Date.now()};
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',code);
   currentRoom=code; document.getElementById('lobby').style.display='none';
   sb.channel('dom-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dominoes_rooms',filter:`code=eq.${code}`},p=>renderDominoesBoard(p.new)).subscribe();
   let {data:r2}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); renderDominoesBoard(r2);
   if(timerInt) clearInterval(timerInt);
   timerInt=setInterval(checkTimer,500);
-  setInterval(async()=>{ let {data}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); if(data){ let h=JSON.stringify(data.state); if(h!==lastBoardHash) renderDominoesBoard(data); } },3000);
+  setInterval(async()=>{ let {data}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); if(data){ let h=JSON.stringify(data.state); if(h!==lastBoardHash) renderDominoesBoard(data); checkApproveTimeout(data); } },1000);
+}
+// JOINER cancels own request - refund
+async function cancelJoinRequest(){
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  if(!room || !room.state?.pendingJoin) return location.reload();
+  if(room.state.pendingJoin.momo!==currentUser.momo) return alert('Not your request');
+  await updateWallet(currentUser.momo, Number(room.stake));
+  let st=room.state; st.pendingJoin=null;
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
+  alert('Request cancelled. Stake refunded.');
+  location.reload();
+}
+// HOST approves joiner - game starts
+async function approveJoin(){
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  let st=room.state; let pj=st.pendingJoin; if(!pj) return;
+  st.hands[pj.momo]=st.pendingHand; delete st.pendingHand;
+  let has66=(h)=>h.some(t=>t[0]==6&&t[1]==6);
+  st.turn=has66(st.hands[room.host_momo])?room.host_momo:(has66(st.hands[pj.momo])?pj.momo:room.host_momo);
+  st.phase='playing'; st.turnStartedAt=Date.now(); st.misses={}; st.pendingJoin=null;
+  await sb.from('dominoes_rooms').update({player2_momo:pj.momo,player2_name:pj.name,status:'playing',state:st}).eq('code',currentRoom);
+}
+// HOST declines - joiner refunded
+async function declineJoin(){
+  let {data:room}=await sb.from('dominoes_rooms').select('*').eq('code',currentRoom).single();
+  let st=room.state; let pj=st.pendingJoin; if(!pj) return;
+  await updateWallet(pj.momo, Number(room.stake));
+  st.pendingJoin=null;
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
+  alert('Joiner declined. Their stake refunded.');
+}
+// 60s APPROVE TIMEOUT - auto refund joiner
+async function checkApproveTimeout(room){
+  let st=room.state||{}; if(!st.pendingJoin || st.phase==='playing') return;
+  let elapsed=(Date.now()-st.pendingJoin.requestedAt)/1000;
+  if(elapsed<APPROVE_SECONDS) return;
+  // Only host should process timeout to avoid double refund
+  if(room.host_momo!==currentUser.momo) return;
+  let pj=st.pendingJoin;
+  await updateWallet(pj.momo, Number(room.stake));
+  st.pendingJoin=null;
+  await sb.from('dominoes_rooms').update({state:st}).eq('code',currentRoom);
+  alert('Join request expired after 60s. Joiner refunded.');
+}
+async function joinDominoesGame(code){
+  let {data:room} = await sb.from('dominoes_rooms').select('*').eq('code',code).single();
+  if(!room) return alert('Room not found');
+  // Host re-entering own waiting room
+  if(room.host_momo===currentUser.momo && room.status==='waiting'){
+    currentRoom=code; document.getElementById('lobby').style.display='none';
+    sb.channel('dom-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dominoes_rooms',filter:`code=eq.${code}`},p=>renderDominoesBoard(p.new)).subscribe();
+    let {data:r2}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); renderDominoesBoard(r2);
+    if(timerInt) clearInterval(timerInt);
+    timerInt=setInterval(checkTimer,500);
+    setInterval(async()=>{ let {data}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); if(data){ let h=JSON.stringify(data.state); if(h!==lastBoardHash) renderDominoesBoard(data); checkApproveTimeout(data); } },1000);
+    return;
+  }
+  // Already playing - rejoin
+  if(room.status==='playing' && (room.host_momo===currentUser.momo || room.player2_momo===currentUser.momo)){
+    currentRoom=code; document.getElementById('lobby').style.display='none';
+    sb.channel('dom-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dominoes_rooms',filter:`code=eq.${code}`},p=>renderDominoesBoard(p.new)).subscribe();
+    let {data:r2}=await sb.from('dominoes_rooms').select('*').eq('code',code).single(); renderDominoesBoard(r2);
+    if(timerInt) clearInterval(timerInt);
+    timerInt=setInterval(checkTimer,500);
+    return;
+  }
+  // New joiner - send request, not instant join
+  if(room.status==='waiting') return requestJoinDominoes(code);
+  return alert('Room not available');
 }
 function canPlayTile(tile, board){ if(!board.length) return 'both'; let left=board[0][0], right=board[board.length-1][1]; let l=tile.includes(left), r=tile.includes(right); if(l&&r) return 'both'; if(l) return 'left'; if(r) return 'right'; return null; }
 function countPips(hand){ return hand.reduce((s,t)=>s+t[0]+t[1],0); }
@@ -276,9 +358,26 @@ async function handleTimeout(){
 function renderDominoesBoard(room){
   window._domRoom=room; let st=room.state||{};
   let h=JSON.stringify(st);
-  if(h===lastBoardHash && st.phase!=='finished') return;
+  if(h===lastBoardHash && st.phase!=='finished' && !st.pendingJoin) return;
   lastBoardHash=h;
   if(st.phase==='finished') showResult(room);
+  // WAITING + PENDING JOIN UI
+  if(st.phase==='waiting'){
+    let isHost=room.host_momo===currentUser.momo;
+    let pj=st.pendingJoin;
+    let approveLeft = pj ? Math.max(0, APPROVE_SECONDS - Math.floor((Date.now()-pj.requestedAt)/1000)) : 0;
+    let waitingHtml = pj ? (
+      isHost ? `<div class="card"><h3>⏳ JOIN REQUEST</h3><p>${pj.name} wants to join - Stake ${room.stake}</p><p>Approve in ${approveLeft}s or auto-refund</p><button onclick="approveJoin()">✅ APPROVE</button><button class="red" onclick="declineJoin()">❌ DECLINE</button></div>`
+      : `<div class="card"><h3>⏳ WAITING FOR HOST</h3><p>Request sent to ${room.host_name}. Waiting approve...</p><p>${approveLeft}s left - auto refund if no approve</p><button class="ghost" onclick="cancelJoinRequest()">CANCEL REQUEST - REFUND</button></div>`
+    ) : `<div class="card"><h3>Waiting for opponent...</h3><p>Room ${room.code} • Stake ${room.stake} • Share code</p>${isHost?`<button class="red" onclick="cancelDomRoom()">❌ CANCEL ROOM - REFUND</button>`:''}</div>`;
+    document.getElementById('statusWrap').innerHTML=`<span class="pill grey">WAITING • Room ${room.code}</span>`;
+    document.getElementById('domBoard').innerHTML=waitingHtml;
+    return;
+  }
+  if(st.phase==='cancelled'){
+    document.getElementById('domBoard').innerHTML=`<div class="card"><h3>Room Cancelled</h3><p>Stake refunded.</p><button onclick="location.reload()">NEW GAME</button></div>`;
+    return;
+  }
   let oppMomo=room.host_momo===currentUser.momo?room.player2_momo:room.host_momo;
   let oppName=room.host_momo===currentUser.momo?(room.player2_name||'Waiting...'):room.host_name;
   let myHand=(st.hands||{})[currentUser.momo]||[];
@@ -288,7 +387,7 @@ function renderDominoesBoard(room){
   let myMisses=(st.misses||{})[currentUser.momo]||0;
   let oppMisses=(st.misses||{})[oppMomo]||0;
   let split=houseSplit(room.stake);
-  let statusText = st.phase==='finished' ? (st.winner ? (st.winner===currentUser.momo?'🎉 YOU WIN!':'😔 You lost') : '🤝 DRAW') : (st.phase==='waiting'?'Waiting for opponent... • Room '+room.code : isMyTurn ? (canAny?'✅ YOUR TURN — Tap a green tile':'No playable tile — Draw one') : '⏳ Opponent turn...');
+  let statusText = st.phase==='finished' ? (st.winner ? (st.winner===currentUser.momo?'🎉 YOU WIN!':'😔 You lost') : '🤝 DRAW') : (isMyTurn ? (canAny?'✅ YOUR TURN — Tap a green tile':'No playable tile — Draw one') : '⏳ Opponent turn...');
   let statusClass = st.phase==='finished' ? 'pill gold' : isMyTurn ? 'pill green' : 'pill grey';
   document.getElementById('statusWrap').innerHTML = `<span class="${statusClass}">${statusText}</span><div style="color:#aaa;font-size:13px;margin-top:6px">Room ${room.code} • Stake ${room.stake} • Win ${split.winnerGets} • Boneyard ${(st.boneyard||[]).length}</div><div style="color:#aaa;font-size:12px">Misses: You ${myMisses}/3 • ${oppName} ${oppMisses}/3 — 3 misses = forfeit</div><div id="timerText" style="font-weight:800;margin-top:6px"></div><div class="timer-bar"><div id="timerFill" class="timer-fill" style="width:100%"></div></div>`;
   let oppHtml=''; for(let i=0;i<oppCount;i++) oppHtml+=dominoPips([0,0],'','',true);
