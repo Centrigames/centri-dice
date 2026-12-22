@@ -328,12 +328,15 @@ function stopTimer(){ clearInterval(turnTimer); }
 
 function onPickTimeout(){
   if(hasPickedThisRound) return;
-  if(!isHost) return; // Host timer drives game
+  if(!isHost){
+    let el=document.getElementById('turnTimer');
+    if(el) el.textContent="⏳ Waiting for Host...";
+    return; // Host timer drives miss
+  }
   let missedPlayer = (myPick==null) ? 'p1' : 'p2';
   channel.send({type:'broadcast', event:'turn-timeout', payload:{missed:missedPlayer}});
   handleMiss(missedPlayer);
 }
-
 function handleMiss(missedPlayer){
   let isMe = (missedPlayer==='p1' && isHost) || (missedPlayer==='p2' && !isHost);
   if(isMe) myMisses++; else oppMisses++;
@@ -341,8 +344,16 @@ function handleMiss(missedPlayer){
   if(mi) mi.textContent="Misses: You "+myMisses+" | Opponent "+oppMisses;
   let misses = isMe ? myMisses : oppMisses;
   if(misses>=3){ doForfeit(missedPlayer); return; }
-  alert("⏰ "+(isMe?"You":"Opponent")+" missed pick! Miss "+misses+"/3");
-  autoNextRound();
+ // NO ALERT - show 5s inline result only
+  let missedName = isMe ? "You" : "Opponent";
+  let winnerName = isMe ? "Opponent" : "You";
+  let msg = winnerName+" Won ("+missedName+" Missed) - Miss "+misses+"/3";
+  showRoundResult(round, msg);
+  if(isHost){
+    channel.send({type:'broadcast', event:'round-result', payload:{round:round, text:msg}});
+  }
+  // Wait 5s, then next round - NO popup, NO click
+  setTimeout(()=>{ if(isHost) autoNextRound(); }, 5000);
 }
 
 function doForfeit(loserPlayer){
