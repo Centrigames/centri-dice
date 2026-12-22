@@ -403,16 +403,7 @@ function resolveRound(d1,d2,sum){
   if(isHost)document.getElementById('nextBtn').disabled=false; else document.getElementById('nextBtn').disabled=true;
   if(isHost)channel.send({type:'broadcast',event:'round-done',payload:{p1Score,p2Score,roundMoney1USD,roundMoney2USD,tiesCount,log:document.getElementById('log').innerHTML}});
 }
-function nextRound(){
-  if(!isHost) return alert('Only host can start next round');
-  if(round>=10 && !isFinalRound){
-    const diff=Math.abs(p1Score-p2Score);
-    if(diff<2){isFinalRound=true;round=11;myPick=null;oppPick=null;document.getElementById('p1Pick').textContent='-';document.getElementById('p2Pick').textContent='-';document.getElementById('nextBtn').disabled=true;rollBase();updateRoundUI();renderPickGrid();document.getElementById('roundResult').textContent='🔥 FINAL ROUND! Loser can steal 30% of leftover!';return;}
-    else{finishGame();return;}
-  }
-  if(round===11 && isFinalRound){finishGame();return;}
-  round++;myPick=null;oppPick=null;document.getElementById('p1Pick').textContent='-';document.getElementById('p2Pick').textContent='-';document.getElementById('nextBtn').disabled=true;rollBase();updateRoundUI();renderPickGrid();
-}
+function nextRound(){ return; }
 async function finishGame(){
   if(_finalShown) return; _finalShown=true;
   const stake=stakeUSD,pot=stake*2,fee=pot*0.02,perRound=stake*0.15;
