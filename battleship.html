@@ -15,9 +15,11 @@ input{width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:
 .turnMine{background:#FFD700;color:#000}.turnOpp{background:#13294a;color:#fff;border:2px solid #2a4a7a}
 .placeTimer{font-size:20px;font-weight:900;color:#FFD700;text-align:center}
 .placeTimer.danger{color:#ff3b30}
+.rank-badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;background:#0a1628;border:1px solid #2a4a7a}
 </style></head><body>
 <div style="max-width:520px;margin:auto">
 <h2 style="text-align:center">🚢 CENTRI BATTLESHIP</h2>
+<div id="myRankBadge" style="background:#13294a;padding:9px 12px;border-radius:12px;font-weight:800;text-align:center;border:1px solid #FFD700;margin-bottom:10px">Loading rank...</div>
 <p style="text-align:center;color:#aaa">8x8 • 4 Ships • Cruiser 3 • Destroyer 2 • Patrol 2 • Decoy 1 (FAKE HIT!) • First to sink 3 real ships WINS</p>
 <div id="lobby">
 <div style="background:#13294a;padding:16px;border-radius:16px;border:1px solid #2a4a7a">
@@ -53,6 +55,68 @@ let bsRoom=null,bsState=null,bsMySide=null,bsPoll=null,bsTimerInt=null,bsTimeLef
 try{let s=localStorage.getItem('centri_login');if(s){let v=JSON.parse(s);myMoMo=v.momo||v.username||v.phone||v.name||"";myName=v.name||v.username||"Player";}}catch(e){}
 async function updateWallet(momo,amount){try{let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=parseFloat(data?.balance??data?.wallet??data?.amount??0);await supabase.from('dice_wallets').update({balance:bal+amount}).eq('momo',momo);}catch(e){console.log(e)}}
 function bsUser(){if(myMoMo)return{name:myName,momo:myMoMo};return null;}
+// ===== RANK BADGE - same as leaderboard, 5 games =====
+let _rankCache={};
+async function getMyRank(momo){
+  if(!momo) return {wins:0,losses:0,winRate:0,level:'Newbie',avatar:'🐧',won:0};
+  if(_rankCache[momo] && Date.now()-_rankCache[momo].at<30000) return _rankCache[momo].info;
+  let wins=0,losses=0,won=0;
+  async function countTable(table){
+    try{
+      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd,win_type').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+      (data||[]).forEach(r=>{
+        let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+        if(r.win_type==='draw') return;
+        if(r.win_type==='forfeit'){
+          if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+          return;
+        }
+        if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+        else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        else if(h>0 && p>0 && h!==p){
+          if(h>p){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else { if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        }
+      });
+    }catch(e){}
+  }
+  await countTable('dice_results');
+  await countTable('ludo_results');
+  await countTable('reversi_results');
+  try{
+    let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,state,stake').eq('status','finished').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{ let w=r.state?.winner; if(!w) return; if(w===momo){ wins++; won+=Math.floor(Number(r.stake)*2*0.98); } else losses++; });
+  }catch(e){}
+  try{
+    let {data}=await supabase.from('battleship_results').select('host_momo,player2_momo,winner,pot,house').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{
+      if(r.winner!=='host' && r.winner!=='player2') return;
+      let isHostWin=r.winner==='host';
+      let winnerGets=Number(r.pot||0)-Number(r.house||0);
+      if(isHostWin && r.host_momo===momo){ wins++; won+=winnerGets; }
+      else if(!isHostWin && r.player2_momo===momo){ wins++; won+=winnerGets; }
+      else losses++;
+    });
+  }catch(e){}
+  let total=wins+losses;
+  let winRate=total?Math.round(wins/total*100):0;
+  let level='Newbie', avatar='🐧';
+  if(wins>4){ level='Rookie'; avatar='🐺'; }
+  if(wins>14){ level='Rising Star'; avatar='⭐'; }
+  if(wins>29){ level='Pro'; avatar='😈'; }
+  if(wins>49){ level='Elite'; avatar='🐉'; }
+  if(wins>50){ level='Legend'; avatar='🔥🦅'; }
+  let info={wins,losses,winRate,level,avatar,won:Math.round(won)};
+  _rankCache[momo]={info,at:Date.now()};
+  return info;
+}
+async function showMyRankBadge(){
+  if(!myMoMo) return;
+  let r=await getMyRank(myMoMo);
+  let el=document.getElementById('myRankBadge');
+  if(el) el.innerHTML=`${r.avatar} ${r.level} • ${r.winRate}% Win Rate • ${r.wins} Wins`;
+}
 // ===== LOBBY =====
 async function createBSRoom(){
   const stake=parseFloat(document.getElementById('bsStake').value);
@@ -82,12 +146,12 @@ async function loadBSRooms(){
   playing.forEach(r=>{html+=`<div style="background:#1a5a2a;padding:14px;border-radius:16px;border:2px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>▶ RESUME GAME</b><br><small>Code ${r.code} • Stake ${r.stake}</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:10px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">RESUME</button></div>`});
   const waiting=(data||[]).filter(r=>r.status==='waiting');
   if(!waiting.length&&!playing.length)html+='No open rooms. Create one!';
-  waiting.forEach(r=>{
+  for(let r of waiting){
     const isPending=r.state?.phase==='pending';
     if(u&&r.host_momo===u.momo){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ${isPending?'⏳ '+r.player2_name+' wants to join — Accept?':'⏳ Waiting for Opp to start'}</small></div><button onclick="resumeBSRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">${isPending?'ACCEPT':'WAITING...'}</button></div>`}
     else if(isPending){html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • ⏳ Join request pending</small></div><button style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">PENDING</button></div>`}
-    else{html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code}</small></div><button onclick="joinBSRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN</button></div>`}
-  });
+    else{let rk=await getMyRank(r.host_momo);html+=`<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> <span class="rank-badge">${rk.avatar} ${rk.level} • ${rk.winRate}%</span> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code}</small></div><button onclick="joinBSRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN</button></div>`}
+  }
   list.innerHTML=html;
 }
 async function resumeBSRoom(code){
@@ -100,13 +164,25 @@ async function resumeBSRoom(code){
   else if(bsState.phase==='placing')setupPlacement();else renderBSBattle();
   startBSPoll();startBSLobbyPoll();if(bsState.phase==='battle')startBSTimer();if(bsState.phase==='placing')startBSPlaceTimer();
 }
-function showBsJoinPopup(oppName,code){
+async function showBsJoinPopup(oppName,code){
   bsPendingJoinCode=code;bsJoinPopupShownFor=code+'|'+oppName+'|'+bsMySide;
   const btn=document.getElementById('bsJoinStartBtn');
   const title=document.getElementById('bsJoinPopupTitle');
   if(bsMySide==='host'){
     title.innerText='🎉 OPPONENT WANTS TO JOIN!';
-    document.getElementById('bsJoinPopupText').innerText='Opp '+oppName+' wants to join — Press START to accept (60s)';
+    // Rank warning - get joiner rank
+    let joinerMomo=bsRoom?.player2_momo;
+    if(!joinerMomo && bsRoom?.code===code) joinerMomo=bsRoom.player2_momo;
+    let rk={avatar:'🐧',level:'Newbie',winRate:0,wins:0};
+    let myRk={avatar:'🐧',level:'Newbie',winRate:0,wins:0};
+    try{ if(joinerMomo) rk=await getMyRank(joinerMomo); myRk=await getMyRank(myMoMo); }catch(e){}
+    let rankOrder={'Newbie':0,'Rookie':1,'Rising Star':2,'Pro':3,'Elite':4,'Legend':5,'Champion':6};
+    let warn='', warnColor='#aaa';
+    if(rk.wins>=20 && rk.winRate>=60){ warn='👑 DANGER - TOP PLAYER - CHAMPION LEVEL'; warnColor='#FFD700'; }
+    else if(rankOrder[rk.level] > rankOrder[myRk.level]){ warn=`⚠️ BE CAREFUL - This guy is ${rk.level.toUpperCase()} - Higher than you (${myRk.level})`; warnColor='#ff3b30'; }
+    else if(rankOrder[rk.level] < rankOrder[myRk.level]){ warn=`😏 EASY WIN? - This guy is ${rk.level.toUpperCase()} - Lower than you`; warnColor='#1AB5A6'; }
+    else { warn=`⚖️ EVEN MATCH - Same level (${rk.level})`; warnColor='#aaa'; }
+    document.getElementById('bsJoinPopupText').innerHTML=`Opp ${oppName} wants to join<br>${rk.avatar} <b>${rk.level}</b> • ${rk.winRate}% Win Rate • ${rk.wins} Wins<br>Your level: ${myRk.avatar} ${myRk.level} • ${myRk.winRate}%<br><b style="color:${warnColor}">${warn}</b><br><small>Press START to accept (60s)</small>`;
     btn.style.display='block';btn.innerText='▶ START GAME';
   }else{
     title.innerText='⏳ WAITING FOR HOST';
@@ -136,7 +212,6 @@ async function startBSGame(code){
 }
 async function expireJoinRequest(pending){
   if(bsJoinExpireHandled===pending.code)return;bsJoinExpireHandled=pending.code;
-  // Only host refunds + clears, to avoid double refund
   if(bsMySide==='host'||pending.host_momo===bsUser()?.momo){
     await updateWallet(pending.player2_momo,pending.stake);
     await supabase.from('battleship_rooms').update({player2_name:null,player2_momo:null,status:'waiting',state:{...pending.state,phase:'waiting',joinRequestAt:0}}).eq('code',pending.code);
@@ -148,7 +223,6 @@ function startBSLobbyPoll(){
     const u=bsUser();if(!u)return;
     const{data}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false});
     if(!data)return;
-    // 60s JOIN EXPIRE - check first
     const pending=data.find(r=>r.state?.phase==='pending'&&r.state?.joinRequestAt&&Date.now()-r.state.joinRequestAt>60000);
     if(pending){
       const isHost=pending.host_momo===u.momo, isJoiner=pending.player2_momo===u.momo;
@@ -412,7 +486,6 @@ async function shootBS(idx){
     await supabase.from('battleship_rooms').update({state:upd,status:'finished'}).eq('code',bsRoom.code);
     await bsFinish(bsMySide,'');return;
   }
-  // WATERS = turn passes INSTANTLY, no waiting. HIT = same player again, timer resets to 50s
   if(!isHit){upd.turn=upd.turn==='host'?'joiner':'host';}
   upd.turnDeadline=Date.now()+50000;
   bsLastWrite=Date.now();
@@ -467,13 +540,12 @@ function startBSPoll(){
     if(!data)return;
     const oldPhase=bsState?.phase,oldTurn=bsState?.turn;
     bsRoom=data;bsState=data.state;
-    if(data.state?.winner){showBSResult(data.state.winner,data,data.state.forfeitReason||'');renderBSBattle();return;}
+    if(data.state?.winner){await bsFinish(data.state.winner,data.state.forfeitReason||'');renderBSBattle();return;}
     if(data.state?.phase==='pending'&&oldPhase!=='pending'){
       const oppName=bsMySide==='host'?data.player2_name:data.host_name;
       if(oppName)showBsJoinPopup(oppName,data.code);
     }
     if(data.state?.phase==='waiting'&&oldPhase==='pending'){
-      // Join expired - joiner was refunded, back to waiting
       document.getElementById('bsJoinPopup').style.display='none';
       if(bsMySide==='joiner'){alert('Host did not accept in 60s — stake refunded.');backToBSLobby();return;}
       document.getElementById('bsMsg').innerText='⏳ Waiting for Opp to start';
@@ -490,16 +562,34 @@ function startBSPoll(){
     }
   },2000);
 }
+// ===== FINISH - FORFEIT FIX =====
+// Winner gets FULL POT - HOUSE, loser gets 0. Works for normal win AND forfeit (miss 3 turns / no place ships).
+// FIX: payout runs on BOTH phones, but checks battleship_results first - so winner gets paid even if host left / forfeited.
 async function bsFinish(winner,reason){
-  if(bsState.paid){showBSResult(winner,bsRoom,reason||bsState.forfeitReason||'');return;}
+  if(bsState?.paid && bsResultShown){ showBSResult(winner,bsRoom,reason||bsState.forfeitReason||''); return; }
   clearInterval(bsTimerInt);clearInterval(bsPlaceTimerInt);
   const wMomo=winner==='host'?bsRoom.host_momo:bsRoom.player2_momo;
   const pot=bsRoom.stake*2,house=pot*0.02,winAmt=pot-house;
-  const upd={...bsState,paid:true};bsState=upd;
-  await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
-  if(bsMySide==='host'){
-    await updateWallet(wMomo,winAmt);
-    try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house}]);}catch(e){}
+  // Check if already paid - prevents double pay when both phones call bsFinish
+  try{
+    let{data:ex}=await supabase.from('battleship_results').select('*').eq('room_code',bsRoom.code).single();
+    if(!ex){
+      const upd={...bsState,paid:true};bsState=upd;
+      await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+      await updateWallet(wMomo,winAmt);
+      try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house}]);}catch(e){}
+    } else {
+      const upd={...bsState,paid:true};bsState=upd;
+      await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+    }
+  }catch(e){
+    // Fallback if results check fails - still try to pay once
+    if(!bsState.paid){
+      const upd={...bsState,paid:true};bsState=upd;
+      await supabase.from('battleship_rooms').update({state:upd}).eq('code',bsRoom.code);
+      await updateWallet(wMomo,winAmt);
+      try{await supabase.from('battleship_results').insert([{room_code:bsRoom.code,host_momo:bsRoom.host_momo,player2_momo:bsRoom.player2_momo,winner:winner,pot:pot,house:house}]);}catch(e2){}
+    }
   }
   renderBSBattle();showBSResult(winner,bsRoom,reason||bsState.forfeitReason||'');
 }
@@ -518,11 +608,11 @@ function showBSResult(winner,room,reason){
     (reason?`<b style="color:#ff3b30">⚠ ${reason}</b><br>`:'')+
     `<hr style="border:1px solid #2a4a7a">`+
     `Your Hits: <b>${myHits}/7</b> • Enemy Hits: <b>${enemyHits}/7</b><br>`+
-    (youWon?`🏆 You win: <b style="color:#FFD700">E${winAmt.toFixed(2)}</b> — credited to wallet ✓<br>`:``)+
+    (youWon?`🏆 You win: <b style="color:#FFD700">E${winAmt.toFixed(2)} — TAKES ALL (Pot - House)</b> — credited to wallet ✓<br>`:``)+
     `Decoy trick: ${youWon?'You dodged their Decoy!':'Their Decoy got you!'}`;
   document.getElementById('bsResult').style.display='flex';
 }
-loadBSRooms();startBSLobbyPoll();
+loadBSRooms();startBSLobbyPoll();showMyRankBadge();
 </script>
 </body>
 </html>
