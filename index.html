@@ -309,11 +309,69 @@ channel.on('broadcast',{event:'round-done'},({payload})=>{if(!isHost){p1Score=pa
   setInterval(async function(){ try{ let res = await supabase.from('dice_rooms').select('status').eq('code', code).single(); if(res.data && res.data.status === 'playing'){ document.getElementById('waiting').classList.add('hidden'); beginGame(); } }catch(e){} }, 2000);  
 }
 function resetGameState(){p1Score=0;p2Score=0;roundMoney1USD=0;roundMoney2USD=0;bonus1USD=0;bonus2USD=0;p1WonUSD=0;p2WonUSD=0;round=1;tiesCount=0;isFinalRound=false;myPick=null;oppPick=null;_finalShown=false;_resultsSaved=false;_payoutDone=false;_jackpotWin=0;_jackpotWinnerName='';_jackpotWinnerMoMo='';_rematchRequested=false;_lastRoundWinner=null;_finalCalc=null;document.getElementById('log').innerHTML='';document.getElementById('finalBanner').style.display='none';document.getElementById('jackpotWinBox').style.display='none'}
-function beginGame(){resetGameState();document.getElementById('waiting').classList.add('hidden');document.getElementById('final').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('p1Name').textContent=p1Name;document.getElementById('p2Name').textContent=p2Name||'Player 2';document.getElementById('rematchStake').textContent=stakeUSD;document.getElementById('roundMax').textContent='10';if(isHost)rollBase();updateRoundUI();renderPickGrid()}
+let turnTimer=null, timeLeft=15, myMisses=0, oppMisses=0, hasPickedThisRound=false;
+
+function startTurnTimer(){
+  clearInterval(turnTimer);
+  timeLeft=15; hasPickedThisRound=false;
+  let el=document.getElementById('turnTimer');
+  if(el) el.textContent="⏱️ 15s to PICK";
+  turnTimer=setInterval(function(){
+    timeLeft--;
+    if(el) el.textContent="⏱️ "+timeLeft+"s to PICK";
+    if(timeLeft<=0){ clearInterval(turnTimer); onPickTimeout(); }
+  },1000);
+}
+function stopTimer(){ clearInterval(turnTimer); }
+
+function onPickTimeout(){
+  if(hasPickedThisRound) return;
+  if(!isHost) return; // Host timer drives game
+  let missedPlayer = (myPick==null) ? 'p1' : 'p2';
+  channel.send({type:'broadcast', event:'turn-timeout', payload:{missed:missedPlayer}});
+  handleMiss(missedPlayer);
+}
+
+function handleMiss(missedPlayer){
+  let isMe = (missedPlayer==='p1' && isHost) || (missedPlayer==='p2' && !isHost);
+  if(isMe) myMisses++; else oppMisses++;
+  let mi=document.getElementById('missInfo');
+  if(mi) mi.textContent="Misses: You "+myMisses+" | Opponent "+oppMisses;
+  let misses = isMe ? myMisses : oppMisses;
+  if(misses>=3){ doForfeit(missedPlayer); return; }
+  alert("⏰ "+(isMe?"You":"Opponent")+" missed pick! Miss "+misses+"/3");
+  autoNextRound();
+}
+
+function doForfeit(loserPlayer){
+  stopTimer();
+  channel.send({type:'broadcast', event:'game-forfeit', payload:{loser:loserPlayer}});
+  alert("🚨 FORFEIT! 3 misses in a row");
+  if(loserPlayer==='p1'){ p1Score=0; p2Score=99; } else { p2Score=0; p1Score=99; }
+  if(isHost) finishGame();
+}
+
+function autoNextRound(){
+  if(!isHost) return;
+  setTimeout(function(){
+    if(round>=10 && !isFinalRound){
+      const diff=Math.abs(p1Score-p2Score);
+      if(diff<2){ isFinalRound=true; round=11; }
+      else { finishGame(); return; }
+    } else if(round===11 && isFinalRound){ finishGame(); return; }
+    else { round++; }
+    myPick=null; oppPick=null;
+    document.getElementById('p1Pick').textContent='-';
+    document.getElementById('p2Pick').textContent='-';
+    rollBase(); updateRoundUI(); renderPickGrid();
+    startTurnTimer();
+  }, 1500);
+}
+function beginGame(){resetGameState();document.getElementById('waiting').classList.add('hidden');document.getElementById('final').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('p1Name').textContent=p1Name;document.getElementById('p2Name').textContent=p2Name||'Player 2';document.getElementById('rematchStake').textContent=stakeUSD;document.getElementById('roundMax').textContent='10';if(isHost)rollBase();updateRoundUI();renderPickGrid(); myMisses=0; oppMisses=0; startTurnTimer();}
 function rollBase(){baseNum=Math.floor(Math.random()*11)+2;channel.send({type:'broadcast',event:'next',payload:{round,base:baseNum,isFinal:isFinalRound}})}
 function updateRoundUI(){document.getElementById('roundNum').textContent=round;document.getElementById('roundMax').textContent=isFinalRound?'11 (FINAL)':'10';document.getElementById('potDisplay').textContent=fmt(stakeUSD*2);document.getElementById('perRound').textContent=fmt(stakeUSD*0.15);document.getElementById('prog').style.width=Math.min(100,round*10)+'%';document.getElementById('baseNum').textContent=baseNum;document.getElementById('p1Score').textContent=p1Score;document.getElementById('p2Score').textContent=p2Score;document.getElementById('p1Won').textContent=fmt(p1WonUSD);document.getElementById('p2Won').textContent=fmt(p2WonUSD);document.getElementById('finalBanner').style.display=isFinalRound?'block':'none';document.getElementById('hostNote').textContent=isHost?'👑 You are Host - only you can click Next Round':'⏳ Host controls Next Round - wait for Host';document.getElementById('p1Status').textContent=isHost?'👑 HOST':'';document.getElementById('p2Status').textContent=!isHost?'👑 HOST':''}
-function renderPickGrid(){const g=document.getElementById('numGrid');g.innerHTML='';for(let n=2;n<=12;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{myPick=n;document.querySelectorAll('#numGrid button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');document.getElementById(isHost?'p1Pick':'p2Pick').textContent=n;channel.send({type:'broadcast',event:'pick',payload:{id:myId,pick:n}});checkBothPicked()};g.appendChild(b)}document.getElementById('pickMsg').textContent='Pick a number 2-12. Closest to dice sum wins round.';const nb=document.getElementById('nextBtn');if(isHost){nb.disabled=true;nb.textContent=isFinalRound?'🏁 FINISH FINAL ROUND →':'Next Round →'}else{nb.disabled=true;nb.textContent='⏳ Waiting for Host to start Next Round...'}}
-function checkBothPicked(){if(myPick==null||oppPick==null)return;if(isHost){setTimeout(()=>{const d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1,sum=d1+d2;channel.send({type:'broadcast',event:'dice',payload:{d1,d2,sum}});resolveRound(d1,d2,sum)},300)}}
+function renderPickGrid(){const g=document.getElementById('numGrid');g.innerHTML='';for(let n=2;n<=12;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{hasPickedThisRound=true; myPick=n;document.querySelectorAll('#numGrid button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');document.getElementById(isHost?'p1Pick':'p2Pick').textContent=n;channel.send({type:'broadcast',event:'pick',payload:{id:myId,pick:n}});checkBothPicked()};g.appendChild(b)}document.getElementById('pickMsg').textContent='Pick a number 2-12. Closest to dice sum wins round.';const nb=document.getElementById('nextBtn');if(isHost){nb.disabled=true;nb.textContent=isFinalRound?'🏁 FINISH FINAL ROUND →':'Next Round →'}else{nb.disabled=true;nb.textContent='⏳ Waiting for Host to start Next Round...'}}
+function checkBothPicked(){if(myPick==null||oppPick==null)return; stopTimer(); if(isHost){setTimeout(()=>{const d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1,sum=d1+d2;channel.send({type:'broadcast',event:'dice',payload:{d1,d2,sum}});resolveRound(d1,d2,sum); autoNextRound();},300)}}
 function renderDice(id,val){const patterns={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};document.getElementById(id).innerHTML=Array.from({length:9},(_,i)=>`<div class="pip ${patterns[val].includes(i)?'':'hide'}"></div>`).join('')}
 function resolveRound(d1,d2,sum){
   document.getElementById('diceSum').textContent=sum;renderDice('die1',d1);renderDice('die2',d2);
