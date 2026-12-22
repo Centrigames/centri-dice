@@ -227,7 +227,49 @@ function closeResumeModal(){document.getElementById('resumeModal').classList.add
 function resumeFromModal(){closeResumeModal();if(_pendingResumeCode)manualResume(_pendingResumeCode)}
 async function manualResume(code){closeResumeModal();hideFloatingResume();const s=getSession();if(s&&s.roomCode===code){roomCode=s.roomCode;isHost=s.isHost;p1Name=s.p1Name;p2Name=s.p2Name;p1MoMo=s.p1MoMo;p2MoMo=s.p2MoMo;stakeUSD=s.stakeUSD;const{data:room}=await supabase.from('dice_rooms').select('*').eq('code',code).single();if(!room)return alert('Room not found');if(room.status==='finished'||room.status==='cancelled'){clearSession();return alert('That game already finished')}document.getElementById('lobby').classList.add('hidden');if(room.status==='playing'){await joinChannel();beginGame()}else{document.getElementById('waiting').classList.remove('hidden');document.getElementById('roomCodeDisplay').textContent=code;document.getElementById('playersList').textContent=p1Name+' vs '+(p2Name||'Waiting...');await joinChannel()}return}const{data:room}=await supabase.from('dice_rooms').select('*').eq('code',code).single();if(!room)return alert('Room not found');roomCode=code;isHost=(room.host_momo===myMoMo);p1Name=room.host_name;p2Name=room.player2_name||'';p1MoMo=room.host_momo;p2MoMo=room.player2_momo||'';stakeUSD=room.stake_usd;saveSession();document.getElementById('lobby').classList.add('hidden');if(room.status==='playing'){await joinChannel();beginGame()}else{document.getElementById('waiting').classList.remove('hidden');document.getElementById('roomCodeDisplay').textContent=code;await joinChannel()}}
 async function checkResume(){const s=getSession();if(!s||!s.roomCode){hideFloatingResume();return}if(!document.getElementById('lobby').classList.contains('hidden')){const{data:room}=await supabase.from('dice_rooms').select('*').eq('code',s.roomCode).single();if(room&&(room.status==='waiting'||room.status==='playing')){const opp=s.isHost?(s.p2Name||'Player 2'):s.p1Name;showResumeModal(s.roomCode,opp,room.status)}else{clearSession();hideFloatingResume()}}}
-async function joinChannel(){
+let _pendingJoinerName = '';
+let _pendingJoinerMoMo = '';
+let _pendingJoinerId = '';
+let _hostAcceptTimer = null;
+let _hostAcceptLeft = 60;
+function showHostAccept(joinerName, joinerMoMo, joinerId){
+  _pendingJoinerName = joinerName;
+  _pendingJoinerMoMo = joinerMoMo;
+  _pendingJoinerId = joinerId;
+  document.getElementById('hostAcceptText').innerHTML = '<b>' + joinerName + '</b> wants to join your room <b>' + roomCode + '</b> for <b>' + stakeUSD + ' credits</b><br>Accept in 60s or their stake will be returned.';
+  document.getElementById('hostAcceptModal').classList.remove('hidden');
+  _hostAcceptLeft = 60;
+  clearInterval(_hostAcceptTimer);
+  _hostAcceptTimer = setInterval(function(){
+    _hostAcceptLeft--;
+    let t = document.getElementById('hostAcceptTimer');
+    if(t) t.textContent = _hostAcceptLeft + 's';
+    if(_hostAcceptLeft <= 0){
+      clearInterval(_hostAcceptTimer);
+      hostDeclineJoin();
+    }
+  },1000);
+}
+function hostAcceptJoin(){
+  clearInterval(_hostAcceptTimer);
+  document.getElementById('hostAcceptModal').classList.add('hidden');
+  document.getElementById('waiting').classList.add('hidden');
+  beginGame();
+}
+async function hostDeclineJoin(){
+  clearInterval(_hostAcceptTimer);
+  document.getElementById('hostAcceptModal').classList.add('hidden');
+  if(_pendingJoinerMoMo){
+    await updateWallet(_pendingJoinerMoMo, stakeUSD);
+    await supabase.from('dice_rooms').update({player2_name:null,player2_momo:null,status:'waiting'}).eq('code',roomCode);
+    if(channel) channel.send({type:'broadcast',event:'join-declined',payload:{reason:'Host did not accept in 60s'}});
+  }
+  _pendingJoinerName = ''; _pendingJoinerMoMo = ''; _pendingJoinerId = '';
+  document.getElementById('waiting').classList.remove('hidden');
+  document.getElementById('playersList').textContent = myName + ' (You - Host)';
+  alert('Joiner refunded. Room kept open.');
+}
+  async function joinChannel(){
   if(channel) await supabase.removeChannel(channel);
   channel=supabase.channel('room-'+roomCode);
   channel.on('broadcast',{event:'join'},async({payload})=>{if(isHost&&payload.id!==myId){p2Name=payload.name;p2MoMo=payload.momo;saveSession();document.getElementById('waiting').classList.add('hidden');beginGame()}});
