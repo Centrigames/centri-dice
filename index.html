@@ -800,7 +800,7 @@ async function loadAdminAudit(){
   const{data}=await supabase.from('dice_admin_logs').select('*').order('created_at',{ascending:false}).limit(100);
   document.getElementById('adminAudit').innerHTML=`<div style="font-size:12px;color:#aaa;margin-bottom:6px">Who did what - every approval, block, jackpot action is logged here</div>`+((data||[]).length?data.map(l=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${l.admin_name}</b> • <span style="color:#FFC600">${l.action}</span><br>${l.details||''}<br><small>${l.target_name||''} ${l.target_momo||''} • ${new Date(l.created_at).toLocaleString()}</small></div>`).join(''):'<div style="color:#aaa">No logs yet</div>');
 }
-setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms()}},5000);
+setInterval(async()=>{let rt=document.getElementById('roomsTab'); if(rt && !rt.classList.contains('hidden')){loadRooms()}},15000);
 </script>
 <!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX + KILL POPUP + BADGE + WARNING + FORFEIT FIX ===== -->
 <style>
