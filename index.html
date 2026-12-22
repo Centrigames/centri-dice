@@ -206,8 +206,7 @@ async function loadRooms(){
   let html = '';
   for(let r of rooms){
     let rk = await getMyRank(r.host_momo);
-    html += '<div class="room-row"><div><b>🎲 ' + r.host_name + ' Room - ' + r.code + '</b> <span style="display:inline-block;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:800;background:#0A1B33;border:1px solid #1E3A5F">' + rk.avatar + ' ' + rk.level + ' - ' + rk.winRate + '%</span><br><small>Stake: ' + r.stake_usd + ' credits - Pot ' + (r.stake_usd*2) + '</small></div><button class="join-btn" onclick="joinRoom(' + "'" + r.code + "','" + r.host_name + "'," + r.stake_usd + ')">JOIN - ' + r.stake_usd + ' CR</button></div>';
-  }
+html += '<div class="room-row"><div><b>🎲 ' + r.host_name + ' Room - ' + r.code + '</b> <span style="display:inline-block;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:800;background:#0A1B33;border:1px solid #1E3A5F">' + rk.avatar + ' ' + rk.level + ' - ' + rk.winRate + '%</span><br><small>Stake: ' + r.stake_usd + ' credits - Pot ' + (r.stake_usd*2) + '</small></div>' + (r.host_name === myName ? '<button class="join-btn" style="background:#555;opacity:0.6" disabled>WAITING...</button>' : '<button class="join-btn" onclick="joinRoom(' + "'" + r.code + "','" + r.host_name + "'," + r.stake_usd + ')">JOIN - ' + r.stake_usd + ' CR</button>') + '</div>';  }
   list.innerHTML = html;
 }
   function genCode(){return Math.random().toString(36).slice(2,6).toUpperCase()}
