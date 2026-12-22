@@ -81,7 +81,30 @@ input{width:100%;background:#0A1B33;border:1px solid #1E3A5F;color:#fff;padding:
 <div id="buyModal" class="modal hidden"><div class="modal-box"><h3>💳 Buy Credits</h3><div style="font-size:14px;line-height:1.6;background:#0A1B33;padding:12px;border-radius:10px;margin-bottom:10px">1 Credit = <b style="color:#FFC600">E1</b><br>Pay to: <b style="color:#FFC600">MTN MoMo Retail Code 658372</b><br>Ref: Your name + BUY</div><input id="buyAmount" type="number" placeholder="e.g. 100"><input id="buyTx" placeholder="MoMo TxID"><button class="btn" onclick="submitBuy()">✅ SEND TO ADMIN</button><button class="btn btn2" onclick="closeBuyModal()" style="margin-top:8px">Cancel</button></div></div>
 <div id="withdrawModal" class="modal hidden"><div class="modal-box"><h3>🏧 Withdraw</h3><div id="withdrawInfo" style="font-size:14px;background:#0A1B33;padding:12px;border-radius:10px;margin-bottom:10px"></div><input id="withdrawAmount" type="number" placeholder="e.g. 100"><input id="withdrawMoMo" placeholder="MoMo to receive" readonly style="background:#0A1B33;color:#FFC600"><button class="btn" style="background:#FFC600;color:#111" onclick="submitWithdraw()">✅ REQUEST WITHDRAWAL</button><button class="btn btn2" onclick="closeWithdrawModal()" style="margin-top:8px">Cancel</button></div></div>
 <div id="rematchModal" class="modal hidden"><div class="modal-box" style="text-align:center"><h2>🔁 REMATCH?</h2><div id="rematchModalText" style="margin:12px 0"></div><button class="btn" onclick="acceptRematch()">✅ YES, REMATCH!</button><button class="btn btn2" onclick="declineRematch()" style="margin-top:8px">❌ No Thanks</button></div></div><script>const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let myBalance=0,selectedStars=5,channel=null,myId=Math.random().toString(36).slice(2),myName='',myMoMo='',roomCode='',isHost=false,p1Name='',p2Name='',p1MoMo='',p2MoMo='',stakeUSD=100,p1Score=0,p2Score=0,round=1,baseNum=2,myPick=null,oppPick=null,roundMoney1USD=0,roundMoney2USD=0,bonus1USD=0,bonus2USD=0,p1WonUSD=0,p2WonUSD=0,tiesCount=0,isFinalRound=false,_finalShown=false,_resultsSaved=false,_payoutDone=false,_jackpot=12,_jackpotWin=0,_jackpotWinnerName='',_jackpotWinnerMoMo='',_jackpotPendingId=null,_rematchRequested=false,_pendingResumeCode=null,_lastRoundWinner=null,_finalCalc=null,currentAdminName='',currentAdminRole='viewer',_jackpotSettings={enabled:true,require_approval:true};
+// RANK
+async function getMyRank(momo){
+  if(!momo) return {wins:0,level:'Newbie',avatar:'🐧',winRate:0};
+  try{
+    let q = 'host_momo.eq.' + momo + ',player2_momo.eq.' + momo;
+    let res = await supabase.from('dice_results').select('host_momo,player2_momo,host_won_usd,player2_won_usd').or(q);
+    let data = res.data;
+    let wins=0,losses=0;
+    (data||[]).forEach(function(r){
+      let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+      if(h>0&&p===0){ if(r.host_momo===momo) wins++; else losses++; }
+      else if(p>0&&h===0){ if(r.player2_momo===momo) wins++; else losses++; }
+    });
+    let total=wins+losses;
+    return {wins:wins,losses:losses,winRate:total?Math.round(wins/total*100):0,level:wins>4?'Rookie':'Newbie',avatar:wins>4?'🐺':'🐧'};
+  }catch(e){ return {wins:0,level:'Newbie',avatar:'🐧',winRate:0}; }
+}
+async function showMyRankBadge(){
+  if(!myMoMo) return;
+  let r=await getMyRank(myMoMo);
+  let el=document.getElementById('myRankBadge');
+  if(el) el.innerHTML = r.avatar + ' ' + r.level + ' - ' + r.winRate + '% - ' + r.wins + ' Wins';
+}
+  let myBalance=0,selectedStars=5,channel=null,myId=Math.random().toString(36).slice(2),myName='',myMoMo='',roomCode='',isHost=false,p1Name='',p2Name='',p1MoMo='',p2MoMo='',stakeUSD=100,p1Score=0,p2Score=0,round=1,baseNum=2,myPick=null,oppPick=null,roundMoney1USD=0,roundMoney2USD=0,bonus1USD=0,bonus2USD=0,p1WonUSD=0,p2WonUSD=0,tiesCount=0,isFinalRound=false,_finalShown=false,_resultsSaved=false,_payoutDone=false,_jackpot=12,_jackpotWin=0,_jackpotWinnerName='',_jackpotWinnerMoMo='',_jackpotPendingId=null,_rematchRequested=false,_pendingResumeCode=null,_lastRoundWinner=null,_finalCalc=null,currentAdminName='',currentAdminRole='viewer',_jackpotSettings={enabled:true,require_approval:true};
 setTimeout(()=>{const s=document.getElementById('splash');if(s){s.classList.add('hide');setTimeout(()=>s.style.display='none',500)}},2000);
 async function sha256Hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 // === V10 LOGIN - GAMES LOBBY FIRST ===
