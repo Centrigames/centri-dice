@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dice Battle</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui;background:#0f172a;color:#fff;padding:12px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .pill{background:#1e293b;padding:8px 12px;border-radius:99px;font-weight:700}
+  #turnTimer{font-size:22px;font-weight:800;text-align:center;margin:10px 0;color:#fde047}
+  #missInfo{text-align:center;opacity:.8;font-size:13px}
+  .score{display:flex;gap:10px;margin:12px 0}
+  .card{flex:1;background:#1e293b;border-radius:14px;padding:12px;text-align:center}
+  .card b{font-size:22px}
+  .dice{display:flex;justify-content:center;gap:14px;font-size:56px;margin:10px 0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .pick{padding:18px 0;border-radius:14px;border:0;background:#334155;color:#fff;font-size:20px;font-weight:800}
+  .pick:disabled{opacity:.4}
+  .pick.sel{background:#22c55e;color:#000}
+  #gameBanner{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:9999;font-weight:700;display:none;text-align:center;max-width:90%}
+  #roundResult{position:fixed;top:38%;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:22px;border-radius:16px;z-index:9999;text-align:center;font-size:19px;font-weight:800;display:none;width:88%;max-width:380px;line-height:1.5}
+  #final{position:fixed;inset:0;background:#0f172a;overflow:auto;padding:16px;display:none;z-index:10000}
+  #final .box{background:#1e293b;border-radius:16px;padding:16px}
+  button.main{width:100%;padding:14px;border:0;border-radius:12px;background:#facc15;font-weight:800;font-size:16px;margin-top:10px}
+  #log{font-size:13px;opacity:.85;line-height:1.6;margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="top"><div class="pill" id="gameLabel">Dice Battle</div><div class="pill" id="roundLabel">Round 1/10</div></div>
+<div id="turnTimer">⏱️ 15s to PICK</div>
+<div id="missInfo">Misses: You 0 | Opponent 0</div>
+<div class="score">
+  <div class="card"><div id="p1Name">You</div><b id="p1ScoreEl">0</b><div>Rounds Won</div><div id="p1WonEl">E0.00</div></div>
+  <div class="card"><div id="p2Name">Opponent</div><b id="p2ScoreEl">0</b><div>Rounds Won</div><div id="p2WonEl">E0.00</div></div>
+</div>
+<div class="dice"><span id="d1">🎲</span><span id="d2">🎲</span></div>
+<div style="text-align:center">Base: <b id="baseEl">-</b> &nbsp; Pick a number</div>
+<div class="grid" id="pickGrid"></div>
+<div id="log"></div>
+<div id="gameBanner"></div>
+<div id="roundResult"></div>
+<div id="final"><div class="box" id="finalBox"></div><button class="main" onclick="location.href='index.html'">Back to Lobby</button></div>
+
+<script>
+// ===== CONFIG - REPLACE WITH YOURS =====
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ===== URL PARAMS: dice-battle.html?game=ABC&host=1&name=Joe&opp=Test&stake=10 =====
+const qs = new URLSearchParams(location.search);
+const gameId = qs.get('game') || 'TEST';
+const isHost = qs.get('host') === '1';
+const myName = qs.get('name') || (isHost ? 'Player 1' : 'Player 2');
+const oppName = qs.get('opp') || 'Opponent';
+const stakeUSD = parseFloat(qs.get('stake') || '10');
+
+const p1Name = isHost ? myName : oppName;
+const p2Name = isHost ? oppName : myName;
+
+// ===== STATE =====
+let channel=null, round=1, baseNum=0, p1Score=0, p2Score=0, tiesCount=0;
+let myPick=null, oppPick=null, hasPickedThisRound=false;
+let myMisses=0, oppMisses=0, myStreak=0, oppStreak=0;
+let roundMoney1USD=0, roundMoney2USD=0, bonus1USD=0, bonus2USD=0, p1WonUSD=0, p2WonUSD=0;
+let _finalShown=false, _forfeitWinnerName='', _lastRoundWinner='', _finalCalc=null;
+let turnTimer=null, timeLeft=15;
+
+// ===== UI HELPERS - NO ALERT DURING PLAY =====
+function showBanner(msg){ const b=document.getElementById('gameBanner'); b.textContent=msg; b.style.display='block'; setTimeout(()=>b.style.display='none',5000); }
+function showRoundResult(r,txt){ const el=document.getElementById('roundResult'); el.innerHTML="Round "+r+"<br>"+txt; el.style.display='block'; setTimeout(()=>el.style.display='none',5000); }
+function log(m){ document.getElementById('log').innerHTML += m+"<br>"; }
+function updateUI(){
+  document.getElementById('gameLabel').textContent = "Game "+gameId;
+  document.getElementById('roundLabel').textContent = "Round "+round+"/10";
+  document.getElementById('p1Name').textContent = p1Name; document.getElementById('p2Name').textContent = p2Name;
+  document.getElementById('p1ScoreEl').textContent = p1Score; document.getElementById('p2ScoreEl').textContent = p2Score;
+  document.getElementById('p1WonEl').textContent = "E"+p1WonUSD.toFixed(2); document.getElementById('p2WonEl').textContent = "E"+p2WonUSD.toFixed(2);
+  document.getElementById('baseEl').textContent = baseNum || '-';
+  document.getElementById('missInfo').textContent = "Misses: You "+myMisses+" | Opponent "+oppMisses;
+}
+
+// ===== TIMER - SYNCED VIA DEADLINE =====
+function stopTimer(){ if(turnTimer) clearInterval(turnTimer); turnTimer=null; }
+function startTurnTimer(deadline){
+  stopTimer();
+  let end = deadline || (Date.now()+15000);
+  turnTimer=setInterval(()=>{
+    let left=Math.ceil((end-Date.now())/1000);
+    let el=document.getElementById('turnTimer');
+    if(el) el.textContent="⏱️ "+Math.max(0,left)+"s to PICK";
+    if(left<=0){ clearInterval(turnTimer); onPickTimeout(); }
+  },200);
+}
+
+// ===== PICK GRID =====
+function renderPickGrid(){
+  myPick=null; oppPick=null; hasPickedThisRound=false;
+  const g=document.getElementById('pickGrid'); g.innerHTML='';
+  for(let n=2;n<=12;n++){
+    const b=document.createElement('button'); b.className='pick'; b.textContent=n;
+    b.onclick=()=>{ if(hasPickedThisRound) return; hasPickedThisRound=true; myPick=n; document.querySelectorAll('.pick').forEach(x=>x.disabled=true); b.classList.add('sel');
+      // Send pick to opponent
+      if(channel) channel.send({type:'broadcast',event:'pick',payload:{player:isHost?'p1':'p2', pick:n}});
+      log("You picked "+n); checkBothPicked();
+    };
+    g.appendChild(b);
+  }
+  updateUI();
+}
+
+// ===== BOTH PICKED EARLY - STOP TIMER, 5s RESULT =====
+function checkBothPicked(){
+  if(myPick==null || oppPick==null) return;
+  stopTimer();
+  if(isHost){
+    // Small dice animation then resolve
+    setTimeout(()=>{ const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+      document.getElementById('d1').textContent='🎲'+d1; document.getElementById('d2').textContent='🎲'+d2;
+      resolveRound(d1+d2);
+    }, 800);
+  }
+}
+function decideWinner(sum){
+  // Closest to base wins, tie = tie. Change to your exact rule if different.
+  const myDist = Math.abs(myPick - sum);
+  const oppDist = Math.abs(oppPick - sum);
+  if(myDist===oppDist) return 'tie';
+  if(myDist<oppDist) return isHost?'p1':'p2';
+  return isHost?'p2':'p1';
+}
+function resolveRound(sum){
+  // Reset miss streaks - both picked
+  myStreak=0; oppStreak=0;
+  let winner = decideWinner(sum);
+  let perRound = stakeUSD*0.15;
+  let msg='', winnerName='';
+  if(winner==='tie'){ tiesCount++; msg="Tie - No Winner"; }
+  else if(winner==='p1'){ p1Score++; roundMoney1USD+=perRound; winnerName=p1Name; msg=p1Name+" Won"; }
+  else { p2Score++; roundMoney2USD+=perRound; winnerName=p2Name; msg=p2Name+" Won"; }
+  _lastRoundWinner = winnerName;
+  p1WonUSD = roundMoney1USD + bonus1USD; p2WonUSD = roundMoney2USD + bonus2USD;
+  log("Round "+round+" sum "+sum+" - "+msg); updateUI();
+  showRoundResult(round, msg);
+  if(isHost) channel.send({type:'broadcast',event:'round-result',payload:{round:round,text:msg,d1:sum}});
+  // After 5s, next round or finish
+  setTimeout(()=>{ if(isHost) autoNextRound(); }, 5000);
+}
+
+// ===== TIMEOUT / MISS - NO POPUP =====
+function onPickTimeout(){
+  if(hasPickedThisRound) return;
+  if(!isHost){ document.getElementById('turnTimer').textContent="⏳ Waiting for Host..."; return; }
+  let missed = (myPick==null) ? 'p1' : 'p2';
+  if(myPick==null && oppPick==null) missed='p1'; // both missed = host counts as missed, joiner also counted via broadcast
+  channel.send({type:'broadcast',event:'turn-timeout',payload:{missed:missed}});
+  handleMiss(missed);
+}
+function handleMiss(missedPlayer){
+  // Missed player gets streak, other gets round money
+  let perRound = stakeUSD*0.15;
+  let missedName = missedPlayer==='p1'?p1Name:p2Name;
+  let winnerName = missedPlayer==='p1'?p2Name:p1Name;
+  if(missedPlayer==='p1'){ p2Score++; roundMoney2USD+=perRound; myStreak = isHost? myStreak+1: myStreak; oppStreak = isHost? 0: oppStreak+1; if(isHost) myMisses++; else oppMisses++; }
+  else { p1Score++; roundMoney1USD+=perRound; if(isHost) oppMisses++; else myMisses++; }
+  // Track streak for forfeit (3 in a row by same player)
+  if(missedPlayer==='p1'){ window._p1Streak=(window._p1Streak||0)+1; window._p2Streak=0; } else { window._p2Streak=(window._p2Streak||0)+1; window._p1Streak=0; }
+  let streak = missedPlayer==='p1'?window._p1Streak:window._p2Streak;
+  p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+  updateUI();
+  let msg = winnerName+" Won ("+missedName+" Missed) - Miss "+streak+"/3";
+  showRoundResult(round, msg);
+  if(isHost) channel.send({type:'broadcast',event:'round-result',payload:{round:round,text:msg}});
+  log("Round "+round+" - "+msg);
+  if(streak>=3){ setTimeout(()=>{ doForfeit(missedPlayer); }, 5000); return; }
+  if(isHost) autoNextRound(); // autoNextRound waits 5s internally
+}
+
+// ===== NEXT ROUND =====
+function autoNextRound(){
+  if(!isHost) return;
+  if(round>=10){ finishGame(); return; }
+  setTimeout(()=>{
+    round++; baseNum=2+Math.floor(Math.random()*11);
+    channel.send({type:'broadcast',event:'next',payload:{round:round,base:baseNum}});
+    // Host starts own round
+    startNewRound(baseNum);
+  }, 5000);
+}
+function startNewRound(base){
+  baseNum=base; renderPickGrid();
+  let deadline=Date.now()+15000;
+  if(isHost) channel.send({type:'broadcast',event:'round-start',payload:{deadline:deadline}});
+  startTurnTimer(deadline);
+}
+
+// ===== FORFEIT - WINNER TAKES ALL =====
+function doForfeit(loserPlayer){
+  stopTimer();
+  _forfeitWinnerName = (loserPlayer==='p1')?p2Name:p1Name;
+  showBanner("🚨 FORFEIT - "+_forfeitWinnerName+" wins, takes all");
+  if(isHost) channel.send({type:'broadcast',event:'game-forfeit',payload:{loser:loserPlayer}});
+  if(isHost) finishGame();
+}
+
+// ===== FINISH / PAYOUT =====
+async function finishGame(){
+  if(_finalShown) return; _finalShown=true;
+  // FORFEIT OVERRIDE
+  if(_forfeitWinnerName){
+    const stakeF=stakeUSD, potF=stakeF*2, feeF=potF*0.02, perRoundF=stakeF*0.15;
+    const totalRoundMoneyF=10*perRoundF; let leftoverF=potF-totalRoundMoneyF-feeF; if(leftoverF<0) leftoverF=0;
+    let isP1Winner = (_forfeitWinnerName===p1Name);
+    roundMoney1USD = isP1Winner? totalRoundMoneyF:0; roundMoney2USD = isP1Winner?0:totalRoundMoneyF;
+    bonus1USD = isP1Winner? leftoverF:0; bonus2USD = isP1Winner?0:leftoverF;
+    p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+    if(isP1Winner){ p1Score=Math.max(p1Score,p2Score+1); } else { p2Score=Math.max(p2Score,p1Score+1); }
+    _lastRoundWinner=_forfeitWinnerName;
+    _finalCalc={stake:stakeF,pot:potF,fee:feeF,perRound:perRoundF,totalRoundsPlayed:10,totalRoundMoney:totalRoundMoneyF,leftover:leftoverF,finalSteal:0,finalNote:"🚨 FORFEIT - 3 misses in a row. Winner takes all 10 rounds + leftover. Loser gets E0.00",champ:_forfeitWinnerName};
+    if(isHost && channel) channel.send({type:'broadcast',event:'game-finished',payload:{p1Score,p2Score,tiesCount,roundMoney1USD,roundMoney2USD,bonus1USD,bonus2USD,p1WonUSD,p2WonUSD,finalCalc:_finalCalc,log:document.getElementById('log').innerHTML}});
+    showFinal(); return;
+  }
+  // NORMAL FINISH
+  const stake=stakeUSD, pot=stake*2, fee=pot*0.02, perRound=stake*0.15;
+  const totalRoundMoney=10*perRound; let leftover=pot-totalRoundMoney-fee; if(leftover<0) leftover=0;
+  let champ = p1Score>p2Score?p1Name:p2Score>p1Score?p2Name:'Tie';
+  if(champ===p1Name) bonus1USD+=leftover; else if(champ===p2Name) bonus2USD+=leftover; else { bonus1USD+=leftover/2; bonus2USD+=leftover/2; }
+  p1WonUSD=roundMoney1USD+bonus1USD; p2WonUSD=roundMoney2USD+bonus2USD;
+  _finalCalc={stake,pot,fee,perRound,totalRoundsPlayed:10,totalRoundMoney,leftover,finalSteal:0,finalNote:"Normal finish",champ};
+  if(isHost && channel) channel.send({type:'broadcast',event:'game-finished',payload:{p1Score,p2Score,tiesCount,roundMoney1USD,roundMoney2USD,bonus1USD,bonus2USD,p1WonUSD,p2WonUSD,finalCalc:_finalCalc,log:document.getElementById('log').innerHTML}});
+  showFinal();
+}
+function showFinal(){
+  updateUI();
+  const c=_finalCalc||{champ:'Tie'};
+  document.getElementById('final').style.display='block';
+  document.getElementById('finalBox').innerHTML =
+    "<h2>🏆 Final Report - "+c.champ+"</h2>"+
+    "<p><b>"+p1Name+":</b> Rounds Won "+p1Score+" | Round Money E"+roundMoney1USD.toFixed(2)+" | Bonus E"+bonus1USD.toFixed(2)+" | <b>TOTAL E"+p1WonUSD.toFixed(2)+"</b></p>"+
+    "<p><b>"+p2Name+":</b> Rounds Won "+p2Score+" | Round Money E"+roundMoney2USD.toFixed(2)+" | Bonus E"+bonus2USD.toFixed(2)+" | <b>TOTAL E"+p2WonUSD.toFixed(2)+"</b></p>"+
+    "<p>Stake E"+c.stake+" | Pot E"+c.pot+" | Fee E"+c.fee+" | Per Round E"+c.perRound+" | Leftover E"+c.leftover+"</p>"+
+    "<p>"+(c.finalNote||"")+"</p><hr><div>"+document.getElementById('log').innerHTML+"</div>";
+  // TODO: call your creditWinnings(p1WonUSD,p2WonUSD) here
+}
+
+// ===== SUPABASE REALTIME =====
+async function joinChannel(){
+  channel = supabase.channel('game-'+gameId);
+  channel.on('broadcast',{event:'pick'},({payload})=>{
+    if(payload.player===(isHost?'p2':'p1')){ oppPick=payload.pick; log("Opponent picked "+payload.pick); checkBothPicked(); }
+  });
+  channel.on('broadcast',{event:'round-start'},({payload})=>{ startTurnTimer(payload.deadline); });
+  channel.on('broadcast',{event:'round-result'},({payload})=>{ showRoundResult(payload.round,payload.text); });
+  channel.on('broadcast',{event:'turn-timeout'},({payload})=>{ if(!isHost) handleMiss(payload.missed); });
+  channel.on('broadcast',{event:'next'},({payload})=>{ round=payload.round; startNewRound(payload.base); });
+  channel.on('broadcast',{event:'game-forfeit'},({payload})=>{ stopTimer(); showBanner("🚨 Opponent forfeited! "+_forfeitWinnerName+" wins"); });
+  channel.on('broadcast',{event:'game-finished'},({payload})=>{ p1Score=payload.p1Score; p2Score=payload.p2Score; tiesCount=payload.tiesCount; roundMoney1USD=payload.roundMoney1USD; roundMoney2USD=payload.roundMoney2USD; bonus1USD=payload.bonus1USD; bonus2USD=payload.bonus2USD; p1WonUSD=payload.p1WonUSD; p2WonUSD=payload.p2WonUSD; _finalCalc=payload.finalCalc; showFinal(); });
+  await channel.subscribe();
+  // Host starts Round 1
+  if(isHost){ baseNum=2+Math.floor(Math.random()*11); startNewRound(baseNum); }
+  else { showBanner("Joined game - waiting for Host to start Round 1"); }
+}
+joinChannel();
+</script>
+</body>
+</html>
