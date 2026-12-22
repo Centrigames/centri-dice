@@ -378,7 +378,7 @@ function autoNextRound(){
     document.getElementById('p2Pick').textContent='-';
     rollBase(); updateRoundUI(); renderPickGrid();
     startTurnTimer();
-  }, 1500);
+  }, 5000);
 }
 function beginGame(){resetGameState();document.getElementById('waiting').classList.add('hidden');document.getElementById('final').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('p1Name').textContent=p1Name;document.getElementById('p2Name').textContent=p2Name||'Player 2';document.getElementById('rematchStake').textContent=stakeUSD;document.getElementById('roundMax').textContent='10';if(isHost)rollBase();updateRoundUI();renderPickGrid(); myMisses=0; oppMisses=0; startTurnTimer();}
 function rollBase(){baseNum=Math.floor(Math.random()*11)+2;channel.send({type:'broadcast',event:'next',payload:{round,base:baseNum,isFinal:isFinalRound}})}
