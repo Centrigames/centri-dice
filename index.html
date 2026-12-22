@@ -282,12 +282,12 @@ async function hostDeclineJoin(){
   channel=supabase.channel('room-'+roomCode);
 channel.on('broadcast',{event:'join'},async function(obj){ let payload = obj.payload; if(isHost && payload.id!==myId){ p2Name=payload.name; p2MoMo=payload.momo; saveSession(); showHostAccept(payload.name, payload.momo, payload.id); } });
 channel.on('broadcast',{event:'join-declined'},async function(obj){ alert('Host did not accept in 60s. Your stake was returned. Room kept open.'); document.getElementById('waiting').classList.add('hidden'); document.getElementById('lobby').classList.remove('hidden'); loadRooms(); loadWallet(); });
-    channel.on('broadcast',{event:'join-accepted'},async function(obj){ document.getElementById('waiting').classList.add('hidden'); alert("✅ Host ACCEPTED! Game starting..."); beginGame(); });
-    channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;document.getElementById(isHost?'p2Pick':'p1Pick').textContent=oppPick;checkBothPicked()}});
-  channel.on('broadcast',{event:'next'},({payload})=>{round=payload.round;baseNum=payload.base;isFinalRound=payload.isFinal;updateRoundUI();renderPickGrid()});
-  channel.on('broadcast',{event:'dice'},({payload})=>{resolveRound(payload.d1,payload.d2,payload.sum)});
-  channel.on('broadcast',{event:'round-done'},({payload})=>{if(!isHost){p1Score=payload.p1Score;p2Score=payload.p2Score;roundMoney1USD=payload.roundMoney1USD;roundMoney2USD=payload.roundMoney2USD;tiesCount=payload.tiesCount;p1WonUSD=roundMoney1USD;p2WonUSD=roundMoney2USD;document.getElementById('log').innerHTML=payload.log;updateRoundUI();document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent='⏳ Waiting for Host...'}});
-  channel.on('broadcast',{event:'game-finished'},({payload})=>{
+channel.on('broadcast',{event:'join-accepted'},async function(obj){ document.getElementById('waiting').classList.add('hidden'); alert("✅ Host ACCEPTED! Game starting..."); beginGame(); });
+channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;document.getElementById(isHost?'p2Pick':'p1Pick').textContent=oppPick;checkBothPicked()}});
+channel.on('broadcast',{event:'next'},({payload})=>{round=payload.round;baseNum=payload.base;isFinalRound=payload.isFinal;updateRoundUI();renderPickGrid()});
+channel.on('broadcast',{event:'dice'},({payload})=>{resolveRound(payload.d1,payload.d2,payload.sum)});
+channel.on('broadcast',{event:'round-done'},({payload})=>{if(!isHost){p1Score=payload.p1Score;p2Score=payload.p2Score;roundMoney1USD=payload.roundMoney1USD;roundMoney2USD=payload.roundMoney2USD;tiesCount=payload.tiesCount;p1WonUSD=roundMoney1USD;p2WonUSD=roundMoney2USD;document.getElementById('log').innerHTML=payload.log;updateRoundUI();document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent='⏳ Waiting for Host...'}});
+    channel.on('broadcast',{event:'game-finished'},({payload})=>{
     if(isHost) return; _finalShown=true;
     p1Score=payload.p1Score; p2Score=payload.p2Score; tiesCount=payload.tiesCount;
     roundMoney1USD=payload.roundMoney1USD; roundMoney2USD=payload.roundMoney2USD;
@@ -304,6 +304,7 @@ channel.on('broadcast',{event:'join-declined'},async function(obj){ alert('Host 
   channel.on('broadcast',{event:'rematch-accept'},async({payload})=>{if(isHost){const nc=genCode();await supabase.from('dice_rooms').insert({code:nc,host_name:myName,host_momo:myMoMo,stake_usd:stakeUSD,status:'waiting'});channel.send({type:'broadcast',event:'rematch-start',payload:{code:nc}});handleRematchStart(nc,true)}});
   channel.on('broadcast',{event:'rematch-start'},({payload})=>{handleRematchStart(payload.code,false)});
   await channel.subscribe();
+  setInterval(async function(){ try{ let res = await supabase.from('dice_rooms').select('status').eq('code', code).single(); if(res.data && res.data.status === 'playing'){ document.getElementById('waiting').classList.add('hidden'); beginGame(); } }catch(e){} }, 2000);  
 }
 function resetGameState(){p1Score=0;p2Score=0;roundMoney1USD=0;roundMoney2USD=0;bonus1USD=0;bonus2USD=0;p1WonUSD=0;p2WonUSD=0;round=1;tiesCount=0;isFinalRound=false;myPick=null;oppPick=null;_finalShown=false;_resultsSaved=false;_payoutDone=false;_jackpotWin=0;_jackpotWinnerName='';_jackpotWinnerMoMo='';_rematchRequested=false;_lastRoundWinner=null;_finalCalc=null;document.getElementById('log').innerHTML='';document.getElementById('finalBanner').style.display='none';document.getElementById('jackpotWinBox').style.display='none'}
 function beginGame(){resetGameState();document.getElementById('waiting').classList.add('hidden');document.getElementById('final').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('p1Name').textContent=p1Name;document.getElementById('p2Name').textContent=p2Name||'Player 2';document.getElementById('rematchStake').textContent=stakeUSD;document.getElementById('roundMax').textContent='10';if(isHost)rollBase();updateRoundUI();renderPickGrid()}
