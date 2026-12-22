@@ -594,22 +594,24 @@ async function loadAdminAudit(){
 }
 setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('hidden')){loadRooms();checkResume()}},5000);
 </script>
-<!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX + KILL POPUP ===== -->
+<!-- ===== LUDO V10 - FULL - GREEN RING + TAP FIX + KILL POPUP + BADGE + WARNING + FORFEIT FIX ===== -->
 <style>
 @keyframes ludoBlink { 0%,100%{ box-shadow:0 0 0px #FFD700; transform:scale(1);} 50%{ box-shadow:0 0 25px 8px #FFD700; transform:scale(1.08);} }
 .ludo-dice-blink{ animation:ludoBlink 0.8s infinite; border:3px solid #FFD700 !important; }
 .ludo-pawn{ width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;border:2px solid #fff; }
+.rank-badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;background:#0a1628;border:1px solid #2a4a7a}
 </style>
 
 <div id="ludoLobby" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;background:#0a1628;z-index:9999;padding:16px">
   <div style="max-width:520px;margin:auto">
   <h2 style="text-align:center">🎲 LUDO LOBBY</h2>
+  <div id="ludoRankBadge" style="background:#13294a;padding:9px 12px;border-radius:12px;font-weight:800;text-align:center;border:1px solid #FFD700;margin-bottom:10px;color:#fff">Loading rank...</div>
   <p style="text-align:center;color:#aaa">1 Token Each • 🔴 Red (Host) vs 🟡 Gold (Joiner) • 12 Squares • 6 to start • Exact roll HOME • 45s per turn • No move = 3s</p>
   <div style="background:#13294a;padding:16px;border-radius:16px;border:1px solid #2a4a7a">
     <label style="color:#fff">Stake (No Limits - any amount)</label><br>
     <input id="ludoStake" type="number" value="10" style="width:100%;padding:12px;margin:8px 0;background:#0a1628;color:#fff;border:1px solid #2a4a7a;border-radius:10px">
     <button onclick="createLudoRoom()" style="width:100%;padding:12px;background:#FFD700;color:#000;font-weight:900;border:0;border-radius:10px">CREATE MY LUDO ROOM</button>
-    <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center">Pot = Stake x2 • House 2% • 1 Square = Leftover / 24 • Winner gets 12 + Loser Remaining</div>
+    <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center">Pot = Stake x2 • House 2% • 1 Square = Leftover / 24 • Winner gets 12 + Loser Remaining • FORFEIT (3 misses) = Winner takes ALL - House</div>
   </div>
   <h3>Open Ludo Rooms</h3>
   <div id="ludoRoomsList" style="color:#fff">Loading...</div>
@@ -651,11 +653,72 @@ setInterval(async()=>{if(!document.getElementById('lobby').classList.contains('h
   </div>
 </div>
 
-<!-- KILL POPUP - middle, red bar, 2s -->
 <div id="ludoKillPopup" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10001;background:#ff0000;color:#fff;padding:14px 22px;border-radius:14px;border:3px solid #fff;font-weight:900;font-size:18px;text-align:center;box-shadow:0 0 25px rgba(255,0,0,0.8)">😈 GOLD Killed, Moved back to Base</div>
 
 <script>
 let ludoRoom=null,ludoState=null,ludoTimerInt=null,ludoTimeLeft=45,ludoMyColor=null,ludoPollInt=null,ludoResultShown=false,ludoLastWrite=0,ludoNoMoveLeft=0,ludoNoMoveInt=null,ludoKillShownFor=0;
+// ===== RANK BADGE - same as leaderboard, 5 games =====
+let _ludoRankCache={};
+async function getMyRank(momo){
+  if(!momo) return {wins:0,losses:0,winRate:0,level:'Newbie',avatar:'🐧',won:0};
+  if(_ludoRankCache[momo] && Date.now()-_ludoRankCache[momo].at<30000) return _ludoRankCache[momo].info;
+  let wins=0,losses=0,won=0;
+  async function countTable(table){
+    try{
+      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd,win_type').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+      (data||[]).forEach(r=>{
+        let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+        if(r.win_type==='draw') return;
+        if(r.win_type==='forfeit'){
+          if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+          return;
+        }
+        if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+        else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        else if(h>0 && p>0 && h!==p){
+          if(h>p){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
+          else { if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
+        }
+      });
+    }catch(e){}
+  }
+  await countTable('dice_results');
+  await countTable('ludo_results');
+  await countTable('reversi_results');
+  try{
+    let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,state,stake').eq('status','finished').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{ let w=r.state?.winner; if(!w) return; if(w===momo){ wins++; won+=Math.floor(Number(r.stake)*2*0.98); } else losses++; });
+  }catch(e){}
+  try{
+    let {data}=await supabase.from('battleship_results').select('host_momo,player2_momo,winner,pot,house').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{
+      if(r.winner!=='host' && r.winner!=='player2') return;
+      let isHostWin=r.winner==='host';
+      let winnerGets=Number(r.pot||0)-Number(r.house||0);
+      if(isHostWin && r.host_momo===momo){ wins++; won+=winnerGets; }
+      else if(!isHostWin && r.player2_momo===momo){ wins++; won+=winnerGets; }
+      else losses++;
+    });
+  }catch(e){}
+  let total=wins+losses;
+  let winRate=total?Math.round(wins/total*100):0;
+  let level='Newbie', avatar='🐧';
+  if(wins>4){ level='Rookie'; avatar='🐺'; }
+  if(wins>14){ level='Rising Star'; avatar='⭐'; }
+  if(wins>29){ level='Pro'; avatar='😈'; }
+  if(wins>49){ level='Elite'; avatar='🐉'; }
+  if(wins>50){ level='Legend'; avatar='🔥🦅'; }
+  let info={wins,losses,winRate,level,avatar,won:Math.round(won)};
+  _ludoRankCache[momo]={info,at:Date.now()};
+  return info;
+}
+async function showLudoRankBadge(){
+  let u=getLudoUser(); if(!u||!u.momo) return;
+  let r=await getMyRank(u.momo);
+  let el=document.getElementById('ludoRankBadge');
+  if(el) el.innerHTML=`${r.avatar} ${r.level} • ${r.winRate}% Win Rate • ${r.wins} Wins`;
+}
 function ludoDisplayName(c){ return c==='yellow' ? 'GOLD' : 'RED'; }
 function ludoMoved(pl){ const p=ludoState[pl]?.pos ?? 0; if(p===13) return 12; if(p===0) return 0; return p; }
 function ludoCanMove(pl){
@@ -675,6 +738,8 @@ function fixLudoState(s){
     if(s[pl] && s[pl].home===3) s[pl].pos=13;
   });
   if(typeof s.dice!=='number') s.dice=0;
+  if(!s.missed) s.missed={red:0,yellow:0};
+  if(!s.winType) s.winType=null;
   return s;
 }
 function showLudoKillPopup(victim){
@@ -708,7 +773,7 @@ function ludoTalk(){
   if(isMine) msg.innerText=`🔴 ${turnName} — YOUR TURN! Play in ${ludoTimeLeft}s — Tap ROLL DICE`;
   else msg.innerText=`⏳ Waiting for ${turnName} to play...`;
 }
-function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
+function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); showLudoRankBadge(); }
 function backToGamesFromLudo(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt); document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt); document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); }
 function closeLudoResult(){ document.getElementById('ludoResultPopup').style.display='none'; backToLudoLobby(); }
@@ -747,7 +812,7 @@ async function createLudoRoom(){
 const myBal = parseFloat(udata?.balance ?? udata?.wallet ?? udata?.amount ?? 0);
 if(myBal < stake) return alert('❌ Insufficient wallet! Balance: E'+myBal+' | Stake needed: E'+stake);
     const code = Math.random().toString(36).slice(2,6).toUpperCase();
-    const state = {red:{pos:0}, yellow:{pos:0}, turn:'red', dice:0, canMove:false, winner:null, paid:false};
+    const state = {red:{pos:0}, yellow:{pos:0}, turn:'red', dice:0, canMove:false, winner:null, paid:false, missed:{red:0,yellow:0}, winType:null};
     const {data, error} = await supabase.from('ludo_rooms').insert([{code, host_name:u.name, host_momo:u.momo, stake, status:'waiting', state}]).select().single();
     if(error){ alert('Error: ' + error.message); return; }
     await updateWallet(u.momo, -stake, 'Ludo Stake - Room ' + code);
@@ -768,14 +833,15 @@ async function loadLudoRooms(){
     html += `<div style="background:#1a5a2a;padding:14px;border-radius:16px;border:2px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>▶ RESUME GAME</b><br><small>Code ${r.code} • Stake ${r.stake} • YOU ARE ${youAre}</small></div><button onclick="resumeLudoRoom('${r.code}')" style="padding:10px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">RESUME</button></div>`;
   });
   if(waiting.length===0 && playing.length===0) html += 'No open rooms. Create one!';
-  waiting.forEach(r=>{
+  for(let r of waiting){
     const isMine = u && r.host_momo===u.momo;
     if(isMine){
       html += `<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #FFD700;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>YOUR ROOM</b> • Stake ${r.stake}<br><small style="color:#FFD700">Code ${r.code} • ⏳ WAITING FOR GOLD...</small></div><button onclick="resumeLudoRoom('${r.code}')" style="padding:8px 14px;background:#555;color:#fff;font-weight:900;border:0;border-radius:8px">WAITING...</button></div>`;
     } else {
-      html += `<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN AS 🟡 GOLD</button></div>`;
+      let rk=await getMyRank(r.host_momo);
+      html += `<div style="background:#13294a;padding:14px;border-radius:16px;border:1px solid #2a4a7a;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div><b>${r.host_name}</b> <span class="rank-badge">${rk.avatar} ${rk.level} • ${rk.winRate}%</span> • Stake ${r.stake}<br><small style="color:#aaa">Code ${r.code} • 🔴 RED</small></div><button onclick="joinLudoRoom('${r.code}')" style="padding:8px 14px;background:#FFD700;font-weight:900;border:0;border-radius:8px">JOIN AS 🟡 GOLD</button></div>`;
     }
-  });
+  }
   list.innerHTML = html;
 }
 async function resumeLudoRoom(code){
@@ -793,6 +859,16 @@ async function joinLudoRoom(code){
   const {data}=await supabase.from('ludo_rooms').select('*').eq('code',code).single();
   if(!data||data.status!=='waiting') return alert('Room gone');
   if(data.host_momo===u.momo) return alert('This is your own room! Wait for opponent on another phone.');
+  // ===== WARNING BEFORE JOIN - Ludo has no join-request popup, so warn here =====
+  let rk=await getMyRank(data.host_momo);
+  let myRk=await getMyRank(u.momo);
+  let rankOrder={'Newbie':0,'Rookie':1,'Rising Star':2,'Pro':3,'Elite':4,'Legend':5,'Champion':6};
+  let warn='';
+  if(rk.wins>=20 && rk.winRate>=60) warn='👑 DANGER - TOP PLAYER - CHAMPION LEVEL';
+  else if(rankOrder[rk.level] > rankOrder[myRk.level]) warn=`⚠️ BE CAREFUL - This guy is ${rk.level.toUpperCase()} - Higher than you (${myRk.level})`;
+  else if(rankOrder[rk.level] < rankOrder[myRk.level]) warn=`😏 EASY WIN? - This guy is ${rk.level.toUpperCase()} - Lower than you`;
+  else warn=`⚖️ EVEN MATCH - Same level (${rk.level})`;
+  if(!confirm(`${data.host_name} - ${rk.avatar} ${rk.level} • ${rk.winRate}% Win Rate • ${rk.wins} Wins\nYour level: ${myRk.avatar} ${myRk.level} • ${myRk.winRate}%\n${warn}\n\nJoin ${data.host_name} for stake ${data.stake}?`)) return;
   const {data:udata2} = await supabase.from('dice_wallets').select('*').eq('momo',u.momo).single();
 const myBal2 = parseFloat(udata2?.balance ?? udata2?.wallet ?? udata2?.amount ?? 0);
 if(myBal2 < data.stake) return alert('❌ Insufficient wallet to JOIN! Balance: E'+myBal2+' | Stake needed: E'+data.stake);
@@ -807,19 +883,21 @@ function showLudoResult(winner, room){
   clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt);
   const loser=winner==='red'?'yellow':'red';
   const pot=room.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/24;
+  const isForfeit = room.state?.winType==='forfeit' || ludoState?.winType==='forfeit';
   const loserMoved = winner ? (room.state?.[loser]?.pos===13?12:(room.state?.[loser]?.pos||0)) : 0;
   const loserRemaining=12-loserMoved;
-  const lGets=loserMoved*per, wGets=(12+loserRemaining)*per;
+  const lGets=isForfeit?0:loserMoved*per, wGets=isForfeit?leftover:(12+loserRemaining)*per;
   const youWon = (winner==='red' && ludoMyColor==='red') || (winner==='yellow' && ludoMyColor==='yellow');
   document.getElementById('ludoResultTitle').innerText = youWon ? `🏆 YOU WIN!` : `🏆 ${winner==='red'?'RED':'GOLD'} WINS`;
   document.getElementById('ludoResultTitle').style.color = youWon ? '#FFD700' : '#fff';
   document.getElementById('ludoResultBody').innerHTML =
     `Stake: <b>${room.stake}</b> • Pot: <b>${pot.toFixed(2)}</b><br>`+
     `House (2%): <b>${house.toFixed(2)}</b> • Leftover: <b>${leftover.toFixed(2)}</b><br>`+
+    (isForfeit?`<b style="color:#ff3b30">⚠ FORFEIT - Missed 3 turns / left - Winner takes ALL</b><br>`:``)+
     `1 Square = <b>${per.toFixed(2)}</b><br><hr style="border:1px solid #2a4a7a">`+
     `🔴 RED moved: <b>${winner==='red'?12:ludoState?ludoMoved('red'):0} squares</b><br>`+
     `🟡 GOLD moved: <b>${winner==='yellow'?12:ludoState?ludoMoved('yellow'):0} squares</b><br><hr style="border:1px solid #2a4a7a">`+
-    `🏆 Winner (${winner==='red'?'RED':'GOLD'}): <b style="color:#FFD700">${wGets.toFixed(2)}</b> — credited to wallet ✓<br>`+
+    `🏆 Winner (${winner==='red'?'RED':'GOLD'}): <b style="color:#FFD700">${wGets.toFixed(2)}${isForfeit?' — TAKES ALL (Pot - House)':''}</b> — credited to wallet ✓<br>`+
     `Loser: <b>${lGets.toFixed(2)}</b> — credited to wallet ✓`;
   document.getElementById('ludoResultPopup').style.display='flex';
 }
@@ -848,7 +926,7 @@ function startLudoTimer(){
     ludoTimeLeft--; ludoTalk(); updateDiceGlow();
     if(ludoTimeLeft<=0){
       clearInterval(ludoTimerInt);
-      if(isMyTurn()) ludoPassTurn();
+      if(isMyTurn()) ludoPassTurn(true);
     }
   },1000);
 }
@@ -860,12 +938,31 @@ function startNoMoveTimer(){
     if(ludoNoMoveLeft<=0){ clearInterval(ludoNoMoveInt); if(isMyTurn()) ludoPassTurn(); }
   },1000);
 }
-async function ludoPassTurn(){
+// ===== FORFEIT: 3 missed turns = forfeit, winner takes ALL - House =====
+async function ludoPassTurn(isTimeout){
   if(!ludoState||ludoState.winner) return;
   clearInterval(ludoNoMoveInt);
+  let missedColor=ludoState.turn;
+  if(isTimeout){
+    if(!ludoState.missed) ludoState.missed={red:0,yellow:0};
+    ludoState.missed[missedColor]=(ludoState.missed[missedColor]||0)+1;
+    if(ludoState.missed[missedColor]>=3){
+      let winner=missedColor==='red'?'yellow':'red';
+      return ludoForfeit(winner, missedColor+' missed 3 turns in a row — Forfeit');
+    }
+  } else {
+    // Normal pass after move - reset missed for player who just moved
+    if(!ludoState.missed) ludoState.missed={red:0,yellow:0};
+    ludoState.missed[missedColor]=0;
+  }
   ludoState.turn=ludoState.turn==='red'?'yellow':'red'; ludoState.dice=0; ludoState.canMove=false; ludoLastWrite=Date.now();
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
   startLudoTimer(); renderLudo();
+}
+async function ludoForfeit(winner, reason){
+  if(ludoState.winner) return;
+  ludoState.winner=winner; ludoState.winType='forfeit'; ludoState.forfeitReason=reason;
+  return ludoFinish(winner, true);
 }
 async function ludoRoll(){
   if(!ludoState||ludoState.winner) return;
@@ -908,7 +1005,7 @@ async function ludoTapToken(player){
     ludoState.lastKill={victim:opp, at:Date.now()};
   }
   ludoState[me].pos=newPos;
-  if(newPos===13) return ludoFinish(me);
+  if(newPos===13) return ludoFinish(me, false);
   ludoState.dice=0; ludoState.canMove=false;
   ludoLastWrite=Date.now();
   await supabase.from('ludo_rooms').update({state:ludoState}).eq('code',ludoRoom.code);
@@ -920,10 +1017,10 @@ async function ludoTapToken(player){
   if(d===6){
     startLudoTimer();
   } else {
-    ludoPassTurn(); return;
+    ludoPassTurn(false); return;
   }
 }
-async function ludoFinish(winner){
+async function ludoFinish(winner, isForfeit){
   if(ludoState.paid){ showLudoResult(winner, ludoRoom); return; }
   clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt);
   const loser=winner==='red'?'yellow':'red';
@@ -931,29 +1028,35 @@ async function ludoFinish(winner){
   const pot=ludoRoom.stake*2, house=pot*0.02, leftover=pot-house, per=leftover/24;
   const loserMoved = ludoState[loser].pos===13?12:(ludoState[loser].pos||0);
   const loserRemaining=12-loserMoved;
-  const lGets=loserMoved*per;
-  const wGets=(12+loserRemaining)*per;
-  ludoState.winner=winner; ludoState.paid=true;
+  // FORFEIT: winner = FULL POT - HOUSE, loser = 0
+  // NORMAL: winner = (12 + loserRemaining)*per, loser = loserMoved*per
+  const lGets=isForfeit?0:loserMoved*per;
+  const wGets=isForfeit?leftover:(12+loserRemaining)*per;
+  ludoState.winner=winner; ludoState.paid=true; ludoState.winType=isForfeit?'forfeit':'score';
   await supabase.from('ludo_rooms').update({status:'finished',state:ludoState}).eq('code',ludoRoom.code);
-    // === LUDO -> ADMIN RESULTS LOG (no money to Admin) ===
-  if(ludoRoom.host_momo===myMoMo){
-    await supabase.from('ludo_results').insert([{
-      room_code: ludoRoom.code,
-      player1_name: 'RED - Ludo',
-      player2_name: 'YELLOW - Ludo',
-      host_momo: ludoRoom.host_momo,
-      player2_momo: ludoRoom.player2_momo,
-      host_won_usd: winner==='red' ? wGets : lGets,
-      player2_won_usd: winner==='red' ? lGets : wGets,
-      champion: winner.toUpperCase(),
-pot: pot,
-house: house,
-      jackpot_winner: null,
-      jackpot_amount: 0
-    }]);
+  if(ludoRoom.host_momo===myMoMo || true){
+    // Only one phone should insert results - check first to avoid double
+    try{
+      let{data:ex}=await supabase.from('ludo_results').select('*').eq('room_code',ludoRoom.code).single();
+      if(!ex){
+        await supabase.from('ludo_results').insert([{
+          room_code: ludoRoom.code,
+          player1_name: 'RED - Ludo',
+          player2_name: 'YELLOW - Ludo',
+          host_momo: ludoRoom.host_momo,
+          player2_momo: ludoRoom.player2_momo,
+          host_won_usd: winner==='red' ? wGets : lGets,
+          player2_won_usd: winner==='red' ? lGets : wGets,
+          champion: winner.toUpperCase(),
+          pot: pot,
+          house: house,
+          jackpot_winner: null,
+          jackpot_amount: 0
+        }]);
+      }
+    }catch(e){}
   }
-  // === END ADMIN LOG ===
-  if(wGets>0) await updateWallet(wMomo,wGets,`Ludo Win - Room ${ludoRoom.code} - ${12+loserRemaining} squares`);
+  if(wGets>0) await updateWallet(wMomo,wGets,`Ludo Win - Room ${ludoRoom.code} - ${isForfeit?'Forfeit Takes All':(12+loserRemaining)+' squares'}`);
   if(lGets>0) await updateWallet(lMomo,lGets,`Ludo Loss - Room ${ludoRoom.code} - ${loserMoved} squares`);
   renderLudo(); showLudoResult(winner, ludoRoom);
 }
