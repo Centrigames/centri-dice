@@ -419,6 +419,8 @@ if(_forfeitWinnerName){
   bonus2USD = isP1Winner ? 0 : leftoverF;
   p1WonUSD = roundMoney1USD + bonus1USD;
   p2WonUSD = roundMoney2USD + bonus2USD;
+  if(isP1Winner){ p1Score = Math.max(p1Score, p2Score+1); } else { p2Score = Math.max(p2Score, p1Score+1); }
+_lastRoundWinner = _forfeitWinnerName;
   let champF = _forfeitWinnerName;
   _finalCalc={stake:stakeF,pot:potF,fee:feeF,perRound:perRoundF,totalRoundsPlayed:10,totalRoundMoney:totalRoundMoneyF,leftover:leftoverF,finalSteal:0,finalNote:"🚨 FORFEIT - 3 misses in a row. Winner takes all 10 rounds + leftover. Loser gets E0.00",champ:champF};
   await addToJackpot();
