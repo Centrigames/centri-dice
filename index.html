@@ -248,11 +248,21 @@ function showHostAccept(joinerName, joinerMoMo, joinerId){
     }
   },1000);
 }
-function hostAcceptJoin(){
+async function hostAcceptJoin(){
   clearInterval(_hostAcceptTimer);
   document.getElementById('hostAcceptModal').classList.add('hidden');
   document.getElementById('waiting').classList.add('hidden');
-  beginGame();
+
+  // WARNING already shown in modal - now tell JOINER game started
+  try{
+    if(channel) await channel.send({type:'broadcast', event:'join-accepted', payload:{joiner:_pendingJoinerName, host:myName}});
+    if(window.supabase && window.currentRoomCode){
+      await supabase.from('dice_rooms').update({status:'playing'}).eq('code', window.currentRoomCode);
+    }
+  }catch(e){}
+
+  _pendingJoinerName = '';
+  beginGame(); // pops game for HOST
 }
 async function hostDeclineJoin(){
   clearInterval(_hostAcceptTimer);
@@ -272,6 +282,7 @@ async function hostDeclineJoin(){
   channel=supabase.channel('room-'+roomCode);
 channel.on('broadcast',{event:'join'},async function(obj){ let payload = obj.payload; if(isHost && payload.id!==myId){ p2Name=payload.name; p2MoMo=payload.momo; saveSession(); showHostAccept(payload.name, payload.momo, payload.id); } });
 channel.on('broadcast',{event:'join-declined'},async function(obj){ alert('Host did not accept in 60s. Your stake was returned. Room kept open.'); document.getElementById('waiting').classList.add('hidden'); document.getElementById('lobby').classList.remove('hidden'); loadRooms(); loadWallet(); });
+    channel.on('broadcast',{event:'join-accepted'},async function(obj){ document.getElementById('waiting').classList.add('hidden'); alert("✅ Host ACCEPTED! Game starting..."); beginGame(); });
     channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;document.getElementById(isHost?'p2Pick':'p1Pick').textContent=oppPick;checkBothPicked()}});
   channel.on('broadcast',{event:'next'},({payload})=>{round=payload.round;baseNum=payload.base;isFinalRound=payload.isFinal;updateRoundUI();renderPickGrid()});
   channel.on('broadcast',{event:'dice'},({payload})=>{resolveRound(payload.d1,payload.d2,payload.sum)});
