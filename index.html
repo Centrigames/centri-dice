@@ -606,7 +606,51 @@ function setStar(n){selectedStars=n;document.querySelectorAll('#stars button').f
 async function submitReview(){const{name}=getPlayerInfo(),txt=document.getElementById('reviewText').value.trim();await supabase.from('dice_reviews').insert({player_name:name,stars:selectedStars,comment:txt});document.getElementById('reviewMsg').textContent='✅ Thanks!';loadReviews()}
 async function loadBoard(){const{data}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(50);let agg={};(data||[]).forEach(r=>{agg[r.champion]=(agg[r.champion]||0)+Number(r.host_won_usd||0)});const list=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,10);document.getElementById('boardList').innerHTML=list.length?list.map(([n,t],i)=>`<div style="display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #222;font-size:13px"><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)} <b>${n}</b></span><span><b>${fmt(t)}</b></span></div>`).join(''):'<div style="text-align:center;color:#aaa">No games yet</div>'}
 async function loadReviews(){const{data}=await supabase.from('dice_reviews').select('*').order('created_at',{ascending:false}).limit(20);document.getElementById('reviewsList').innerHTML=(data||[]).length?data.map(r=>`<div style="border-bottom:1px solid #222;padding:8px 0;font-size:13px"><b>${r.player_name}</b> ${'⭐'.repeat(r.stars||5)}<br>${r.comment||''}</div>`).join(''):'<div style="text-align:center;color:#aaa">No reviews yet</div>'}
-async function loadStats(){const{momo}=getPlayerInfo();if(!momo)return;const{data}=await supabase.from('dice_results').select('*').or('host_momo.eq.'+momo+',player2_momo.eq.'+momo).limit(100);let g=(data||[]).length,w=0,t=0;data?.forEach(x=>{const ih=x.host_momo===momo,a=ih?x.host_won_usd:x.player2_won_usd;t+=Number(a||0);if(x.champion===(ih?x.host_name:x.player2_name))w++});document.getElementById('statGames').textContent=g;document.getElementById('statWins').textContent=w;document.getElementById('statRate').textContent=g?Math.round(w/g*100)+'%':'0%';document.getElementById('statTotal').textContent=t.toFixed(2)}
+async function loadStats(){
+  const {momo}=getPlayerInfo(); if(!momo) return;
+  let g=0,w=0,t=0;
+  async function countOne(table, isDice){
+    try{
+      const {data}=await supabase.from(table).select('*').or('host_momo.eq.'+momo+',player2_momo.eq.'+momo).limit(1000);
+      (data||[]).forEach(x=>{
+        g++;
+        const ih=x.host_momo===momo;
+        let won=false;
+        if(isDice){
+          const a=ih?x.host_won_usd:x.player2_won_usd;
+          t+=Number(a||0);
+          if(x.champion===(ih?x.host_name:x.player2_name)) won=true;
+        } else {
+          // Other games: winner_momo / winner / champion
+          if(x.winner_momo===momo || x.winner===momo || x.champion===momo) won=true;
+          if(x.champion===(ih?x.host_name:x.player2_name)) won=true;
+          // won amount if present
+          let amt = x.won_usd||x.winnings||x.prize||x.amount||0;
+          if(won) t+=Number(amt||0);
+        }
+        if(won) w++;
+      });
+    }catch(e){}
+  }
+  await countOne('dice_results', true);
+  await countOne('ludo_results', false);
+  await countOne('reversi_results', false);
+  await countOne('dominoes_results', false);
+  await countOne('battleship_results', false);
+  // Fallback: dominoes may be in dominoes_rooms like leaderboard
+  if(g===0){ await countOne('dominoes_rooms', false); }
+
+  document.getElementById('statGames').textContent=g;
+  document.getElementById('statWins').textContent=w;
+  document.getElementById('statRate').textContent=g?Math.round(w/g*100)+'%':'0%';
+  document.getElementById('statTotal').textContent=t.toFixed(2);
+  // Also update the top rank bar if it exists
+  let rankEl=document.getElementById('myRankBar');
+  if(rankEl){
+    let lvl=w>=50?'LEGEND':w>=20?'PRO':w>=10?'RISING':w>=5?'PLAYER':'Newbie';
+    rankEl.textContent='👤 '+lvl+' - '+(g?Math.round(w/g*100):0)+'% - '+w+' Wins';
+  }
+}
 async function loadReceipts(){
   const{momo}=getPlayerInfo();if(!momo)return;
   const isSuper=(currentAdminRole==='super_admin'||currentAdminRole==='super'||currentAdminRole==='owner'||currentAdminName==='MainAdmin');
