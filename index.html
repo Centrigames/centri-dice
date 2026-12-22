@@ -407,6 +407,27 @@ function nextRound(){ return; }
 async function finishGame(){
   if(_finalShown) return; _finalShown=true;
   const stake=stakeUSD,pot=stake*2,fee=pot*0.02,perRound=stake*0.15;
+  // === FORFEIT OVERRIDE: Winner takes all 10 rounds + leftover ===
+if(_forfeitWinnerName){
+  const stakeF=stakeUSD, potF=stakeF*2, feeF=potF*0.02, perRoundF=stakeF*0.15;
+  const totalRoundMoneyF=10*perRoundF;
+  let leftoverF=potF-totalRoundMoneyF-feeF; if(leftoverF<0) leftoverF=0;
+  let isP1Winner = (_forfeitWinnerName===p1Name);
+  roundMoney1USD = isP1Winner ? totalRoundMoneyF : 0;
+  roundMoney2USD = isP1Winner ? 0 : totalRoundMoneyF;
+  bonus1USD = isP1Winner ? leftoverF : 0;
+  bonus2USD = isP1Winner ? 0 : leftoverF;
+  p1WonUSD = roundMoney1USD + bonus1USD;
+  p2WonUSD = roundMoney2USD + bonus2USD;
+  let champF = _forfeitWinnerName;
+  _finalCalc={stake:stakeF,pot:potF,fee:feeF,perRound:perRoundF,totalRoundsPlayed:10,totalRoundMoney:totalRoundMoneyF,leftover:leftoverF,finalSteal:0,finalNote:"🚨 FORFEIT - 3 misses in a row. Winner takes all 10 rounds + leftover. Loser gets E0.00",champ:champF};
+  await addToJackpot();
+  if(isHost && channel){
+    channel.send({type:'broadcast',event:'game-finished',payload:{p1Score,p2Score,tiesCount,roundMoney1USD,roundMoney2USD,bonus1USD,bonus2USD,p1WonUSD,p2WonUSD,jackpotWin:0,isFinalRound,lastWinner:_lastRoundWinner,finalCalc:_finalCalc,log:document.getElementById('log').innerHTML+"<br>🚨 FORFEIT - "+_forfeitWinnerName+" wins by forfeit, takes all"}});
+  }
+  showFinal();
+  return;
+}
   const totalRoundsPlayed=10, totalRoundMoney=totalRoundsPlayed*perRound;
   let leftover=pot-totalRoundMoney-fee; if(leftover<0)leftover=0;
   let champ=p1Score>p2Score?p1Name:p2Score>p1Score?p2Name:'Tie';
