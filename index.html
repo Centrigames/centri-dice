@@ -272,8 +272,9 @@ async function hostDeclineJoin(){
   async function joinChannel(){
   if(channel) await supabase.removeChannel(channel);
   channel=supabase.channel('room-'+roomCode);
-  channel.on('broadcast',{event:'join'},async({payload})=>{if(isHost&&payload.id!==myId){p2Name=payload.name;p2MoMo=payload.momo;saveSession();document.getElementById('waiting').classList.add('hidden');beginGame()}});
-  channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;document.getElementById(isHost?'p2Pick':'p1Pick').textContent=oppPick;checkBothPicked()}});
+channel.on('broadcast',{event:'join'},async function(obj){ let payload = obj.payload; if(isHost && payload.id!==myId){ p2Name=payload.name; p2MoMo=payload.momo; saveSession(); showHostAccept(payload.name, payload.momo, payload.id); } });
+channel.on('broadcast',{event:'join-declined'},async function(obj){ alert('Host did not accept in 60s. Your stake was returned. Room kept open.'); document.getElementById('waiting').classList.add('hidden'); document.getElementById('lobby').classList.remove('hidden'); loadRooms(); loadWallet(); });
+    channel.on('broadcast',{event:'pick'},({payload})=>{if(payload.id!==myId){oppPick=payload.pick;document.getElementById(isHost?'p2Pick':'p1Pick').textContent=oppPick;checkBothPicked()}});
   channel.on('broadcast',{event:'next'},({payload})=>{round=payload.round;baseNum=payload.base;isFinalRound=payload.isFinal;updateRoundUI();renderPickGrid()});
   channel.on('broadcast',{event:'dice'},({payload})=>{resolveRound(payload.d1,payload.d2,payload.sum)});
   channel.on('broadcast',{event:'round-done'},({payload})=>{if(!isHost){p1Score=payload.p1Score;p2Score=payload.p2Score;roundMoney1USD=payload.roundMoney1USD;roundMoney2USD=payload.roundMoney2USD;tiesCount=payload.tiesCount;p1WonUSD=roundMoney1USD;p2WonUSD=roundMoney2USD;document.getElementById('log').innerHTML=payload.log;updateRoundUI();document.getElementById('nextBtn').disabled=true;document.getElementById('nextBtn').textContent='⏳ Waiting for Host...'}});
