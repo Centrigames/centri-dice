@@ -353,7 +353,7 @@ function handleMiss(missedPlayer){
     channel.send({type:'broadcast', event:'round-result', payload:{round:round, text:msg}});
   }
   // Wait 5s, then next round - NO popup, NO click
-  setTimeout(()=>{ if(isHost) autoNextRound(); }, 5000);
+ if(isHost) autoNextRound();
 }
 
 function doForfeit(loserPlayer){
