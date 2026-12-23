@@ -27,6 +27,7 @@ function rankFromWins(wins){
   if(wins<=49) return ['Elite','🐉'];
   return ['Legend','🔥🦅'];
 }
+function cleanName(n){ return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo',''); }
 
 function addResult(map, hostMomo, p2Momo, hostName, p2Name, hostWon, p2Won){
   if(!hostMomo || !p2Momo) return;
@@ -43,19 +44,68 @@ function addResult(map, hostMomo, p2Momo, hostName, p2Name, hostWon, p2Won){
   }
 }
 
+function addLudoResult(map, r){
+  if(!r.host_momo || !r.player2_momo) return;
+  if(r.win_type==='draw') return;
+  let hostName=cleanName(r.player1_name)||r.host_name||'Player';
+  let p2Name=cleanName(r.player2_name)||r.player2_name||'Player';
+  let champ=r.champion||'';
+  let hostWon=null;
+  if(champ==='RED') hostWon=true;
+  else if(champ==='YELLOW') hostWon=false;
+  else if(champ){
+    if(champ===hostName) hostWon=true;
+    else if(champ===p2Name) hostWon=false;
+    else if(champ===r.host_name) hostWon=true;
+    else if(champ===r.player2_name) hostWon=false;
+  }
+  if(hostWon===null){
+    let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+    if(h>p) hostWon=true; else if(p>h) hostWon=false; else return;
+  }
+  if(!map[r.host_momo]) map[r.host_momo]={momo:r.host_momo,name:hostName,wins:0,losses:0,won:0};
+  if(!map[r.player2_momo]) map[r.player2_momo]={momo:r.player2_momo,name:p2Name,wins:0,losses:0,won:0};
+  map[r.host_momo].name=hostName;
+  map[r.player2_momo].name=p2Name;
+  let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+  if(hostWon){ map[r.host_momo].wins++; map[r.host_momo].won+=h; map[r.player2_momo].losses++; }
+  else { map[r.player2_momo].wins++; map[r.player2_momo].won+=p; map[r.host_momo].losses++; }
+}
+
 async function loadLeaderboard(){
   document.getElementById('board').innerHTML='Loading...';
   let map={};
-
-  // Dice + Ludo + Reversi - winner = who got won_usd > 0
-  for(let table of ['dice_results','ludo_results','reversi_results']){
-    try{
-      let {data}=await sb.from(table).select('host_momo,player2_momo,host_name,player2_name,host_won_usd,player2_won_usd').limit(1000);
-      (data||[]).forEach(r=>addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,r.host_won_usd,r.player2_won_usd));
-    }catch(e){}
-  }
-
-  // Dominoes - winner = state.winner (momo)
+  try{
+    let {data}=await sb.from('dice_results').select('host_momo,player2_momo,host_name,player2_name,host_won_usd,player2_won_usd,win_type').limit(1000);
+    (data||[]).forEach(r=>{ if(r.win_type!=='draw') addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,r.host_won_usd,r.player2_won_usd); });
+  }catch(e){ console.log('dice skip', e.message); }
+  try{
+    let {data}=await sb.from('ludo_results').select('*').limit(1000);
+    (data||[]).forEach(r=>addLudoResult(map,r));
+  }catch(e){ console.log('ludo skip', e.message); }
+  try{
+    let {data}=await sb.from('reversi_results').select('*').limit(1000);
+    (data||[]).forEach(r=>{
+      if(r.win_type==='draw') return;
+      let hName=r.host_name||cleanName(r.player1_name)||'Player';
+      let pName=r.player2_name||cleanName(r.player2_name)||'Player';
+      if(r.champion){
+        let hostWon=null;
+        if(r.champion===hName) hostWon=true;
+        else if(r.champion===pName) hostWon=false;
+        else if(r.champion==='BLACK') hostWon=true;
+        else if(r.champion==='WHITE') hostWon=false;
+        if(hostWon!==null){
+          if(!map[r.host_momo]) map[r.host_momo]={momo:r.host_momo,name:hName,wins:0,losses:0,won:0};
+          if(!map[r.player2_momo]) map[r.player2_momo]={momo:r.player2_momo,name:pName,wins:0,losses:0,won:0};
+          if(hostWon){ map[r.host_momo].wins++; map[r.host_momo].won+=Number(r.host_won_usd||0); map[r.player2_momo].losses++; }
+          else { map[r.player2_momo].wins++; map[r.player2_momo].won+=Number(r.player2_won_usd||0); map[r.host_momo].losses++; }
+          return;
+        }
+      }
+      addResult(map,r.host_momo,r.player2_momo,hName,pName,r.host_won_usd,r.player2_won_usd);
+    });
+  }catch(e){ console.log('reversi skip', e.message); }
   try{
     let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake').eq('status','finished').limit(1000);
     (data||[]).forEach(r=>{
@@ -65,8 +115,6 @@ async function loadLeaderboard(){
       addResult(map,r.host_momo,r.player2_momo,r.host_name,r.player2_name,isHostWin?winnerGets:0,isHostWin?0:winnerGets);
     });
   }catch(e){}
-
-  // Battleship - winner = 'host' / 'player2', winner gets pot - house
   try{
     let {data}=await sb.from('battleship_results').select('host_momo,player2_momo,host_name,player2_name,winner,pot,house,house_fee,house_fee_usd').limit(1000);
     (data||[]).forEach(r=>{
@@ -82,7 +130,6 @@ async function loadLeaderboard(){
   let players=Object.values(map).filter(p=>p.wins+p.losses>0);
   players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
   if(!players.length){ document.getElementById('board').innerHTML='No finished games yet.'; return; }
-
   let html='';
   players.forEach((p,i)=>{
     let total=p.wins+p.losses;
