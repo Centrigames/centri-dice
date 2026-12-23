@@ -27,12 +27,35 @@ function rankFromWins(wins){
   if(wins<=49) return ['Elite','🐉'];
   return ['Legend','🔥🦅'];
 }
-function cleanName(n){ return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi',''); }
+function cleanName(n){ return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi','').trim(); }
 
+// FIX: a name is BAD if it's empty, "Player", or just numbers (momo)
+function isBadName(n){
+  if(!n) return true;
+  let t=String(n).trim();
+  if(!t) return true;
+  if(t.toLowerCase()==='player') return true;
+  if(/^\d+$/.test(t)) return true;
+  if(/^player\s*\d+$/.test(t.toLowerCase())) return true;
+  return false;
+}
+function goodName(n, momo){
+  // return real name if we have one, else Player + last4
+  if(!isBadName(n)) return String(n).trim();
+  return 'Player ' + String(momo||'').slice(-4);
+}
 function ensure(map, momo, name){
   if(!momo) return;
-  if(!map[momo]) map[momo]={momo:momo,name:name||'Player',wins:0,losses:0,won:0};
-  if(name) map[momo].name=name;
+  let clean = cleanName(name);
+  if(!map[momo]){
+    map[momo]={momo:momo,name:goodName(clean,momo),wins:0,losses:0,won:0};
+  } else {
+    // NEVER overwrite a good name with a bad one
+    // Only upgrade if current is bad and new is good
+    if(isBadName(map[momo].name) && !isBadName(clean)){
+      map[momo].name = clean;
+    }
+  }
 }
 function recordWin(map, hostMomo, p2Momo, hostName, p2Name, hostWon, hAmt, pAmt){
   if(!hostMomo || !p2Momo || hostWon===null) return;
@@ -65,6 +88,9 @@ function addLudoResult(map, r){
   if(r.win_type==='draw') return;
   let hostName=cleanName(r.player1_name)||r.host_name||'Player';
   let p2Name=cleanName(r.player2_name)||r.player2_name||'Player';
+  // also try host_name / player2_name if player1_name is bad
+  if(isBadName(hostName) && !isBadName(r.host_name)) hostName=r.host_name;
+  if(isBadName(p2Name) && !isBadName(r.player2_name)) p2Name=r.player2_name;
   let champ=r.champion||'';
   let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
   let champHostWon=null;
@@ -82,7 +108,7 @@ function addLudoResult(map, r){
   recordWin(map, r.host_momo, r.player2_momo, hostName, p2Name, hostWon, h, p);
 }
 
-// ===== REVERSI - BOTH: champion / winner_momo + amount =====
+// ===== REVERSI - BOTH =====
 function addReversiResult(map, r){
   if(r.win_type==='draw') return;
   let hName=r.host_name||cleanName(r.player1_name)||'Player';
@@ -106,7 +132,7 @@ function addReversiResult(map, r){
   recordWin(map, r.host_momo, r.player2_momo, hName, pName, hostWon, h, p);
 }
 
-// ===== DOMINOES - BOTH: state.winner + winner_momo / champion + amount =====
+// ===== DOMINOES - BOTH =====
 function addDominoesResult(map, r){
   let w=r.state?.winner || r.winner_momo || r.winner || r.champion || null;
   if(!w) return;
@@ -120,19 +146,17 @@ function addDominoesResult(map, r){
   if(hostWon===null) return;
   let winnerGets=Math.floor(Number(r.stake||0)*2*0.98);
   let h=hostWon?winnerGets:0, p=!hostWon?winnerGets:0;
-  // Also check amount if present
   let hAmt=Number(r.host_won_usd||h), pAmt=Number(r.player2_won_usd||p);
   recordWin(map, r.host_momo, r.player2_momo, r.host_name||'Player', r.player2_name||'Player', hostWon, hAmt, pAmt);
 }
 
-// ===== BATTLESHIP - BOTH: winner + champion + amount =====
+// ===== BATTLESHIP - BOTH =====
 function addBattleshipResult(map, r){
   let pot=Number(r.pot||0);
   let house=Number(r.house ?? r.house_fee ?? r.house_fee_usd ?? pot*0.02);
   let winnerGets=Math.round((pot-house)*100)/100;
   let hAmt=Number(r.host_won_usd ?? (r.winner==='host'?winnerGets:0));
   let pAmt=Number(r.player2_won_usd ?? (r.winner==='player2'?winnerGets:0));
-  // If amounts not in table, use winnerGets
   if(!r.host_won_usd && !r.player2_won_usd){ hAmt = r.winner==='host'?winnerGets:0; pAmt = r.winner==='player2'?winnerGets:0; }
   let champHostWon=null;
   if(r.winner==='host') champHostWon=true;
@@ -155,23 +179,23 @@ async function loadLeaderboard(){
   try{
     let {data}=await sb.from('dice_results').select('*').limit(1000);
     (data||[]).forEach(r=>addDiceResult(map,r));
-  }catch(e){ console.log('dice skip', e.message); }
+  }catch(e){}
   try{
     let {data}=await sb.from('ludo_results').select('*').limit(1000);
     (data||[]).forEach(r=>addLudoResult(map,r));
-  }catch(e){ console.log('ludo skip', e.message); }
+  }catch(e){}
   try{
     let {data}=await sb.from('reversi_results').select('*').limit(1000);
     (data||[]).forEach(r=>addReversiResult(map,r));
-  }catch(e){ console.log('reversi skip', e.message); }
+  }catch(e){}
   try{
     let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake,host_won_usd,player2_won_usd,winner_momo,winner,champion').eq('status','finished').limit(1000);
     (data||[]).forEach(r=>addDominoesResult(map,r));
-  }catch(e){ console.log('dominoes skip', e.message); }
+  }catch(e){}
   try{
     let {data}=await sb.from('battleship_results').select('*').limit(1000);
     (data||[]).forEach(r=>addBattleshipResult(map,r));
-  }catch(e){ console.log('battleship skip',e.message); }
+  }catch(e){}
 
   let players=Object.values(map).filter(p=>p.wins+p.losses>0);
   players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
@@ -183,7 +207,7 @@ async function loadLeaderboard(){
     let [level,avatar]=rankFromWins(p.wins);
     let isChamp = i===0 && p.wins>0;
     if(isChamp){ level='Champion'; avatar='🪙'; }
-    let displayName = /^\d+$/.test(String(p.name).trim()) ? 'Player ' + String(p.momo).slice(-4) : p.name;
+    let displayName = p.name; // already fixed in ensure() - good name or Player + last4
     html+=`<div class="row"><div><b>#${i+1} ${avatar} ${displayName}</b> <span class="badge ${isChamp?'champ':''}">${level}</span><br><span style="color:#aaa;font-size:13px">${p.wins} Wins • ${p.losses} Losses • ${winRate}% Win Rate • Won ${Math.round(p.won)}</span></div><div style="font-weight:800">🏆 ${p.wins}</div></div>`;
   });
   document.getElementById('board').innerHTML=html;
