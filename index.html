@@ -84,78 +84,130 @@ input{width:100%;background:#0A1B33;border:1px solid #1E3A5F;color:#fff;padding:
 <div id="buyModal" class="modal hidden"><div class="modal-box"><h3>💳 Buy Credits</h3><div style="font-size:14px;line-height:1.6;background:#0A1B33;padding:12px;border-radius:10px;margin-bottom:10px">1 Credit = <b style="color:#FFC600">E1</b><br>Pay to: <b style="color:#FFC600">MTN MoMo Retail Code 658372</b><br>Ref: Your name + BUY</div><input id="buyAmount" type="number" placeholder="e.g. 100"><input id="buyTx" placeholder="MoMo TxID"><button class="btn" onclick="submitBuy()">✅ SEND TO ADMIN</button><button class="btn btn2" onclick="closeBuyModal()" style="margin-top:8px">Cancel</button></div></div>
 <div id="withdrawModal" class="modal hidden"><div class="modal-box"><h3>🏧 Withdraw</h3><div id="withdrawInfo" style="font-size:14px;background:#0A1B33;padding:12px;border-radius:10px;margin-bottom:10px"></div><input id="withdrawAmount" type="number" placeholder="e.g. 100"><input id="withdrawMoMo" placeholder="MoMo to receive" readonly style="background:#0A1B33;color:#FFC600"><button class="btn" style="background:#FFC600;color:#111" onclick="submitWithdraw()">✅ REQUEST WITHDRAWAL</button><button class="btn btn2" onclick="closeWithdrawModal()" style="margin-top:8px">Cancel</button></div></div>
 <div id="rematchModal" class="modal hidden"><div class="modal-box" style="text-align:center"><h2>🔁 REMATCH?</h2><div id="rematchModalText" style="margin:12px 0"></div><button class="btn" onclick="acceptRematch()">✅ YES, REMATCH!</button><button class="btn btn2" onclick="declineRematch()" style="margin-top:8px">❌ No Thanks</button></div></div><script>const SUPABASE_URL="https://dksflktmnmhehmyihvls.supabase.co";const SUPABASE_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-// RANK - FIXED: Ludo uses champion, not winner_momo
-async function getMyRank(momo){
-  if(!momo) return {wins:0,losses:0,level:'Newbie',avatar:'👤',winRate:0};
-  try{
-    let wins=0,losses=0;
-    async function countTable(table){
-      try{
-        let res = await supabase.from(table).select('*').or('host_momo.eq.'+momo+',player2_momo.eq.'+momo).limit(1000);
-        let data = res.data||[];
-        data.forEach(r=>{
-          let isHost = (r.host_momo===momo);
-          let won = false;
+// ===== MY RANK - READS FROM LEADERBOARD LOGIC, NOWHERE ELSE =====
+// Same functions as leaderboard.html - BOTH for all 5 games + name fix
+function _lbCleanName(n){ return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi','').trim(); }
+function _lbIsBadName(n){
+  if(!n) return true;
+  let t=String(n).trim();
+  if(!t) return true;
+  if(t.toLowerCase()==='player') return true;
+  if(/^\d+$/.test(t)) return true;
+  if(/^player\s*\d+$/.test(t.toLowerCase())) return true;
+  return false;
+}
+function _lbEnsure(map, momo, name){
+  if(!momo) return;
+  let clean=_lbCleanName(name);
+  if(!map[momo]) map[momo]={momo:momo,name:!_lbIsBadName(clean)?clean:'Player '+String(momo).slice(-4),wins:0,losses:0,won:0};
+  else if(_lbIsBadName(map[momo].name) && !_lbIsBadName(clean)) map[momo].name=clean;
+}
+function _lbRecord(map, hostMomo, p2Momo, hostName, p2Name, hostWon, hAmt, pAmt){
+  if(!hostMomo||!p2Momo||hostWon===null) return;
+  _lbEnsure(map,hostMomo,hostName); _lbEnsure(map,p2Momo,p2Name);
+  let h=Number(hAmt||0), p=Number(pAmt||0);
+  if(hostWon){ map[hostMomo].wins++; map[hostMomo].won+=h; map[p2Momo].losses++; }
+  else { map[p2Momo].wins++; map[p2Momo].won+=p; map[hostMomo].losses++; }
+}
+function _lbDice(map,r){
+  if(r.win_type==='draw') return;
+  let hN=r.host_name||'Player', pN=r.player2_name||'Player';
+  let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+  let c=null, champ=r.champion||r.winner||'';
+  if(champ===hN) c=true; else if(champ===pN) c=false;
+  else if(r.winner_momo===r.host_momo) c=true; else if(r.winner_momo===r.player2_momo) c=false;
+  let a=h>p?true:p>h?false:null;
+  let hw=c!==null?c:a; if(hw===null) return;
+  _lbRecord(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);
+}
+function _lbLudo(map,r){
+  if(r.win_type==='draw') return;
+  let hN=_lbCleanName(r.player1_name)||r.host_name||'Player';
+  let pN=_lbCleanName(r.player2_name)||r.player2_name||'Player';
+  if(_lbIsBadName(hN) && !_lbIsBadName(r.host_name)) hN=r.host_name;
+  if(_lbIsBadName(pN) && !_lbIsBadName(r.player2_name)) pN=r.player2_name;
+  let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+  let c=null, champ=r.champion||'';
+  if(champ==='RED') c=true; else if(champ==='YELLOW') c=false;
+  else if(champ===hN) c=true; else if(champ===pN) c=false;
+  else if(champ===r.host_name) c=true; else if(champ===r.player2_name) c=false;
+  else if(r.winner_momo===r.host_momo) c=true; else if(r.winner_momo===r.player2_momo) c=false;
+  let a=h>p?true:p>h?false:null;
+  let hw=c!==null?c:a; if(hw===null) return;
+  _lbRecord(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);
+}
+function _lbReversi(map,r){
+  if(r.win_type==='draw') return;
+  let hN=r.host_name||_lbCleanName(r.player1_name)||'Player';
+  let pN=r.player2_name||_lbCleanName(r.player2_name)||'Player';
+  let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
+  let c=null, champ=r.champion||'';
+  if(champ===hN) c=true; else if(champ===pN) c=false;
+  else if(champ==='BLACK') c=true; else if(champ==='WHITE') c=false;
+  else if(r.winner_momo===r.host_momo) c=true; else if(r.winner_momo===r.player2_momo) c=false;
+  else if(r.winner==='host') c=true; else if(r.winner==='player2') c=false;
+  else if(r.winner===r.host_momo) c=true; else if(r.winner===r.player2_momo) c=false;
+  let a=h>p?true:p>h?false:null;
+  let hw=c!==null?c:a; if(hw===null) return;
+  _lbRecord(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);
+}
+function _lbDominoes(map,r){
+  let w=r.state?.winner||r.winner_momo||r.winner||r.champion||null; if(!w) return;
+  let hw=null;
+  if(w===r.host_momo) hw=true; else if(w===r.player2_momo) hw=false;
+  else if(w==='host') hw=true; else if(w==='player2') hw=false;
+  else if(w===r.host_name) hw=true; else if(w===r.player2_name) hw=false;
+  if(hw===null) return;
+  let wg=Math.floor(Number(r.stake||0)*2*0.98);
+  _lbRecord(map,r.host_momo,r.player2_momo,r.host_name||'Player',r.player2_name||'Player',hw,hw?wg:0,!hw?wg:0);
+}
+function _lbBattleship(map,r){
+  let pot=Number(r.pot||0);
+  let house=Number(r.house ?? r.house_fee ?? r.house_fee_usd ?? pot*0.02);
+  let wg=Math.round((pot-house)*100)/100;
+  let hAmt=Number(r.host_won_usd ?? (r.winner==='host'?wg:0));
+  let pAmt=Number(r.player2_won_usd ?? (r.winner==='player2'?wg:0));
+  if(!r.host_won_usd && !r.player2_won_usd){ hAmt=r.winner==='host'?wg:0; pAmt=r.winner==='player2'?wg:0; }
+  let c=null;
+  if(r.winner==='host') c=true; else if(r.winner==='player2') c=false;
+  else if(r.winner_momo===r.host_momo) c=true; else if(r.winner_momo===r.player2_momo) c=false;
+  else if(r.winner===r.host_momo) c=true; else if(r.winner===r.player2_momo) c=false;
+  else if(r.champion===r.host_name) c=true; else if(r.champion===r.player2_name) c=false;
+  let a=hAmt>pAmt?true:pAmt>hAmt?false:null;
+  let hw=c!==null?c:a; if(hw===null) return;
+  _lbRecord(map,r.host_momo,r.player2_momo,r.host_name||'Player',r.player2_name||'Player',hw,hAmt,pAmt);
+}
 
-          if(table==='ludo_results'){
-            // Ludo: champion = RED / YELLOW (old) or real name like "Joe" (new)
-            let champ = r.champion || r.winner || '';
-            if(champ==='RED') won = isHost;
-            else if(champ==='YELLOW') won = !isHost;
-            else if(champ){
-              let p1 = (r.player1_name||'').replace(' (RED)','').replace(' (YELLOW)','');
-              let p2 = (r.player2_name||'').replace(' (RED)','').replace(' (YELLOW)','');
-              if(champ===p1) won = isHost;
-              else if(champ===p2) won = !isHost;
-              else if(champ===r.host_name) won = isHost;
-              else if(champ===r.player2_name) won = !isHost;
-              else if(r.winner_momo===momo) won = true;
-            }
-            if(r.win_type==='draw') return;
-          } else if(table==='dice_results'){
-            // Dice: higher amount wins
-            let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
-            if(r.win_type==='draw') return;
-            if(h>0 && p===0) won = isHost;
-            else if(p>0 && h===0) won = !isHost;
-            else if(h>0 && p>0 && h!==p) won = (h>p) ? isHost : !isHost;
-            else if(r.winner_momo===momo || r.winner===momo) won = true;
-            else return;
-          } else {
-            // Reversi / Dominoes / Battleship: try winner_momo, winner, champion
-            if(r.winner_momo===momo || r.winner===momo) won = true;
-            else if(r.champion===momo) won = true;
-            else if(r.champion && r.champion===r.host_name && isHost) won = true;
-            else if(r.champion && r.champion===r.player2_name && !isHost) won = true;
-            else if(r.winner==='host' && isHost) won = true;
-            else if(r.winner==='player2' && !isHost) won = true;
-            else {
-              // Fallback: amount
-              let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
-              if(h>0 && p===0) won = isHost;
-              else if(p>0 && h===0) won = !isHost;
-              else if(h>0 && p>0 && h!==p) won = (h>p) ? isHost : !isHost;
-              else return;
-            }
-          }
-          if(won) wins++; else losses++;
-        });
-      }catch(e){}
-    }
-    await countTable('dice_results');
-    await countTable('ludo_results');
-    await countTable('reversi_results');
-    await countTable('dominoes_results');
-    await countTable('battleship_results');
-    let total=wins+losses;
-    let winRate=total?Math.round(wins/total*100):0;
-    let level='Newbie',avatar='👤';
-    if(wins>=50){level='LEGEND';avatar='👑';}
-    else if(wins>=20){level='PRO';avatar='🔥';}
-    else if(wins>=10){level='RISING';avatar='⭐';}
-    else if(wins>=5){level='PLAYER';avatar='🎮';}
-    return {wins,losses,level,avatar,winRate};
-  }catch(e){ return {wins:0,losses:0,level:'Newbie',avatar:'👤',winRate:0}; }
+// This builds the SAME leaderboard map, then picks YOU out of it
+async function buildLeaderboardMap(){
+  let map={};
+  try{ let {data}=await supabase.from('dice_results').select('*').limit(1000); (data||[]).forEach(r=>_lbDice(map,r)); }catch(e){}
+  try{ let {data}=await supabase.from('ludo_results').select('*').limit(1000); (data||[]).forEach(r=>_lbLudo(map,r)); }catch(e){}
+  try{ let {data}=await supabase.from('reversi_results').select('*').limit(1000); (data||[]).forEach(r=>_lbReversi(map,r)); }catch(e){}
+  try{ let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake,host_won_usd,player2_won_usd,winner_momo,winner,champion').eq('status','finished').limit(1000); (data||[]).forEach(r=>_lbDominoes(map,r)); }catch(e){}
+  try{ let {data}=await supabase.from('battleship_results').select('*').limit(1000); (data||[]).forEach(r=>_lbBattleship(map,r)); }catch(e){}
+  return map;
+}
+
+async function getMyRank(momo){
+  if(!momo) return {wins:0,losses:0,level:'Newbie',avatar:'🐧',winRate:0,won:0,rank:0,name:'Player'};
+  let map = await buildLeaderboardMap();
+  let players = Object.values(map).filter(p=>p.wins+p.losses>0);
+  players.sort((a,b)=> (b.wins-a.wins) || (b.won-a.won));
+  let me = map[momo];
+  if(!me) return {wins:0,losses:0,level:'Newbie',avatar:'🐧',winRate:0,won:0,rank:0,name:'Player'};
+  let rank = players.findIndex(p=>p.momo===momo)+1;
+  let total = me.wins+me.losses;
+  let winRate = total?Math.round(me.wins/total*100):0;
+  // SAME levels as leaderboard.html
+  let level='Newbie', avatar='🐧';
+  if(me.wins<=4){ level='Rookie'; avatar='🐺'; }
+  else if(me.wins<=14){ level='Rising Star'; avatar='⭐'; }
+  else if(me.wins<=29){ level='Pro'; avatar='😈'; }
+  else if(me.wins<=49){ level='Elite'; avatar='🐉'; }
+  else { level='Legend'; avatar='🔥🦅'; }
+  if(rank===1 && me.wins>0){ level='Champion'; avatar='🪙'; }
+  return {wins:me.wins, losses:me.losses, level, avatar, winRate, won:Math.round(me.won), rank, name:me.name};
 }
 async function showMyRankBadge(){
   if(!myMoMo) return;
