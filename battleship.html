@@ -63,10 +63,31 @@ async function getMyRank(momo){
   let wins=0,losses=0,won=0;
   async function countTable(table){
     try{
-      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_won_usd,player2_won_usd,win_type').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+      let {data}=await supabase.from(table).select('host_momo,player2_momo,host_name,player2_name,player1_name,host_won_usd,player2_won_usd,win_type,champion,winner,winner_momo').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
       (data||[]).forEach(r=>{
         let h=Number(r.host_won_usd||0), p=Number(r.player2_won_usd||0);
         if(r.win_type==='draw') return;
+        // BOTH: champion / winner first, amount as fallback - same as leaderboard
+        let champ = r.champion || r.winner || '';
+        let hName = r.host_name || r.player1_name || '';
+        let pName = r.player2_name || '';
+        let champHostWon = null;
+        if(champ==='RED' || champ==='BLACK') champHostWon = true;
+        else if(champ==='YELLOW' || champ==='WHITE') champHostWon = false;
+        else if(champ && champ===hName) champHostWon = true;
+        else if(champ && champ===pName) champHostWon = false;
+        else if(r.winner_momo===r.host_momo) champHostWon = true;
+        else if(r.winner_momo===r.player2_momo) champHostWon = false;
+        else if(r.winner==='host') champHostWon = true;
+        else if(r.winner==='player2') champHostWon = false;
+        if(champHostWon!==null){
+          let isHost = r.host_momo===momo;
+          let myAmt = isHost ? h : p;
+          if((champHostWon && isHost) || (!champHostWon && !isHost)){ wins++; won+=myAmt; }
+          else losses++;
+          return;
+        }
+        // No champion -> fall back to amount (your old logic)
         if(r.win_type==='forfeit'){
           if(h>0 && p===0){ if(r.host_momo===momo){ wins++; won+=h; } else losses++; }
           else if(p>0 && h===0){ if(r.player2_momo===momo){ wins++; won+=p; } else losses++; }
@@ -85,17 +106,27 @@ async function getMyRank(momo){
   await countTable('ludo_results');
   await countTable('reversi_results');
   try{
-    let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,state,stake').eq('status','finished').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
-    (data||[]).forEach(r=>{ let w=r.state?.winner; if(!w) return; if(w===momo){ wins++; won+=Math.floor(Number(r.stake)*2*0.98); } else losses++; });
+    let {data}=await supabase.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake,winner_momo,winner,champion').eq('status','finished').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    (data||[]).forEach(r=>{ let w=r.state?.winner || r.winner_momo || r.winner || r.champion; if(!w) return; if(w===momo || w===r.host_name && r.host_momo===momo || w===r.player2_name && r.player2_momo===momo){ wins++; won+=Math.floor(Number(r.stake)*2*0.98); } else if(w===r.host_momo || w===r.player2_momo || w==='host' || w==='player2' || w===r.host_name || w===r.player2_name){ losses++; } });
   }catch(e){}
   try{
-    let {data}=await supabase.from('battleship_results').select('host_momo,player2_momo,winner,pot,house').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
+    let {data}=await supabase.from('battleship_results').select('host_momo,player2_momo,host_name,player2_name,winner,winner_momo,champion,pot,house,house_fee,house_fee_usd,host_won_usd,player2_won_usd').or(`host_momo.eq.${momo},player2_momo.eq.${momo}`);
     (data||[]).forEach(r=>{
-      if(r.winner!=='host' && r.winner!=='player2') return;
-      let isHostWin=r.winner==='host';
-      let winnerGets=Number(r.pot||0)-Number(r.house||0);
-      if(isHostWin && r.host_momo===momo){ wins++; won+=winnerGets; }
-      else if(!isHostWin && r.player2_momo===momo){ wins++; won+=winnerGets; }
+      let pot=Number(r.pot||0);
+      let house=Number(r.house ?? r.house_fee ?? r.house_fee_usd ?? pot*0.02);
+      let wg=Math.round((pot-house)*100)/100;
+      let hAmt=Number(r.host_won_usd ?? (r.winner==='host'?wg:0));
+      let pAmt=Number(r.player2_won_usd ?? (r.winner==='player2'?wg:0));
+      if(!r.host_won_usd && !r.player2_won_usd){ hAmt=r.winner==='host'?wg:0; pAmt=r.winner==='player2'?wg:0; }
+      let c=null;
+      if(r.winner==='host') c=true; else if(r.winner==='player2') c=false;
+      else if(r.winner_momo===r.host_momo) c=true; else if(r.winner_momo===r.player2_momo) c=false;
+      else if(r.champion===r.host_name) c=true; else if(r.champion===r.player2_name) c=false;
+      let a=hAmt>pAmt?true:pAmt>hAmt?false:null;
+      let hostWon=c!==null?c:a;
+      if(hostWon===null) return;
+      let isHost=r.host_momo===momo;
+      if((hostWon && isHost) || (!hostWon && !isHost)){ wins++; won+= isHost?hAmt:pAmt; }
       else losses++;
     });
   }catch(e){}
