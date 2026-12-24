@@ -309,13 +309,14 @@ async function logAdminAction(admin,action,details,targetMoMo,targetName){try{aw
 async function loadWallet(){const{momo,name}=getPlayerInfo();if(!momo)return;const{data,error}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(error||!data){await supabase.from('dice_wallets').insert({player_name:name||'Player',momo:momo,balance:0});myBalance=0}else{myBalance=Number(data.balance||0)}const wb=document.getElementById('walletBalance');if(wb)wb.textContent=myBalance.toFixed(2);const we=document.getElementById('walletBalanceE');if(we)we.textContent='E '+myBalance.toFixed(2);const wm=document.getElementById('walletMsg');if(wm)wm.textContent='Balance for '+name+' ('+momo+')';const wu=document.getElementById('walletUpdated');if(wu)wu.textContent='Your own balance • '+name+' • Tap to refresh';return myBalance}
 async function updateWallet(momo,delta){const{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=data?Number(data.balance||0):0,nb=bal+delta;if(nb<0)return false;if(data)await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:getPlayerInfo().name,momo:momo,balance:nb});if(momo===getPlayerInfo().momo){myBalance=nb;const wb=document.getElementById('walletBalance');if(wb)wb.textContent=nb.toFixed(2);const we=document.getElementById('walletBalanceE');if(we)we.textContent='E '+nb.toFixed(2)}return true}
 async function loadRooms(){
-  const tables=[
-    {table:'dice_rooms', game:'🎲 DICE'},
-    {table:'battleship_rooms', game:'🚢 BATTLESHIP'},
-    {table:'dominoes_rooms', game:'🁢 DOMINOES'},
-    {table:'ludo_rooms', game:'🎲 LUDO'},
-    {table:'reversi_rooms', game:'⚫ REVERSI'},
-  ];
+const tables=[
+  {table:'dice_rooms', game:'🎲 DICE'},
+  {table:'battleship_rooms', game:'🚢 BATTLESHIP'},
+  {table:'dominoes_rooms', game:'🁢 DOMINOES'},
+  {table:'ludo_rooms', game:'🎲 LUDO'},
+  {table:'reversi_rooms', game:'⚫ REVERSI'},
+  {table:'hex_rooms', game:'⬡ HEX'},
+];
   let list=document.getElementById('roomsList');
   let countEl=document.getElementById('roomCount');
   if(list) list.innerHTML='Loading open pots...';
