@@ -42,8 +42,6 @@ button.sec{background:#2a2a3a;color:#fff}
 <div class="sub">Connect your two sides before your opponent connects theirs. No draws in Hex.</div>
 
 <div id="lobby" class="card">
-  <input id="myName" placeholder="Your name">
-  <input id="myMomo" placeholder="Your MoMo number">
   <div id="myRankBadge"></div>
   <input id="stake" type="number" value="5" placeholder="Stake (Credits)">
   <div class="toggle">
@@ -91,19 +89,14 @@ const SIZE=7,MOVE_TIME=30;
 let myMomo='',myMoMo='',myName='',roomId=null,roomCode='',room=null,timerInt=null,timeLeft=MOVE_TIME,myTurn=false,isPrivate=true,resultShown=false,missHandledFor='';
 
 function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v);document.getElementById('publicWarn').style.display=v?'none':'block';}
-function saveMe(){myName=document.getElementById('myName').value.trim();myMomo=document.getElementById('myMomo').value.trim();myMoMo=myMomo;localStorage.setItem('centri_name',myName);localStorage.setItem('centri_momo',myMomo);}
+function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:s.momo};}catch(e){}return{name:'',momo:''};}
+function saveMe(){let u=getUser();myName=u.name;myMomo=u.momo;myMoMo=myMomo;}
 window.onload=()=>{
-  let p=new URLSearchParams(location.search);
-  let qName=p.get('name'),qMomo=p.get('momo')||p.get('myMoMo');
-  if(qName)document.getElementById('myName').value=qName;
-  if(qMomo)document.getElementById('myMomo').value=qMomo;
-  if(qName||qMomo){document.getElementById('myName').style.display='none';document.getElementById('myMomo').style.display='none';}
-  if(!qName)document.getElementById('myName').value=localStorage.getItem('centri_name')||'';
-  if(!qMomo)document.getElementById('myMomo').value=localStorage.getItem('centri_momo')||'';
-  saveMe();showMyRankBadge();
+  saveMe();
+  if(!myMoMo){document.getElementById('myRankBadge').innerHTML='Please login from Home first → <a href="index.html" style="color:#FFC600">Go Login</a>';}
+  else showMyRankBadge();
   loadPublic();setInterval(loadPublic,8000);
 };
-document.getElementById('myMomo').addEventListener('change',()=>{saveMe();showMyRankBadge();});
 
 /* ===== RANK - same as Leaderboard (Dice+Ludo+Reversi+Dominoes+Battleship+Hex) ===== */
 let _rankCache={};
@@ -173,7 +166,7 @@ async function loadPublic(){
 function joinPublic(code){document.getElementById('roomCode').value=code;joinRoom();}
 
 async function createRoom(){
-  saveMe();if(!myName||!myMomo)return alert('Enter name + MoMo');
+  saveMe();if(!myName||!myMomo)return alert('Please login from Home first');
   let stake=Number(document.getElementById('stake').value||5);
   if(!(await checkWallet(stake)))return;
   if(!confirm(`Stake ${stake} Credits?\nPot: ${stake*2} Credits\nHouse 2% • Winner gets ${Math.round((stake*2*0.98)*100)/100} Credits`))return;
@@ -184,7 +177,7 @@ async function createRoom(){
   roomId=data.id;enterGame();
 }
 async function joinRoom(){
-  saveMe();if(!myName||!myMomo)return alert('Enter name + MoMo');
+  saveMe();if(!myName||!myMomo)return alert('Please login from Home first');
   let code=document.getElementById('roomCode').value.trim().toUpperCase();
   let {data,error}=await sb.from('hex_rooms').select('*').eq('room_code',code).eq('status','waiting').single();
   if(error||!data)return alert('Room not found');
