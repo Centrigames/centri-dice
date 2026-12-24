@@ -74,7 +74,7 @@ async function createRoom(){
   saveMe(); if(!myName||!myMomo) return alert('Enter name + MoMo');
   let stake=Number(document.getElementById('stake').value||5);
   roomCode=Math.random().toString(36).slice(2,7).toUpperCase();
-  let {data,error}=await sb.from('hex_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake:stake,status:'waiting',board:Array(49).fill(0),turn_momo:myMomo,red_momo:myMomo,blue_momo:null,swap_pending:false,swap_used:false,move_deadline:Date.now()+MOVE_TIME*1000}).select().single();
+  let {data,error}=await sb.from('hex_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake:stake,status:'waiting',board:Array(49).fill(0),turn_momo:myMomo,red_momo:myMomo,blue_momo:null,swap_pending:false,swap_used:false,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).select().single();
   if(error) return alert(error.message);
   roomId=data.id; enterGame();
 }
@@ -83,7 +83,7 @@ async function joinRoom(){
   let code=document.getElementById('roomCode').value.trim().toUpperCase();
   let {data,error}=await sb.from('hex_rooms').select('*').eq('room_code',code).eq('status','waiting').single();
   if(error||!data) return alert('Room not found');
-  let {error:e2}=await sb.from('hex_rooms').update({player2_momo:myMomo,player2_name:myName,blue_momo:myMomo,status:'playing'}).eq('id',data.id);
+  let {error:e2}=await sb.from('hex_rooms').update({player2_momo:myMomo,player2_name:myName,blue_momo:myMomo,status:'playing',move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',data.id);
   if(e2) return alert(e2.message);
   roomId=data.id; enterGame();
 }
@@ -103,6 +103,7 @@ async function loadRoom(){
   if(!roomCode) roomCode=room.room_code;
   document.getElementById('roomLabel').innerText=room.room_code;
   document.getElementById('stakeLabel').innerText=room.stake;
+  myTurn = room.turn_momo===myMomo && room.status==='playing' && !room.swap_pending;
   renderBoard();
   updatePlayers();
   updateTurn();
@@ -157,7 +158,6 @@ function startTimer(){
 }
 function stopTimer(){ if(timerInt) clearInterval(timerInt); }
 
-// BOARD - RHOMBUS like your image, pointy-top tiles, bigger for mobile
 function renderBoard(){
   let boardEl=document.getElementById('board');
   boardEl.innerHTML='';
