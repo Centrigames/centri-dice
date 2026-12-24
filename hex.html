@@ -20,7 +20,6 @@ button:disabled{opacity:.4}
 #timerBar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}
 #timerFill{height:100%;background:#FFC600;width:100%}
 #timerWrap{margin:8px 0}
-/* === SQUARE 90° GOLDEN BOARD - NO CURVES === */
 #boardWrap{overflow:hidden;padding:18px 10px 14px;width:100%;background:linear-gradient(180deg,#F9DE7A,#F2C94C);border-radius:0;border:3px solid #C9A227;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #board{position:relative;margin:0 auto;line-height:0}
 #board svg{display:block;margin:0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
@@ -35,7 +34,6 @@ button:disabled{opacity:.4}
 .roomRow{display:flex;justify-content:space-between;align-items:center;background:#2a2a3a;border-radius:10px;padding:10px;margin:6px 0;text-align:left;font-size:14px}
 #resultModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:99;align-items:center;justify-content:center;padding:18px}
 .resultCard{background:#1e1e2e;border:2px solid #FFC600;border-radius:20px;padding:26px 20px;max-width:380px;width:100%}
-.rankBox{background:#2a2a3a;border:1px solid #FFC600;border-radius:12px;padding:10px;margin:8px 0;font-size:14px;line-height:1.6}
 .warn{background:#3a2a00;border:1px solid #FFC600;color:#FFD84D;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.5;text-align:left}
 .miss{color:#FF8A80;font-weight:800;font-size:13px}
 </style></head><body>
@@ -45,15 +43,12 @@ button:disabled{opacity:.4}
 <div id="lobby" class="card">
   <input id="myName" placeholder="Your name">
   <input id="myMomo" placeholder="Your MoMo number">
-  <div id="rankBox" class="rankBox">Enter your MoMo number to see your Rank + Balance</div>
-  <button class="sec" onclick="loadMyRank()">↻ CHECK MY RANK / BALANCE</button>
   <input id="stake" type="number" value="5" placeholder="Stake (Credits)">
-  <div id="potPreview" style="color:#FFC600;font-weight:700;margin:4px">Pot: 10 Credits • House 2% = 0.2 • Winner gets 9.8 Credits</div>
   <div class="toggle">
     <button id="btnPrivate" class="sec on" onclick="setPrivate(true)">🔒 PRIVATE<br><small>Code only</small></button>
     <button id="btnPublic" class="sec" onclick="setPrivate(false)">🌍 PUBLIC<br><small>Anyone can join</small></button>
   </div>
-  <div id="publicWarn" class="warn" style="display:none">⚠️ <b>PUBLIC ROOM WARNING:</b> Anyone can join this room. Play at your own risk. Check your opponent's Rank before you join. House takes <b>2%</b> of the pot. If you leave, your timer keeps running — <b>3 missed turns in a row = you lose by forfeit.</b></div>
+  <div id="publicWarn" class="warn" style="display:none">⚠️ <b>PUBLIC ROOM WARNING:</b> Anyone can join this room. Play at your own risk. House takes <b>2%</b> of the pot. If you leave, your timer keeps running — <b>3 missed turns in a row = you lose by forfeit.</b></div>
   <button onclick="createRoom()">CREATE ROOM</button>
   <hr style="border-color:#333">
   <input id="roomCode" placeholder="Private room code to join">
@@ -95,23 +90,23 @@ let myMomo='',myName='',roomId=null,roomCode='',room=null,timerInt=null,timeLeft
 
 function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v);document.getElementById('publicWarn').style.display=v?'none':'block';}
 function saveMe(){myName=document.getElementById('myName').value.trim();myMomo=document.getElementById('myMomo').value.trim();localStorage.setItem('centri_name',myName);localStorage.setItem('centri_momo',myMomo);}
-window.onload=()=>{document.getElementById('myName').value=localStorage.getItem('centri_name')||'';document.getElementById('myMomo').value=localStorage.getItem('centri_momo')||'';loadPublic();setInterval(loadPublic,8000);loadMyRank();};
-document.getElementById('stake').addEventListener('input',e=>{let s=Number(e.target.value||0),pot=s*2,house=Math.round(pot*0.02*100)/100,gets=Math.round((pot-house)*100)/100;document.getElementById('potPreview').innerText=`Pot: ${pot} Credits • House 2% = ${house} • Winner gets ${gets} Credits`;});
-document.getElementById('myMomo').addEventListener('change',loadMyRank);
+window.onload=()=>{
+  // From main lobby: hex.html?name=Joe&momo=76222222
+  let p=new URLSearchParams(location.search);
+  let qName=p.get('name'),qMomo=p.get('momo');
+  if(qName)document.getElementById('myName').value=qName;
+  if(qMomo)document.getElementById('myMomo').value=qMomo;
+  if(qName||qMomo){document.getElementById('myName').style.display='none';document.getElementById('myMomo').style.display='none';}
+  if(!qName)document.getElementById('myName').value=localStorage.getItem('centri_name')||'';
+  if(!qMomo)document.getElementById('myMomo').value=localStorage.getItem('centri_momo')||'';
+  loadPublic();setInterval(loadPublic,8000);
+};
 
-/* ===== RANK + WALLET ===== */
+/* ===== WALLET - silent, no balance box ===== */
 async function getBalance(momo){let {data}=await sb.from('users').select('balance').eq('momo',momo).single();return data?Number(data.balance||0):null;}
-async function loadMyRank(){
-  saveMe();if(!myMomo){document.getElementById('rankBox').innerHTML='Enter your MoMo number to see your Rank + Balance';return;}
-  let bal=await getBalance(myMomo);
-  let {data:wins}=await sb.from('hex_results').select('id').eq('winner_momo',myMomo);
-  let {data:all}=await sb.from('users').select('balance').gt('balance',bal??0);
-  let rank=(all?all.length:0)+1;
-  document.getElementById('rankBox').innerHTML=`⭐ <b>My Rank: #${rank}</b> • 🏆 Wins: ${wins?wins.length:0}<br>💰 Balance: <b>${bal??0} Credits</b>`;
-}
 async function checkWallet(stake){
   let bal=await getBalance(myMomo);
-  if(bal===null)return alert('Account not found. Register / top up first.'),false;
+  if(bal===null)return alert('Account not found. Go back to lobby and top up first.'),false;
   if(bal<stake){alert(`Insufficient balance.\nYou have ${bal} Credits, need ${stake} Credits.`);return false;}
   return true;
 }
@@ -167,7 +162,7 @@ function updatePlayers(){
   if(!room.player2_momo){redName=room.host_name;blueName='Waiting...';}
   document.getElementById('pRedName').innerText=redName||'-';
   document.getElementById('pBlueName').innerText=blueName||'-';
-  let missTxt=(room.miss_count||0)>0?`⚠️ ${room.miss_count}/3 misses`:''; 
+  let missTxt=(room.miss_count||0)>0?`⚠️ ${room.miss_count}/3 misses`:'';
   document.getElementById('pRedMiss').innerText=room.miss_momo===room.red_momo?missTxt:'';
   document.getElementById('pBlueMiss').innerText=room.miss_momo===room.blue_momo?missTxt:'';
   document.getElementById('pRedBox').classList.toggle('active',room.turn_momo===room.red_momo&&room.status==='playing');
@@ -204,25 +199,19 @@ function startTimer(){
   },1000);
 }
 function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
-
-/* ===== 3 MISSES = FORFEIT (works even if player left) ===== */
 async function handleMiss(){
   if(!room||room.status!=='playing')return;
-  let missedMomo=room.turn_momo, oldDeadline=room.move_deadline, key=room.id+'_'+oldDeadline;
-  if(missHandledFor===key)return; missHandledFor=key;
+  let missedMomo=room.turn_momo,oldDeadline=room.move_deadline,key=room.id+'_'+oldDeadline;
+  if(missHandledFor===key)return;missHandledFor=key;
   let newCount=(room.miss_momo===missedMomo)?(room.miss_count||0)+1:1;
   if(newCount>=3){
     let winnerMomo=missedMomo===room.host_momo?room.player2_momo:room.host_momo;
     let winnerName=missedMomo===room.host_momo?room.player2_name:room.host_name;
-    await finishGame(winnerMomo,winnerName,room.board||Array(49).fill(0),null,'forfeit');
-    return;
+    await finishGame(winnerMomo,winnerName,room.board||Array(49).fill(0),null,'forfeit');return;
   }
-  // Switch turn to opponent, keep game alive
   let nextTurn=missedMomo===room.host_momo?room.player2_momo:room.host_momo;
-  // Only one client should apply it - guard by old deadline
   await sb.from('hex_rooms').update({miss_count:newCount,miss_momo:missedMomo,turn_momo:nextTurn,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',roomId).eq('move_deadline',oldDeadline);
 }
-
 function renderBoard(){
   let boardEl=document.getElementById('board');boardEl.innerHTML='';
   let board=room.board||Array(49).fill(0);
