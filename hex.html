@@ -11,7 +11,6 @@ h1{margin:6px 0 2px} h1 span{color:#FFC600}
 input{width:90%;padding:12px;border-radius:10px;border:0;background:#2a2a3a;color:#fff;margin:6px 0;font-size:15px}
 button{background:#FFC600;border:0;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;color:#000;margin:4px}
 button.sec{background:#2a2a3a;color:#fff}
-button:disabled{opacity:.4}
 .players{display:flex;justify-content:space-between;gap:8px;margin:10px 0}
 .p{flex:1;background:#2a2a3a;border-radius:12px;padding:10px;font-size:13px}
 .p.active{outline:2px solid #FFC600}
@@ -19,14 +18,16 @@ button:disabled{opacity:.4}
 .dot.red{background:#ff5a4d}.dot.blue{background:#5aa2ff}
 #timerBar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}
 #timerFill{height:100%;background:#FFC600;width:100%}
-#boardWrap{overflow:hidden;padding:22px 0 10px;width:100%}
-#board{position:relative;margin:0 auto}
-.hex{position:absolute;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);background:#33334a;cursor:pointer;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.hex:active{transform:scale(.92)}
-.hex.red{background:#ff5a4d}.hex.blue{background:#5aa2ff}
-.hex.win{filter:brightness(1.5);z-index:2}
-.edgeLabel{position:absolute;font-size:11px;font-weight:800;letter-spacing:1px;white-space:nowrap;transform:translateX(-50%)}
-.redEdge{color:#ff8a80}.blueEdge{color:#8ec2ff}
+#boardWrap{overflow:hidden;padding:18px 10px 14px;width:100%;background:linear-gradient(180deg,#F9DE7A,#F2C94C);border-radius:18px;border:3px solid #C9A227;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.55)}
+#board{position:relative;margin:0 auto;line-height:0}
+#board svg{display:block;margin:0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.cell{stroke:#565A6B;stroke-width:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cell.empty{fill:#22242F}
+.cell.empty:hover{fill:#343746}
+.cell.red{fill:#FF3B30}
+.cell.blue{fill:#2E7DFF}
+.cell.win{stroke:#FFC600;stroke-width:3}
+.cell.disabled{cursor:default}
 #swapBox{display:none;background:#FFC600;color:#000;border-radius:12px;padding:12px;margin:10px 0;font-weight:700}
 #msg{color:#FFC600;font-weight:700;min-height:22px}
 .toggle{display:flex;gap:8px;justify-content:center;margin:8px}
@@ -73,40 +74,34 @@ button:disabled{opacity:.4}
   <button class="sec" onclick="leaveRoom()">Leave</button>
 </div>
 
-<div id="resultModal">
-  <div class="resultCard">
-    <div id="resultEmoji" style="font-size:54px">🏆</div>
-    <h2 id="resultTitle">-</h2>
-    <p id="resultText" style="color:#ccc;line-height:1.6"></p>
-    <button onclick="leaveRoom()">PLAY AGAIN</button>
-    <button class="sec" onclick="document.getElementById('resultModal').style.display='none'">VIEW BOARD</button>
-  </div>
-</div>
+<div id="resultModal"><div class="resultCard">
+  <div id="resultEmoji" style="font-size:54px">🏆</div>
+  <h2 id="resultTitle">-</h2>
+  <p id="resultText" style="color:#ccc;line-height:1.6"></p>
+  <button onclick="leaveRoom()">PLAY AGAIN</button>
+  <button class="sec" onclick="document.getElementById('resultModal').style.display='none'">VIEW BOARD</button>
+</div></div>
 
 <script>
 const sb=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
 const SIZE=7,MOVE_TIME=30;
 let myMomo='',myName='',roomId=null,roomCode='',room=null,timerInt=null,timeLeft=MOVE_TIME,myTurn=false,isPrivate=true,resultShown=false;
-
 function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v);}
 function saveMe(){myName=document.getElementById('myName').value.trim();myMomo=document.getElementById('myMomo').value.trim();localStorage.setItem('centri_name',myName);localStorage.setItem('centri_momo',myMomo);}
 window.onload=()=>{document.getElementById('myName').value=localStorage.getItem('centri_name')||'';document.getElementById('myMomo').value=localStorage.getItem('centri_momo')||'';loadPublic();setInterval(loadPublic,8000);};
-
 async function loadPublic(){
   let {data}=await sb.from('hex_rooms').select('*').eq('status','waiting').eq('is_private',false).order('created_at',{ascending:false}).limit(10);
-  let el=document.getElementById('publicList'); if(!el)return;
+  let el=document.getElementById('publicList');if(!el)return;
   if(!data||!data.length){el.innerHTML='<small style="color:#aaa">No public rooms. Create one!</small>';return;}
   el.innerHTML=data.map(r=>`<div class="roomRow"><span><b>${r.host_name}</b><br><small>${r.stake} Credits • ${r.room_code}</small></span><button onclick="joinPublic('${r.room_code}')">JOIN</button></div>`).join('');
 }
 function joinPublic(code){document.getElementById('roomCode').value=code;joinRoom();}
-
 async function createRoom(){
   saveMe();if(!myName||!myMomo)return alert('Enter name + MoMo');
   let stake=Number(document.getElementById('stake').value||5);
   roomCode=Math.random().toString(36).slice(2,7).toUpperCase();
   let {data,error}=await sb.from('hex_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake:stake,status:'waiting',is_private:isPrivate,board:Array(49).fill(0),turn_momo:myMomo,red_momo:myMomo,blue_momo:null,swap_pending:false,swap_used:false,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).select().single();
-  if(error)return alert(error.message);
-  roomId=data.id;enterGame();
+  if(error)return alert(error.message);roomId=data.id;enterGame();
 }
 async function joinRoom(){
   saveMe();if(!myName||!myMomo)return alert('Enter name + MoMo');
@@ -115,8 +110,7 @@ async function joinRoom(){
   if(error||!data)return alert('Room not found');
   if(data.host_momo===myMomo)return alert('You cannot join your own room');
   let {error:e2}=await sb.from('hex_rooms').update({player2_momo:myMomo,player2_name:myName,blue_momo:myMomo,status:'playing',move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',data.id);
-  if(e2)return alert(e2.message);
-  roomId=data.id;roomCode=code;enterGame();
+  if(e2)return alert(e2.message);roomId=data.id;roomCode=code;enterGame();
 }
 function enterGame(){document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';subscribe();}
 function subscribe(){loadRoom();sb.channel('hex-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'hex_rooms',filter:'id=eq.'+roomId},()=>loadRoom()).subscribe();}
@@ -139,8 +133,7 @@ function updatePlayers(){
 }
 function showResult(){
   if(resultShown)return;resultShown=true;
-  let iWon=room.winner_momo===myMomo;
-  let pot=Number(room.stake||0)*2,gets=Math.round((pot-pot*0.02)*100)/100;
+  let iWon=room.winner_momo===myMomo,pot=Number(room.stake||0)*2,gets=Math.round((pot-pot*0.02)*100)/100;
   document.getElementById('resultEmoji').innerText=iWon?'🏆':'😢';
   document.getElementById('resultTitle').innerText=iWon?'YOU WIN!':room.champion+' WINS';
   document.getElementById('resultText').innerHTML=`${room.host_name} vs ${room.player2_name||'-'}<br>Winner: <b>${room.champion}</b> (${room.winner_colour||''})<br>Stake: ${room.stake} Credits<br>Pot: ${pot} Credits<br>${iWon?`You receive: <b style="color:#FFC600">+${gets} Credits</b>`:`You lost: <b>${room.stake} Credits</b>`}`;
@@ -160,35 +153,58 @@ function startTimer(){
   stopTimer();timeLeft=MOVE_TIME;
   if(room.move_deadline)timeLeft=Math.max(0,Math.floor((new Date(room.move_deadline).getTime()-Date.now())/1000));
   const draw=()=>{document.getElementById('timerText').innerText=timeLeft;document.getElementById('timerFill').style.width=(timeLeft/MOVE_TIME*100)+'%';};
-  draw();
-  timerInt=setInterval(async()=>{timeLeft=Math.max(0,timeLeft-1);draw();if(timeLeft<=0){clearInterval(timerInt);if(room.turn_momo===myMomo&&room.status==='playing')await forfeit();}},1000);
+  draw();timerInt=setInterval(async()=>{timeLeft=Math.max(0,timeLeft-1);draw();if(timeLeft<=0){clearInterval(timerInt);if(room.turn_momo===myMomo&&room.status==='playing')await forfeit();}},1000);
 }
 function stopTimer(){if(timerInt)clearInterval(timerInt);}
 
+/* ===== BOARD LIKE YOUR REFERENCE: solid, tessellated, no gaps ===== */
 function renderBoard(){
   let boardEl=document.getElementById('board');boardEl.innerHTML='';
   let board=room.board||Array(49).fill(0);
   let wrapW=document.getElementById('boardWrap').clientWidth||360;
-  // Total width = 6 steps + 1 hex + 6 shifts. Solve hexW so it ALWAYS fits.
-  let hexW=Math.floor((wrapW-24)/9.88);
-  let hexH=Math.floor(hexW*1.15),stepX=hexW*0.96,stepY=hexH*0.78,shiftX=hexW*0.52;
-  let boardW=stepX*6+hexW+shiftX*6,boardH=stepY*6+hexH;
-  boardEl.style.width=boardW+'px';boardEl.style.height=(boardH+28)+'px';
-  let labels=[
-    {t:'🔴 RED • TOP',x:boardW/2,y:-18,cls:'redEdge'},
-    {t:'🔴 RED • BOTTOM',x:boardW/2,y:boardH+6,cls:'redEdge'},
-    {t:'🔵',x:8,y:boardH/2,cls:'blueEdge'},
-    {t:'🔵',x:boardW-8,y:boardH/2,cls:'blueEdge'}];
-  labels.forEach(L=>{let d=document.createElement('div');d.className='edgeLabel '+L.cls;d.innerText=L.t;d.style.left=L.x+'px';d.style.top=L.y+'px';boardEl.appendChild(d);});
-  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
-    let idx=r*SIZE+c,btn=document.createElement('button');btn.className='hex';
-    btn.style.left=(c*stepX+r*shiftX)+'px';btn.style.top=(r*stepY)+'px';
-    btn.style.width=hexW+'px';btn.style.height=hexH+'px';
-    if(board[idx]===1)btn.classList.add('red');else if(board[idx]===2)btn.classList.add('blue');
-    if(room.winning_path&&room.winning_path.includes(idx))btn.classList.add('win');
-    btn.disabled=!myTurn||board[idx]!==0||room.status!=='playing'||(room.swap_pending&&room.blue_momo===myMomo);
-    btn.onclick=()=>placeStone(idx);boardEl.appendChild(btn);
+  let w=(wrapW-36)/10;              // hex width, board = 7 + 3 shift
+  let s=w/Math.sqrt(3);             // hex radius (pointy-top)
+  let boardW=w*10, boardH=s*2+1.5*s*6;
+  const NS='http://www.w3.org/2000/svg';
+  let svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',boardW);svg.setAttribute('height',boardH);
+  svg.setAttribute('viewBox',`0 0 ${boardW} ${boardH}`);
+  boardEl.appendChild(svg);
+
+  function corners(cx,cy){
+    let pts=[];
+    for(let i=0;i<6;i++){let a=Math.PI/180*(60*i-90);pts.push([cx+s*Math.cos(a),cy+s*Math.sin(a)]);}
+    return pts; // 0 top,1 top-right,2 bottom-right,3 bottom,4 bottom-left,5 top-left
   }
+  let edgeLines=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    let idx=r*SIZE+c;
+    let cx=w/2 + c*w + r*w/2;
+    let cy=s + r*1.5*s;
+    let pts=corners(cx,cy);
+    let poly=document.createElementNS(NS,'polygon');
+    poly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));
+    let cls='cell '+(board[idx]===1?'red':board[idx]===2?'blue':'empty');
+    if(room.winning_path&&room.winning_path.includes(idx))cls+=' win';
+    let disabled=!myTurn||board[idx]!==0||room.status!=='playing'||(room.swap_pending&&room.blue_momo===myMomo);
+    if(disabled)cls+=' disabled';
+    poly.setAttribute('class',cls);
+    if(!disabled)poly.onclick=()=>placeStone(idx);
+    svg.appendChild(poly);
+    // Collect outside borders exactly like reference
+    if(r===0)edgeLines.push([pts[5],pts[0],'#FF5A4D'],[pts[0],pts[1],'#FF5A4D']);       // top RED zigzag
+    if(r===SIZE-1)edgeLines.push([pts[4],pts[3],'#FF5A4D'],[pts[3],pts[2],'#FF5A4D']); // bottom RED zigzag
+    if(c===0)edgeLines.push([pts[5],pts[4],'#5AA2FF']);                                  // left BLUE
+    if(c===SIZE-1)edgeLines.push([pts[1],pts[2],'#5AA2FF']);                             // right BLUE
+  }
+  edgeLines.forEach(([a,b,color])=>{
+    let line=document.createElementNS(NS,'line');
+    line.setAttribute('x1',a[0]);line.setAttribute('y1',a[1]);
+    line.setAttribute('x2',b[0]);line.setAttribute('y2',b[1]);
+    line.setAttribute('stroke',color);line.setAttribute('stroke-width','3.5');
+    line.setAttribute('stroke-linecap','round');line.style.pointerEvents='none';
+    svg.appendChild(line);
+  });
 }
 async function placeStone(idx){
   if(!myTurn)return;let board=[...(room.board||Array(49).fill(0))];if(board[idx]!==0)return;
