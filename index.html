@@ -848,11 +848,33 @@ async function loadAdminPots(){
   const{data:ludoPots}=await supabase.from('ludo_rooms').select('*').order('created_at',{ascending:false}).limit(30);
   const{data:shipPots}=await supabase.from('battleship_rooms').select('*').order('created_at',{ascending:false}).limit(30);
   const{data:revPots}=await supabase.from('reversi_rooms').select('*').order('created_at',{ascending:false}).limit(30);
+  const{data:hexPots}=await supabase.from('hex_rooms').select('*').order('created_at',{ascending:false}).limit(30);
   let diceHtml=(data||[]).length?data.map(r=>`<div class="room-row"><div><b>🎲 ${r.code} • ${r.host_name} vs ${r.player2_name||'Waiting...'}</b><br><small>Stake: ${r.stake_usd} • Pot: ${r.stake_usd*2} • Status: <b>${r.status}</b></small></div><div style="display:flex;gap:6px;flex-direction:column"><button class="join-btn" style="background:#e74c3c" onclick="adminDeletePot('${r.code}')">🗑️ DELETE POT</button><button class="join-btn" style="background:#FF8C00" onclick="adminCancelPot('${r.code}','${r.host_momo}',${r.stake_usd},'${r.player2_momo||''}')">❌ REFUND</button></div></div>`).join(''):'No Dice pots yet';
   let ludoHtml=(ludoPots||[]).length?ludoPots.map(r=>`<div class="room-row"><div><b>🎲 LUDO ${r.code} • ${r.host_momo} vs ${r.player2_momo||'Waiting...'}</b><br><small>Stake: ${r.stake} • Pot: ${r.stake*2} • Status: <b>${r.status}</b></small></div><div style="display:flex;gap:6px;flex-direction:column"><button class="join-btn" style="background:#e74c3c" onclick="adminDeleteLudoPot('${r.code}')">🗑️ DELETE POT</button><button class="join-btn" style="background:#FF8C00" onclick="adminCancelLudoPot('${r.code}','${r.host_momo}',${r.stake},'${r.player2_momo||''}')">❌ REFUND</button></div></div>`).join(''):'No Ludo pots yet';
   let shipHtml=(shipPots||[]).length?shipPots.map(r=>{let st=Number(r.stake||r.stake_usd||0);return `<div class="room-row"><div><b>🚢 SHIP ${r.code} • ${r.host_name||r.host_momo} vs ${r.player2_name||r.player2_momo||'Waiting...'}</b><br><small>Stake: ${st} • Pot: ${st*2} • Status: <b>${r.status}</b></small></div><div style="display:flex;gap:6px;flex-direction:column"><button class="join-btn" style="background:#e74c3c" onclick="adminDeleteShipPot('${r.code}')">🗑️ DELETE POT</button><button class="join-btn" style="background:#FF8C00" onclick="adminRefundShipPot('${r.code}')">❌ REFUND</button></div></div>`}).join(''):'No Battleship pots yet';
   let revHtml=(revPots||[]).length?revPots.map(r=>`<div class="room-row"><div><b>⚪⚫ REVERSI ${r.code} • ${r.host_name} vs ${r.player2_name||'Waiting...'}</b><br><small>Stake: ${r.stake} • Pot: ${r.stake*2} • Status: <b>${r.status}</b> • JoinReq: ${r.state?.joinRequest?.status||'none'}</small></div><div style="display:flex;gap:6px;flex-direction:column"><button class="join-btn" style="background:#e74c3c" onclick="adminDeleteReversiPot('${r.code}')">🗑️ DELETE POT</button><button class="join-btn" style="background:#FF8C00" onclick="adminRefundReversiPot('${r.code}')">❌ REFUND</button></div></div>`).join(''):'No Reversi pots yet';
-  document.getElementById('adminPots').innerHTML='<div style="font-weight:900;color:#FFC600;margin:8px 0">🎲 DICE POTS</div>'+diceHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">🎲 LUDO POTS</div>'+ludoHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">🚢 BATTLESHIP POTS</div>'+shipHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">⚪⚫ REVERSI POTS</div>'+revHtml;
+  let hexHtml=(hexPots||[]).length?hexPots.map(r=>`<div class="room-row"><div><b>⬡ HEX ${r.room_code} • ${r.host_name} vs ${r.player2_name||'Waiting...'}</b><br><small>Stake: ${r.stake} • Pot: ${r.stake*2} • Status: <b>${r.status}</b> • ${r.is_private?'🔒 Private':'🌍 Public'}</small></div><div style="display:flex;gap:6px;flex-direction:column"><button class="join-btn" style="background:#e74c3c" onclick="adminDeleteHexPot('${r.room_code}')">🗑️ DELETE POT</button><button class="join-btn" style="background:#FF8C00" onclick="adminRefundHexPot('${r.room_code}')">❌ REFUND</button></div></div>`).join(''):'No Hex pots yet';
+  document.getElementById('adminPots').innerHTML='<div style="font-weight:900;color:#FFC600;margin:8px 0">🎲 DICE POTS</div>'+diceHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">🎲 LUDO POTS</div>'+ludoHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">🚢 BATTLESHIP POTS</div>'+shipHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">⚪⚫ REVERSI POTS</div>'+revHtml+'<div style="font-weight:900;color:#FFC600;margin:14px 0 8px">⬡ HEX POTS</div>'+hexHtml;
+}
+async function adminDeleteHexPot(code){
+  if(!confirm('Delete Hex pot '+code+'? No refund.'))return;
+  let{error}=await supabase.from('hex_rooms').delete().eq('room_code',code);
+  if(error)return alert(error.message);
+  alert('Hex pot deleted');loadAdminPots();
+}
+async function adminRefundHexPot(code){
+  if(!confirm('Refund Hex pot '+code+' to both players?'))return;
+  let{data:r,error}=await supabase.from('hex_rooms').select('*').eq('room_code',code).single();
+  if(error||!r)return alert('Hex pot not found');
+  if(r.status==='finished'||r.status==='cancelled')return alert('Already '+r.status+' — cannot refund again');
+  let stake=Number(r.stake||0);
+  for(let momo of [r.host_momo,r.player2_momo]){
+    if(!momo)continue;
+    let{data:u}=await supabase.from('users').select('balance').eq('momo',momo).single();
+    if(u)await supabase.from('users').update({balance:Number(u.balance||0)+stake}).eq('momo',momo);
+  }
+  await supabase.from('hex_rooms').update({status:'cancelled'}).eq('room_code',code);
+  alert('Refunded '+stake+' Credits to each player');loadAdminPots();
 }
   async function adminDeleteLudoPot(code){ if(!confirm('DELETE Ludo pot '+code+' forever? No refund.'))return; await supabase.from('ludo_rooms').delete().eq('code',code); await logAdminAction(currentAdminName||'Admin','DELETE LUDO POT','Ludo Room '+code+' deleted (no refund)'); loadAdminPots(); }
 
