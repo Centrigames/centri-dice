@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rubik's Cube PvP - Centri Games</title>
+<title>Rubik's Cube - Centri Games</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <style>
@@ -50,7 +50,7 @@ input,button{padding:12px;border-radius:12px;border:0;font-weight:800;cursor:poi
 <button class="mid" onclick="doMove('S')">S</button><button class="mid" onclick="doMove(`S'`)">S'</button>
 </div>
 <div class="actions"><button onclick="scrambleNow()">Scramble</button><button class="sec" onclick="undoMove()">Undo</button><button class="sec" onclick="resetCube()">Reset</button></div>
-<p style="font-size:12px;color:#aaa;line-height:1.5">Drag to look around. <b>M</b> = middle up/down &nbsp; <b>E</b> = middle equator &nbsp; <b>S</b> = middle front/back</p>
+<p style="font-size:12px;color:#aaa;line-height:1.5">Drag to rotate 360° — every side viewable, including bottom. <b>M</b> = middle up/down &nbsp; <b>E</b> = middle equator &nbsp; <b>S</b> = middle front/back</p>
 <button class="sec" onclick="location.reload()">Leave</button>
 </div>
 
@@ -96,10 +96,13 @@ camera=new THREE.PerspectiveCamera(38,wrap.clientWidth/wrap.clientHeight,.1,100)
 camera.position.set(4.0,3.2,5.0);
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(wrap.clientWidth,wrap.clientHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));wrap.appendChild(renderer.domElement);
 controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.enablePan=false;
-controls.minDistance=4;controls.maxDistance=9;
-controls.minPolarAngle=0.55;controls.maxPolarAngle=1.35; // never go underneath like photo
-controls.minAzimuthAngle=-0.9;controls.maxAzimuthAngle=0.9; // stay on front side
+controls.enableDamping=true;controls.enablePan=true;
+controls.minDistance=3.5;controls.maxDistance=10;
+// FIXED: FULL 360 - NO LOCKED SIDE
+controls.minPolarAngle=0;
+controls.maxPolarAngle=Math.PI;
+controls.minAzimuthAngle=-Infinity;
+controls.maxAzimuthAngle=Infinity;
 scene.add(new THREE.AmbientLight(0xffffff,1.15));
 let d=new THREE.DirectionalLight(0xffffff,1.1);d.position.set(5,8,5);scene.add(d);
 let d2=new THREE.DirectionalLight(0xffffff,0.35);d2.position.set(-5,-2,-5);scene.add(d2);
@@ -107,7 +110,7 @@ cubies=[];
 let cols={px:0xd50000,nx:0xff6d00,py:0xffffff,ny:0xFFC600,pz:0x00c853,nz:0x2962ff};
 let black=new THREE.MeshStandardMaterial({color:0x111111,roughness:.6});
 for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
-// SMALL GAP + CURVED CORNERS like photo: size 0.94 (gap 0.06), radius 0.09
+// SMALL GAP + CURVED CORNERS like photo
 let geo=new RoundedBoxGeometry(0.94,0.94,0.94,3,0.09);
 let mats=[
 x===1?new THREE.MeshStandardMaterial({color:cols.px,roughness:.25}):black,
@@ -158,7 +161,7 @@ async function scrambleNow(){if(window.__anim)return;scrambling=true;let ms=['U'
 function resetCube(){location.reload();}
 async function showResultLocal(){resultShown=true;clearInterval(timerInt);document.getElementById('resultEmoji').innerText='🏆';document.getElementById('resultTitle').innerText='SOLVED!';document.getElementById('resultText').innerHTML=`You solved it in <b>${moves} moves</b> and <b>${document.getElementById('topStat').innerText}</b>!`;document.getElementById('resultModal').style.display='flex';}
 async function claimWin(){if(resultShown)return;resultShown=true;clearInterval(timerInt);let {data:cur}=await sb.from('rubik_rooms').select('*').eq('id',roomId).single();if(cur&&cur.winner_momo&&cur.winner_momo!==myMomo)return;await sb.from('rubik_rooms').update({winner_momo:myMomo,champion:myName,status:'finished'}).eq('id',roomId);await finishOnline(myMomo,myName);}
-function startPractice(){practice=true;online=false;buildLogic();document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';document.getElementById('roomInfo').innerHTML='🧊 Practice • Drag to look around';window.init3D();setTimeout(async()=>{scrambling=true;let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'",'M',"M'",'E',"E'",'S',"S'"];for(let i=0;i<20;i++)await doMove(ms[Math.floor(Math.random()*ms.length)],false);scrambling=false;moves=0;history=[];startTimer();},400);}
+function startPractice(){practice=true;online=false;buildLogic();document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';document.getElementById('roomInfo').innerHTML='🧊 Practice • Drag 360° to see all sides';window.init3D();setTimeout(async()=>{scrambling=true;let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'",'M',"M'",'E',"E'",'S',"S'"];for(let i=0;i<20;i++)await doMove(ms[Math.floor(Math.random()*ms.length)],false);scrambling=false;moves=0;history=[];startTimer();},400);}
 async function createRoom(){if(!myName||!myMomo)return alert('Please login from Home first');let stake=Number(document.getElementById('stake').value||0);if(stake>0&&!(await checkWallet(stake)))return;if(stake>0&&!confirm(`Stake ${stake} Credits?\nPot: ${stake*2} • House 2% • Winner gets ${Math.round(stake*2*0.98*100)/100}`))return;roomCode=Math.random().toString(36).slice(2,7).toUpperCase();if(stake>0)await sb.from('users').update({balance:(await getBalance(myMomo))-stake}).eq('momo',myMomo);let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'",'M',"M'",'E',"E'",'S',"S'"];let sc=[];for(let i=0;i<20;i++)sc.push(ms[Math.floor(Math.random()*ms.length)]);let {data,error}=await sb.from('rubik_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake,is_private:isPrivate,scramble:sc}).select().single();if(error){if(stake>0)await sb.from('users').update({balance:(await getBalance(myMomo))+stake}).eq('momo',myMomo);return alert(error.message);}roomId=data.id;room=data;enterOnline();}
 async function joinRoom(){if(!myName||!myMomo)return alert('Please login from Home first');let code=document.getElementById('roomCode').value.trim().toUpperCase();let {data,error}=await sb.from('rubik_rooms').select('*').eq('room_code',code).eq('status','waiting').single();if(error||!data)return alert('Room not found');if(data.host_momo===myMomo)return alert('You cannot join your own room');if(!data.is_private&&Number(data.stake)>0&&!confirm(`⚠️ PUBLIC ROOM\nHost: ${data.host_name}\nStake: ${data.stake} • Pot: ${data.stake*2} • Winner gets ${Math.round(data.stake*2*0.98*100)/100}\nJoin?`))return;if(Number(data.stake)>0&&!(await checkWallet(Number(data.stake))))return;if(Number(data.stake)>0)await sb.from('users').update({balance:(await getBalance(myMomo))-Number(data.stake)}).eq('momo',myMomo);let {error:e2}=await sb.from('rubik_rooms').update({player2_momo:myMomo,player2_name:myName,status:'playing'}).eq('id',data.id);if(e2){if(Number(data.stake)>0)await sb.from('users').update({balance:(await getBalance(myMomo))+Number(data.stake)}).eq('momo',myMomo);return alert(e2.message);}roomId=data.id;room=data;enterOnline();}
 function enterOnline(){online=true;practice=false;buildLogic();document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';window.init3D();setTimeout(async()=>{scrambling=true;for(let m of (room.scramble||[]))await doMove(m,false);scrambling=false;moves=0;history=[];startTimer();subscribe();},400);}
