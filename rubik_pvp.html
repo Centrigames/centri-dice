@@ -1,26 +1,27 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rubik's Cube PvP - Centri Games</title>
+<title>Rubik's Cube - Centri Games</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0f0f1a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;text-align:center;padding:12px}
+*{box-sizing:border-box}body{margin:0;background:#0d1633;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;text-align:center;padding:12px}
 h1{margin:4px 0}h1 span{color:#FFC600}.sub{color:#aaa;font-size:13px}
 .card{background:#1e1e2e;border-radius:16px;padding:14px;max-width:520px;margin:10px auto}
 input,button{padding:12px;border-radius:12px;border:0;font-weight:800;cursor:pointer}input{background:#2a2a3a;color:#fff;width:90%;margin:6px}button{background:#FFC600;color:#000;margin:3px}button.sec{background:#2a2a3a;color:#fff}
-.net{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(92vw,340px);margin:12px auto}
-.face{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-.st{aspect-ratio:1;border-radius:6px;border:1px solid #0005}
-.moves{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.moves button{padding:10px 12px;background:#2a2a3a;color:#fff;min-width:44px}
-.moves button:hover{background:#FFC600;color:#000}
+#cubeWrap{width:min(92vw,360px);height:320px;margin:10px auto;background:#0d1633;border-radius:16px;overflow:hidden;touch-action:none}
+.moves{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:420px;margin:8px auto}
+.moves button{padding:12px 0;background:#2a3a5a;color:#fff;font-size:16px}
+.moves button:active{background:#FFC600;color:#000}
+.actions{display:flex;gap:6px;justify-content:center}
+.actions button{flex:1}
 .opp{font-size:14px;color:#FFC600;font-weight:800}
 #msg{color:#FFC600;font-weight:800;min-height:22px}
-#resultModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;align-items:center;justify-content:center;padding:18px}
-.resultCard{background:#1e1e2e;border:2px solid #FFC600;border-radius:20px;padding:26px 20px;max-width:380px;width:100%}
 .roomRow{display:flex;justify-content:space-between;align-items:center;background:#2a2a3a;border-radius:10px;padding:10px;margin:6px 0;text-align:left;font-size:14px}
 .warn{background:#3a2a00;border:1px solid #FFC600;color:#FFD84D;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;text-align:left}
+#resultModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;align-items:center;justify-content:center;padding:18px}
+.resultCard{background:#1e1e2e;border:2px solid #FFC600;border-radius:20px;padding:26px 20px;max-width:380px;width:100%}
 </style></head><body>
-<h1>🧊 <span>RUBIK'S CUBE PvP</span></h1><div class="sub">Same scramble. First to solve wins. Race!</div>
+<h1>🧊 <span>Rubik's Cube</span></h1><div class="sub" id="topStat">0 moves, 0.0 s</div>
 
 <div id="lobby" class="card">
 <div id="myNameLabel" style="color:#FFC600;font-weight:800"></div>
@@ -38,18 +39,14 @@ input,button{padding:12px;border-radius:12px;border:0;font-weight:800;cursor:poi
 <div id="game" class="card" style="display:none">
 <div id="roomInfo" style="font-size:13px"></div>
 <div id="msg">Solve it!</div>
-<div>⏱ <b id="timer">0:00</b> • Moves: <b id="moveCount">0</b> • Solved: <b id="myProg">0%</b></div>
 <div class="opp">Opponent: <span id="oppName">-</span> • <span id="oppProg">0%</span> • <span id="oppMoves">0</span> moves</div>
-<div class="net" id="net"></div>
+<div id="cubeWrap"></div>
 <div class="moves">
-<button onclick="doMove('U')">U</button><button onclick="doMove(`U'`)">U'</button>
-<button onclick="doMove('D')">D</button><button onclick="doMove(`D'`)">D'</button>
-<button onclick="doMove('L')">L</button><button onclick="doMove(`L'`)">L'</button>
-<button onclick="doMove('R')">R</button><button onclick="doMove(`R'`)">R'</button>
-<button onclick="doMove('F')">F</button><button onclick="doMove(`F'`)">F'</button>
-<button onclick="doMove('B')">B</button><button onclick="doMove(`B'`)">B'</button>
+<button onclick="doMove('U')">U</button><button onclick="doMove('D')">D</button><button onclick="doMove('L')">L</button><button onclick="doMove('R')">R</button><button onclick="doMove('F')">F</button><button onclick="doMove('B')">B</button>
+<button onclick="doMove(`U'`)">U'</button><button onclick="doMove(`D'`)">D'</button><button onclick="doMove(`L'`)">L'</button><button onclick="doMove(`R'`)">R'</button><button onclick="doMove(`F'`)">F'</button><button onclick="doMove(`B'`)">B'</button>
 </div>
-<p style="font-size:12px;color:#aaa">U = Up, D = Down, L = Left, R = Right, F = Front, B = Back<br>' = opposite direction. Tap a move, watch the cube turn.</p>
+<div class="actions"><button onclick="scrambleNow()">Scramble</button><button class="sec" onclick="undoMove()">Undo</button><button class="sec" onclick="resetCube()">Reset</button></div>
+<p style="font-size:12px;color:#aaa;line-height:1.5">Drag the cube to look around. A letter turns that face clockwise, ' turns it back. F is front, U is up, R is right.<br>On keyboard, hold Shift to turn back.</p>
 <button class="sec" onclick="location.reload()">Leave</button>
 </div>
 
@@ -57,7 +54,7 @@ input,button{padding:12px;border-radius:12px;border:0;font-weight:800;cursor:poi
 
 <script>
 const sb=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
-let myName='',myMomo='',roomId=null,roomCode='',room=null,isPrivate=true,online=false,resultShown=false,moves=0,startAt=0,timerInt=null,practice=false;
+let myName='',myMomo='',roomId=null,roomCode='',room=null,isPrivate=true,online=false,resultShown=false,moves=0,startAt=0,timerInt=null,practice=false,history=[];
 function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:s.momo};}catch(e){}return{name:'',momo:''};}
 function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').className=v?'':'sec';document.getElementById('btnPublic').className=v?'sec':'';document.getElementById('publicWarn').style.display=v?'none':'block';}
 window.onload=()=>{let u=getUser();myName=u.name;myMomo=u.momo;document.getElementById('myNameLabel').innerText=myName?('Playing as: '+myName):'Please login from Home first';loadPublic();setInterval(loadPublic,8000);};
@@ -65,61 +62,63 @@ async function getBalance(m){let {data}=await sb.from('users').select('balance')
 async function checkWallet(stake){let bal=await getBalance(myMomo);if(bal===null){alert('Account not found. Go to lobby first.');return false;}if(bal<stake){alert(`Insufficient balance.\nYou have ${bal}, need ${stake}.`);return false;}return true;}
 async function loadPublic(){let {data}=await sb.from('rubik_rooms').select('*').eq('status','waiting').eq('is_private',false).order('created_at',{ascending:false}).limit(10);let el=document.getElementById('publicList');if(!el)return;if(!data||!data.length){el.innerHTML='<small style="color:#aaa">No public rooms.</small>';return;}el.innerHTML=data.map(r=>`<div class="roomRow"><span><b>${r.host_name}</b><br><small>${r.stake} Credits • Pot ${r.stake*2} • ${r.room_code}</small></span><button onclick="joinPublic('${r.room_code}')">JOIN</button></div>`).join('');}
 function joinPublic(c){document.getElementById('roomCode').value=c;joinRoom();}
-// --- CUBE (3D coordinate model, always solvable) ---
-const COLORS={U:'#fff',D:'#FFC600',F:'#00c853',B:'#2962ff',L:'#ff6d00',R:'#d50000'};
+// --- LOGIC (same as before, for solved check) ---
+const COLORS={U:'#ffffff',D:'#FFC600',F:'#00c853',B:'#2962ff',L:'#ff6d00',R:'#d50000'};
 let stickers=[];
-function buildCube(){stickers=[];
-let defs=[
-['U',[0,1,0],(c,r)=>[c-1,1,r-1]],
-['D',[0,-1,0],(c,r)=>[c-1,-1,1-r]],
-['F',[0,0,1],(c,r)=>[c-1,1-r,1]],
-['B',[0,0,-1],(c,r)=>[1-c,1-r,-1]],
-['L',[-1,0,0],(c,r)=>[-1,1-r,1-c]],
-['R',[1,0,0],(c,r)=>[1,1-r,c-1]],
-];
-for(let [face,n,fn] of defs){for(let r=0;r<3;r++)for(let c=0;c<3;c++){let p=fn(c,r);stickers.push({pos:[...p],normal:[...n],color:COLORS[face],face});}}
-}
+function buildLogic(){stickers=[];let defs=[['U',[0,1,0],(c,r)=>[c-1,1,r-1]],['D',[0,-1,0],(c,r)=>[c-1,-1,1-r]],['F',[0,0,1],(c,r)=>[c-1,1-r,1]],['B',[0,0,-1],(c,r)=>[1-c,1-r,-1]],['L',[-1,0,0],(c,r)=>[-1,1-r,1-c]],['R',[1,0,0],(c,r)=>[1,1-r,c-1]]];
+for(let [face,n,fn] of defs){for(let r=0;r<3;r++)for(let c=0;c<3;c++){let p=fn(c,r);stickers.push({pos:[...p],normal:[...n],color:COLORS[face],face});}}}
 function rot(pos,axis,dir){let [x,y,z]=pos;if(axis==='x')return dir===1?[x,-z,y]:[x,z,-y];if(axis==='y')return dir===1?[z,y,-x]:[-z,y,x];return dir===1?[-y,x,z]:[y,-x,z];}
-function applyMove(m){let base=m.replace("'",""),prime=m.includes("'");let layer,axis,dir;
-if(base==='U'){layer=p=>p[1]===1;axis='y';dir=prime?-1:1;}
-if(base==='D'){layer=p=>p[1]===-1;axis='y';dir=prime?1:-1;}
-if(base==='L'){layer=p=>p[0]===-1;axis='x';dir=prime?1:-1;}
-if(base==='R'){layer=p=>p[0]===1;axis='x';dir=prime?-1:1;}
-if(base==='F'){layer=p=>p[2]===1;axis='z';dir=prime?1:-1;}
-if(base==='B'){layer=p=>p[2]===-1;axis='z';dir=prime?-1:1;}
-for(let s of stickers){if(layer(s.pos)){s.pos=rot(s.pos,axis,dir);s.normal=rot(s.normal,axis,dir);}}
-}
-function scrambleCube(movesArr){for(let m of movesArr)applyMove(m);}
-function progress(){let ok=0;for(let s of stickers){if(COLORS[s.face]===s.color)ok++;}return Math.round(ok/54*100);}
+function logicMove(m){let base=m.replace("'",""),prime=m.includes("'"),layer,axis,dir;
+if(base==='U'){layer=p=>p[1]===1;axis='y';dir=prime?-1:1;}if(base==='D'){layer=p=>p[1]===-1;axis='y';dir=prime?1:-1;}
+if(base==='L'){layer=p=>p[0]===-1;axis='x';dir=prime?1:-1;}if(base==='R'){layer=p=>p[0]===1;axis='x';dir=prime?-1:1;}
+if(base==='F'){layer=p=>p[2]===1;axis='z';dir=prime?1:-1;}if(base==='B'){layer=p=>p[2]===-1;axis='z';dir=prime?-1:1;}
+for(let s of stickers){if(layer(s.pos)){s.pos=rot(s.pos,axis,dir);s.normal=rot(s.normal,axis,dir);}}}
+function progress(){let ok=0;for(let s of stickers)if(COLORS[s.face]===s.color)ok++;return Math.round(ok/54*100);}
 function isSolved(){return progress()===100;}
-function render(){let net=document.getElementById('net');net.innerHTML='';
-let faces=['U','L','F','R','B','D'];let posMap={U:[0,1],L:[1,0],F:[1,1],R:[1,2],B:[1,3],D:[2,1]};
-let cells=[];for(let i=0;i<9;i++)cells.push(document.createElement('div'));
-for(let f of faces){let div=document.createElement('div');div.className='face';let [gr,gc]=posMap[f];div.style.gridRow=gr+1;div.style.gridColumn=gc+1;
-let list=stickers.filter(s=>s.face===f);
-list.sort((a,b)=>{if(f==='U')return (a.pos[2]-b.pos[2])||(a.pos[0]-b.pos[0]);if(f==='D')return (b.pos[2]-a.pos[2])||(a.pos[0]-b.pos[0]);if(f==='F')return (b.pos[1]-a.pos[1])||(a.pos[0]-b.pos[0]);if(f==='B')return (b.pos[1]-a.pos[1])||(b.pos[0]-a.pos[0]);if(f==='L')return (b.pos[1]-a.pos[1])||(b.pos[2]-a.pos[2]);return (b.pos[1]-a.pos[1])||(a.pos[2]-b.pos[2]);});
-for(let s of list){let d=document.createElement('div');d.className='st';d.style.background=s.color;div.appendChild(d);}
-net.appendChild(div);}
-document.getElementById('moveCount').innerText=moves;document.getElementById('myProg').innerText=progress()+'%';}
-async function doMove(m){if(resultShown)return;applyMove(m);moves++;render();if(online&&roomId){let isHost=room.host_momo===myMomo;await sb.from('rubik_rooms').update(isHost?{host_moves:moves,host_progress:progress()}:{player2_moves:moves,player2_progress:progress()}).eq('id',roomId);}
-if(isSolved()){if(practice){showResultLocal();return;}if(online)await claimWin();}}
-async function claimWin(){if(resultShown)return;resultShown=true;clearInterval(timerInt);
-let {data:cur}=await sb.from('rubik_rooms').select('*').eq('id',roomId).single();
-if(cur&&cur.winner_momo&&cur.winner_momo!==myMomo){return;} // opponent already won
-await sb.from('rubik_rooms').update({winner_momo:myMomo,champion:myName,status:'finished'}).eq('id',roomId);
-await finishOnline(myMomo,myName);}
-function showResultLocal(){resultShown=true;clearInterval(timerInt);document.getElementById('resultEmoji').innerText='🏆';document.getElementById('resultTitle').innerText='SOLVED!';document.getElementById('resultText').innerHTML=`You solved it in <b>${moves} moves</b> and <b>${document.getElementById('timer').innerText}</b>!`;document.getElementById('resultModal').style.display='flex';}
-function startTimer(){startAt=Date.now();timerInt=setInterval(()=>{let s=Math.floor((Date.now()-startAt)/1000);document.getElementById('timer').innerText=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},1000);}
-function startPractice(){practice=true;online=false;buildCube();let sc=[];let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'"];for(let i=0;i<20;i++)sc.push(ms[Math.floor(Math.random()*ms.length)]);scrambleCube(sc);moves=0;document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';document.getElementById('roomInfo').innerHTML='🧊 Practice • Same scramble logic as PvP';render();startTimer();}
+</script>
+
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+let scene,camera,renderer,controls,cubies=[],pivot=new THREE.Group(),animating=false;
+window.init3D=()=>{
+let wrap=document.getElementById('cubeWrap');wrap.innerHTML='';scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1633);
+camera=new THREE.PerspectiveCamera(42,wrap.clientWidth/wrap.clientHeight,.1,100);camera.position.set(4.2,3.4,5.2);
+renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(wrap.clientWidth,wrap.clientHeight);wrap.appendChild(renderer.domElement);
+controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=4;controls.maxDistance=10;
+scene.add(new THREE.AmbientLight(0xffffff,.9));let d=new THREE.DirectionalLight(0xffffff,1.2);d.position.set(5,8,5);scene.add(d);
+cubies=[];let cols={px:0xd50000,nx:0xff6d00,py:0xffffff,ny:0xFFC600,pz:0x00c853,nz:0x2962ff};
+for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){let mats=[x===1?new THREE.MeshStandardMaterial({color:cols.px}):new THREE.MeshStandardMaterial({color:0x111111}),x===-1?new THREE.MeshStandardMaterial({color:cols.nx}):new THREE.MeshStandardMaterial({color:0x111111}),y===1?new THREE.MeshStandardMaterial({color:cols.py}):new THREE.MeshStandardMaterial({color:0x111111}),y===-1?new THREE.MeshStandardMaterial({color:cols.ny}):new THREE.MeshStandardMaterial({color:0x111111}),z===1?new THREE.MeshStandardMaterial({color:cols.pz}):new THREE.MeshStandardMaterial({color:0x111111}),z===-1?new THREE.MeshStandardMaterial({color:cols.nz}):new THREE.MeshStandardMaterial({color:0x111111})];
+let m=new THREE.Mesh(new THREE.BoxGeometry(.96,.96,.96),mats);m.position.set(x,y,z);m.userData.pos=new THREE.Vector3(x,y,z);scene.add(m);cubies.push(m);}
+scene.add(pivot);(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})();
+};
+window.visualMove=(m,skipLog)=>{
+return new Promise(res=>{
+if(animating)return res();animating=true;let base=m.replace("'",""),prime=m.includes("'"),axis,coord,dir;
+if(base==='U'){axis='y';coord=1;dir=prime?-1:1;}if(base==='D'){axis='y';coord=-1;dir=prime?1:-1;}
+if(base==='L'){axis='x';coord=-1;dir=prime?1:-1;}if(base==='R'){axis='x';coord=1;dir=prime?-1:1;}
+if(base==='F'){axis='z';coord=1;dir=prime?1:-1;}if(base==='B'){axis='z';coord=-1;dir=prime?-1:1;}
+let layer=cubies.filter(c=>Math.round(c.position[axis])===coord);layer.forEach(c=>pivot.attach(c));
+let target=dir*Math.PI/2,cur=0;let step=()=>{let d=target*.18;cur+=d;pivot.rotation[axis]+=d;if(Math.abs(cur)>=Math.abs(target)){pivot.rotation[axis]=target;pivot.updateMatrixWorld(true);layer.forEach(c=>{scene.attach(c);c.position.x=Math.round(c.position.x);c.position.y=Math.round(c.position.y);c.position.z=Math.round(c.position.z);});pivot.rotation.set(0,0,0);animating=false;res();return;}requestAnimationFrame(step);};step();
+});};
+</script>
+
+<script>
+// --- UI + GAME FLOW (uses visualMove from module) ---
+function updateTop(){let s=((Date.now()-startAt)/1000||0).toFixed(1);document.getElementById('topStat').innerText=`${moves} moves, ${s} s`;}
+function startTimer(){startAt=Date.now();clearInterval(timerInt);timerInt=setInterval(updateTop,100);}
+async function doMove(m,record=true){if(resultShown||window.__anim)return;window.__anim=true;if(record)history.push(m);logicMove(m);moves++;await window.visualMove(m);window.__anim=false;updateTop();if(online&&roomId){let isHost=room.host_momo===myMomo;await sb.from('rubik_rooms').update(isHost?{host_moves:moves,host_progress:progress()}:{player2_moves:moves,player2_progress:progress()}).eq('id',roomId);}if(isSolved()){if(practice)showResultLocal();else if(online)await claimWin();}}
+async function undoMove(){if(!history.length)return;let last=history.pop();let inv=last.includes("'")?last.replace("'",""):last+"'";await doMove(inv,false);moves--;history.pop();updateTop();}
+async function scrambleNow(){let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'"];let sc=[];for(let i=0;i<20;i++)sc.push(ms[Math.floor(Math.random()*ms.length)]);for(let m of sc)await doMove(m,false);moves=0;history=[];updateTop();startTimer();}
+function resetCube(){location.reload();}
+async function showResultLocal(){resultShown=true;clearInterval(timerInt);document.getElementById('resultEmoji').innerText='🏆';document.getElementById('resultTitle').innerText='SOLVED!';document.getElementById('resultText').innerHTML=`You solved it in <b>${moves} moves</b> and <b>${document.getElementById('topStat').innerText}</b>!`;document.getElementById('resultModal').style.display='flex';}
+async function claimWin(){if(resultShown)return;resultShown=true;clearInterval(timerInt);let {data:cur}=await sb.from('rubik_rooms').select('*').eq('id',roomId).single();if(cur&&cur.winner_momo&&cur.winner_momo!==myMomo)return;await sb.from('rubik_rooms').update({winner_momo:myMomo,champion:myName,status:'finished'}).eq('id',roomId);await finishOnline(myMomo,myName);}
+function startPractice(){practice=true;online=false;buildLogic();document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';document.getElementById('roomInfo').innerHTML='🧊 Practice • Drag to rotate view';window.init3D();setTimeout(async()=>{let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'"];for(let i=0;i<20;i++)await doMove(ms[Math.floor(Math.random()*ms.length)],false);moves=0;history=[];startTimer();},400);}
 async function createRoom(){if(!myName||!myMomo)return alert('Please login from Home first');let stake=Number(document.getElementById('stake').value||0);if(stake>0&&!(await checkWallet(stake)))return;if(stake>0&&!confirm(`Stake ${stake} Credits?\nPot: ${stake*2} • House 2% • Winner gets ${Math.round(stake*2*0.98*100)/100}`))return;roomCode=Math.random().toString(36).slice(2,7).toUpperCase();if(stake>0)await sb.from('users').update({balance:(await getBalance(myMomo))-stake}).eq('momo',myMomo);let ms=['U',"U'",'D',"D'",'L',"L'",'R',"R'",'F',"F'",'B',"B'"];let sc=[];for(let i=0;i<20;i++)sc.push(ms[Math.floor(Math.random()*ms.length)]);
 let {data,error}=await sb.from('rubik_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake,is_private:isPrivate,scramble:sc}).select().single();if(error){if(stake>0)await sb.from('users').update({balance:(await getBalance(myMomo))+stake}).eq('momo',myMomo);return alert(error.message);}roomId=data.id;room=data;enterOnline();}
 async function joinRoom(){if(!myName||!myMomo)return alert('Please login from Home first');let code=document.getElementById('roomCode').value.trim().toUpperCase();let {data,error}=await sb.from('rubik_rooms').select('*').eq('room_code',code).eq('status','waiting').single();if(error||!data)return alert('Room not found');if(data.host_momo===myMomo)return alert('You cannot join your own room');if(!data.is_private&&Number(data.stake)>0&&!confirm(`⚠️ PUBLIC ROOM\nHost: ${data.host_name}\nStake: ${data.stake} • Pot: ${data.stake*2} • Winner gets ${Math.round(data.stake*2*0.98*100)/100}\nJoin?`))return;if(Number(data.stake)>0&&!(await checkWallet(Number(data.stake))))return;if(Number(data.stake)>0)await sb.from('users').update({balance:(await getBalance(myMomo))-Number(data.stake)}).eq('momo',myMomo);let {error:e2}=await sb.from('rubik_rooms').update({player2_momo:myMomo,player2_name:myName,status:'playing'}).eq('id',data.id);if(e2){if(Number(data.stake)>0)await sb.from('users').update({balance:(await getBalance(myMomo))+Number(data.stake)}).eq('momo',myMomo);return alert(e2.message);}roomId=data.id;room=data;enterOnline();}
-function enterOnline(){online=true;practice=false;document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';buildCube();scrambleCube(room.scramble||[]);moves=0;render();startTimer();subscribe();}
+function enterOnline(){online=true;practice=false;document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';buildLogic();window.init3D();setTimeout(async()=>{for(let m of (room.scramble||[]))await doMove(m,false);moves=0;history=[];startTimer();subscribe();},400);}
 function subscribe(){loadRoom();sb.channel('rubik-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'rubik_rooms',filter:'id=eq.'+roomId},()=>loadRoom()).subscribe();setInterval(()=>{if(online&&!resultShown)loadRoom();},2000);}
-async function loadRoom(){let {data}=await sb.from('rubik_rooms').select('*').eq('id',roomId).single();if(!data)return;room=data;let isHost=room.host_momo===myMomo;let oppName=isHost?room.player2_name:room.host_name;let oppProg=isHost?room.player2_progress:room.host_progress;let oppMoves=isHost?room.player2_moves:room.host_moves;document.getElementById('oppName').innerText=oppName||'Waiting...';document.getElementById('oppProg').innerText=(oppProg||0)+'%';document.getElementById('oppMoves').innerText=oppMoves||0;document.getElementById('roomInfo').innerHTML=`${room.is_private?'🔒 Private':'🌍 Public'} Room: <b>${room.room_code}</b> • Stake: <b>${room.stake}</b> • Pot: <b>${room.stake*2}</b>`;document.getElementById('msg').innerText=room.status==='waiting'?'Waiting for opponent...':room.status==='finished'?'Finished':'Race! First to 100% wins!';if(room.status==='finished'&&room.winner_momo&&!resultShown){resultShown=true;clearInterval(timerInt);finishOnline(room.winner_momo,room.champion);}}
-async function finishOnline(winnerMomo,champ){if(!room)return;let stake=Number(room.stake||0),pot=stake*2,house=Math.round(pot*0.02*100)/100,gets=Math.round((pot-house)*100)/100;let winnerIsMe=winnerMomo===myMomo;
-// only winner inserts result once - check if already exists
-let {data:exists}=await sb.from('rubik_results').select('id').eq('room_code',room.room_code).limit(1);
-if(winnerIsMe&&(!exists||!exists.length)){await sb.from('rubik_results').insert({room_code:room.room_code,host_momo:room.host_momo,player2_momo:room.player2_momo,host_name:room.host_name,player2_name:room.player2_name,winner_momo:winnerMomo,champion:champ,win_type:'win',host_won_usd:winnerMomo===room.host_momo?gets:0,player2_won_usd:winnerMomo===room.player2_momo?gets:0,stake,pot,house});if(stake>0){let bal=await getBalance(winnerMomo);if(bal!==null)await sb.from('users').update({balance:bal+gets}).eq('momo',winnerMomo);}}
-document.getElementById('resultEmoji').innerText=winnerIsMe?'🏆':'😢';document.getElementById('resultTitle').innerText=winnerIsMe?'YOU WIN!':champ+' WINS';document.getElementById('resultText').innerHTML=`Winner: <b>${champ}</b><br>Your moves: ${moves} • Time: ${document.getElementById('timer').innerText}<br>Stake: ${stake} each • Pot: ${pot} • House: ${house}<br>${winnerIsMe?`You receive: <b style="color:#FFC600">+${gets} Credits</b>`:`You lost: <b>${stake} Credits</b>`}`;document.getElementById('resultModal').style.display='flex';}
+async function loadRoom(){let {data}=await sb.from('rubik_rooms').select('*').eq('id',roomId).single();if(!data)return;room=data;let isHost=room.host_momo===myMomo;document.getElementById('oppName').innerText=(isHost?room.player2_name:room.host_name)||'Waiting...';document.getElementById('oppProg').innerText=(isHost?room.player2_progress:room.host_progress||0)+'%';document.getElementById('oppMoves').innerText=isHost?room.player2_moves||0:room.host_moves||0;document.getElementById('roomInfo').innerHTML=`${room.is_private?'🔒 Private':'🌍 Public'} Room: <b>${room.room_code}</b> • Stake: <b>${room.stake}</b> • Pot: <b>${room.stake*2}</b>`;document.getElementById('msg').innerText=room.status==='waiting'?'Waiting for opponent...':room.status==='finished'?'Finished':'Race! First to 100% wins!';if(room.status==='finished'&&room.winner_momo&&!resultShown){resultShown=true;clearInterval(timerInt);finishOnline(room.winner_momo,room.champion);}}
+async function finishOnline(winnerMomo,champ){if(!room)return;let stake=Number(room.stake||0),pot=stake*2,house=Math.round(pot*0.02*100)/100,gets=Math.round((pot-house)*100)/100;let winnerIsMe=winnerMomo===myMomo;let {data:exists}=await sb.from('rubik_results').select('id').eq('room_code',room.room_code).limit(1);if(winnerIsMe&&(!exists||!exists.length)){await sb.from('rubik_results').insert({room_code:room.room_code,host_momo:room.host_momo,player2_momo:room.player2_momo,host_name:room.host_name,player2_name:room.player2_name,winner_momo:winnerMomo,champion:champ,win_type:'win',host_won_usd:winnerMomo===room.host_momo?gets:0,player2_won_usd:winnerMomo===room.player2_momo?gets:0,stake,pot,house});if(stake>0){let bal=await getBalance(winnerMomo);if(bal!==null)await sb.from('users').update({balance:bal+gets}).eq('momo',winnerMomo);}}document.getElementById('resultEmoji').innerText=winnerIsMe?'🏆':'😢';document.getElementById('resultTitle').innerText=winnerIsMe?'YOU WIN!':champ+' WINS';document.getElementById('resultText').innerHTML=`Winner: <b>${champ}</b><br>Your moves: ${moves} • Time: ${document.getElementById('topStat').innerText}<br>Stake: ${stake} each • Pot: ${pot} • House: ${house}<br>${winnerIsMe?`You receive: <b style="color:#FFC600">+${gets} Credits</b>`:`You lost: <b>${stake} Credits</b>`}`;document.getElementById('resultModal').style.display='flex';}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;let k=e.key.toUpperCase();if(['U','D','L','R','F','B'].includes(k))doMove(e.shiftKey?k+"'":k);});
 </script></body></html>
