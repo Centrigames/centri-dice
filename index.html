@@ -1602,12 +1602,23 @@ function renderLudo(){
 }
 
   // --- WEEKLY BONUS GIVEAWAY - 50 CREDITS ---
+  const sb = supabase;
+function getCurrentUser(){
+  let nameEl = document.getElementById('myName');
+  let momoEl = document.getElementById('myMoMo');
+  if(momoEl && momoEl.value) return {momo: momoEl.value, username: nameEl ? nameEl.value : '', name: nameEl ? nameEl.value : ''};
+  try{
+    let s = getCurrentUser();
+    if(s && s.momo) return s;
+  }catch(e){}
+  return null;
+}
 let currentGiveaway = null;
 const ADMIN_NAME = "MainAdmin";
 
 async function logPlay(gameName){
   try{
-    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    let s = getCurrentUser();
     if(!s || !s.momo) return;
     await sb.from('game_plays').insert({momo: s.momo, username: s.username || s.name, game: gameName});
   }catch(e){}
@@ -1628,14 +1639,14 @@ async function loadGiveaway(){
   let {data:last} = await sb.from('giveaways').select('*').eq('status','drawn').order('id',{ascending:false}).limit(1).single();
   if(last) document.getElementById('lastWinner').innerText = `${last.winner_name} (+${last.prize_credits})`;
   try{
-    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    let s = getCurrentUser();
     if(s && (s.username === ADMIN_NAME || s.name === ADMIN_NAME)) document.getElementById('adminGiveaway').style.display = 'block';
   }catch(e){}
 }
 
 async function enterGiveaway(){
   try{
-    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    let s = getCurrentUser();
     if(!s || !s.momo) return alert('Please login first from Home');
     if(!currentGiveaway) await loadGiveaway();
     let {data:exists} = await sb.from('giveaway_entries').select('id').eq('giveaway_id', currentGiveaway.id).eq('momo', s.momo).single();
