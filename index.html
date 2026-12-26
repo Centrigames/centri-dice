@@ -104,6 +104,16 @@ async function logPlayDice(){
     await supabase.from('game_plays').insert({momo: momo, username: name, game: 'dice'});
   }catch(e){}
 }
+
+  async function logPlayLudo(){
+  try{
+    let info = getPlayerInfo ? getPlayerInfo() : null;
+    let momo = info ? (info.momo || info.phone) : document.getElementById('myMoMo')?.value;
+    let name = info ? (info.name || info.username) : document.getElementById('myName')?.value;
+    if(!momo) return;
+    await supabase.from('game_plays').insert({momo: momo, username: name, game: 'ludo'});
+  }catch(e){}
+}
 // ===== MY RANK - READS FROM LEADERBOARD LOGIC, NOWHERE ELSE =====
 // Same functions as leaderboard.html - BOTH for all 5 games + name fix
 function _lbCleanName(n){ return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi','').trim(); }
