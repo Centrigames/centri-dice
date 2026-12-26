@@ -1201,7 +1201,7 @@ function ludoTalk(){
   if(isMine) msg.innerText=`🔴 ${turnName} — YOUR TURN! Play in ${ludoTimeLeft}s — Tap ROLL DICE`;
   else msg.innerText=`⏳ Waiting for ${turnName} to play...`;
 }
-function playLudo(){ document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); showLudoRankBadge(); startLudoHostAcceptPoll(); }
+function playLudo(){ logPlayLudo(); document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); showLudoRankBadge(); startLudoHostAcceptPoll(); }
 function backToGamesFromLudo(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt); clearInterval(ludoHostAcceptPollInt); clearInterval(ludoJoinPollInt); clearInterval(ludoAcceptInt); clearInterval(ludoWaitInt); document.getElementById('ludoLobby').style.display='none'; document.getElementById('ludoBoard').style.display='none'; if(typeof showTab==='function') showTab('games'); }
 function backToLudoLobby(){ clearInterval(ludoPollInt); clearInterval(ludoTimerInt); clearInterval(ludoNoMoveInt); document.getElementById('ludoBoard').style.display='none'; document.getElementById('ludoLobby').style.display='block'; loadLudoRooms(); startLudoHostAcceptPoll(); }
 function closeLudoResult(){ document.getElementById('ludoResultPopup').style.display='none'; backToLudoLobby(); }
