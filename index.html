@@ -1600,6 +1600,78 @@ function renderLudo(){
   document.getElementById('yellowBase').innerHTML=baseHtml('yellow','#FFD700','#000');
   updateDiceGlow(); ludoTalk();
 }
+
+  // --- WEEKLY BONUS GIVEAWAY - 50 CREDITS ---
+let currentGiveaway = null;
+const ADMIN_NAME = "MainAdmin";
+
+async function logPlay(gameName){
+  try{
+    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    if(!s || !s.momo) return;
+    await sb.from('game_plays').insert({momo: s.momo, username: s.username || s.name, game: gameName});
+  }catch(e){}
+}
+
+async function loadGiveaway(){
+  let {data} = await sb.from('giveaways').select('*').eq('status','open').order('id',{ascending:false}).limit(1).single();
+  if(!data){
+    let {data:n} = await sb.from('giveaways').insert({prize_credits:50, end_date: new Date(Date.now()+7*24*60*60*1000).toISOString()}).select().single();
+    data = n;
+  }
+  currentGiveaway = data;
+  let {data:entries} = await sb.from('giveaway_entries').select('id').eq('giveaway_id', data.id);
+  let count = entries ? entries.length : 0;
+  document.getElementById('giveawayCount').innerText = count;
+  let end = new Date(data.end_date);
+  document.getElementById('giveawayInfo').innerHTML = `Prize: <b style="color:#FFC600">50 Credits</b><br>Draw: <b>${end.toLocaleDateString()} ${end.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><br>Status: ${data.status}`;
+  let {data:last} = await sb.from('giveaways').select('*').eq('status','drawn').order('id',{ascending:false}).limit(1).single();
+  if(last) document.getElementById('lastWinner').innerText = `${last.winner_name} (+${last.prize_credits})`;
+  try{
+    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    if(s && (s.username === ADMIN_NAME || s.name === ADMIN_NAME)) document.getElementById('adminGiveaway').style.display = 'block';
+  }catch(e){}
+}
+
+async function enterGiveaway(){
+  try{
+    let s = JSON.parse(localStorage.getItem('centri_login')||'null');
+    if(!s || !s.momo) return alert('Please login first from Home');
+    if(!currentGiveaway) await loadGiveaway();
+    let {data:exists} = await sb.from('giveaway_entries').select('id').eq('giveaway_id', currentGiveaway.id).eq('momo', s.momo).single();
+    if(exists) return alert('You already entered this week! Good luck 🎁');
+    let weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - 7);
+    let {data:plays} = await sb.from('game_plays').select('id').eq('momo', s.momo).gte('created_at', weekStart.toISOString()).limit(1);
+    if(!plays || !plays.length){
+      let {data:rubik} = await sb.from('rubik_rooms').select('id').or(`host_momo.eq.${s.momo},player2_momo.eq.${s.momo}`).gte('created_at', weekStart.toISOString()).limit(1);
+      if(rubik) plays = rubik;
+    }
+    if(!plays || !plays.length){
+      return alert('⚠️ You must play at least 1 game this week to enter.\n\nGo play Rubik / Crash / any game once, then come back and claim FREE.');
+    }
+    let {error} = await sb.from('giveaway_entries').insert({giveaway_id: currentGiveaway.id, momo: s.momo, username: s.username || s.name});
+    if(error) return alert('You already entered this week!');
+    alert('Entered! 🎁 Good luck - 50 Credits draw on Sunday 20:00');
+    loadGiveaway();
+  }catch(e){ alert(e.message); }
+}
+
+async function drawGiveawayWinner(){
+  if(!confirm('Draw winner now? This cannot be undone.')) return;
+  let {data:entries} = await sb.from('giveaway_entries').select('*').eq('giveaway_id', currentGiveaway.id);
+  if(!entries || !entries.length) return alert('No entries yet');
+  let winner = entries[Math.floor(Math.random()*entries.length)];
+  let {data:user} = await sb.from('users').select('balance').eq('momo', winner.momo).single();
+  if(user) await sb.from('users').update({balance: Number(user.balance||0) + 50}).eq('momo', winner.momo);
+  await sb.from('giveaways').update({status:'drawn', winner_momo: winner.momo, winner_name: winner.username}).eq('id', currentGiveaway.id);
+  await sb.from('giveaways').insert({prize_credits:50, end_date: new Date(Date.now()+7*24*60*60*1000).toISOString()});
+  alert(`Winner: ${winner.username} (${winner.momo})\n+50 Credits added!`);
+  loadGiveaway();
+}
+
+loadGiveaway();
+setInterval(loadGiveaway, 30000);
 </script>
 <!-- ===== END LUDO V11 ===== -->
 </body>
