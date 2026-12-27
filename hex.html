@@ -17,7 +17,7 @@ button.sec{background:#2a2a3a;color:#fff}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:4px}
 .dot.red{background:#ff5a4d}.dot.blue{background:#5aa2ff}
 .rankBadge{font-size:11px;color:#FFC600;font-weight:700;margin-top:3px;line-height:1.4}
-#myRankBadge{font-size:13px;color:#FFC600;font-weight:800;margin:6px 0;min-height:18px}
+#myRankBadge{font-size:13px;color:#FFC600;font-weight:800;margin:6px 0;min-height:18px;line-height:1.5}
 #timerBar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}
 #timerFill{height:100%;background:#FFC600;width:100%}
 #timerWrap{margin:8px 0}
@@ -90,16 +90,29 @@ const SIZE=7,MOVE_TIME=30;
 let myMomo='',myMoMo='',myName='',roomId=null,roomCode='',room=null,timerInt=null,timeLeft=MOVE_TIME,myTurn=false,isPrivate=true,resultShown=false,missHandledFor='';
 
 function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v);document.getElementById('publicWarn').style.display=v?'none':'block';}
-function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:s.momo};}catch(e){}return{name:'',momo:''};}
+
+/* ===== LOGGED PLAYER - reads centri_login from main lobby ===== */
+function getUser(){
+  try{
+    let s=JSON.parse(localStorage.getItem('centri_login')||'null');
+    if(s&&s.momo)return{name:String(s.username||s.name||s.player_name||'').trim(),momo:String(s.momo).trim()};
+  }catch(e){}
+  let name=localStorage.getItem('centri_name')||localStorage.getItem('myName')||'';
+  let momo=localStorage.getItem('centri_momo')||localStorage.getItem('myMoMo')||localStorage.getItem('myMomo')||'';
+  return{name:String(name).trim(),momo:String(momo).trim()};
+}
 function saveMe(){let u=getUser();myName=u.name;myMomo=u.momo;myMoMo=myMomo;}
 window.onload=()=>{
   saveMe();
   if(!myMoMo){document.getElementById('myRankBadge').innerHTML='Please login from Home first → <a href="index.html" style="color:#FFC600">Go Login</a>';}
-  else showMyRankBadge();
+  else{
+    document.getElementById('myRankBadge').innerHTML='✅ Logged in as '+myName+' ('+myMoMo+')<br><span id="rankLine">Loading rank...</span>';
+    showMyRankBadge();
+  }
   loadPublic();setInterval(loadPublic,8000);
 };
 
-/* ===== RANK - same as Leaderboard (Dice+Ludo+Reversi+Dominoes+Battleship+Hex) ===== */
+/* ===== RANK ===== */
 let _rankCache={};
 function cleanName(n){return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi','').replace(' - Hex','').trim();}
 function isBadName(n){if(!n)return true;let t=String(n).trim();if(!t)return true;if(t.toLowerCase()==='player')return true;if(/^\d+$/.test(t))return true;if(/^player\s*\d+$/.test(t.toLowerCase()))return true;return false;}
@@ -146,15 +159,33 @@ async function getMyRank(momo){
 async function showMyRankBadge(){
   if(!myMoMo) return;
   let r=await getMyRank(myMoMo);
-  let el=document.getElementById('myRankBadge');
+  let el=document.getElementById('rankLine')||document.getElementById('myRankBadge');
   if(el) el.innerHTML=`${r.avatar} ${r.level} • ${r.winRate}% Win Rate • ${r.wins} Wins`;
 }
 async function rankText(momo){if(!momo)return '';let r=await getMyRank(momo);return `${r.avatar} ${r.level} • ${r.winRate}% • ${r.wins} Wins`;}
 
-/* ===== WALLET - silent, no balance box ===== */
-async function getBalance(momo){let {data}=await sb.from('users').select('balance').eq('momo',momo).single();return data?Number(data.balance||0):null;}
-async function checkWallet(stake){let bal=await getBalance(myMomo);if(bal===null)return alert('Account not found. Go back to lobby and top up first.'),false;if(bal<stake){alert(`Insufficient balance.\nYou have ${bal} Credits, need ${stake} Credits.`);return false;}return true;}
-async function deduct(momo,amount){let bal=await getBalance(momo);if(bal!==null)await sb.from('users').update({balance:bal-amount}).eq('momo',momo);}
+/* ===== WALLET - dice_wallets first, then users ===== */
+let _walletTable='dice_wallets';
+async function getBalance(momo){
+  momo=String(momo).trim();
+  let {data}=await sb.from('dice_wallets').select('balance').eq('momo',momo).single();
+  if(data){_walletTable='dice_wallets';return Number(data.balance||0);}
+  let r=await sb.from('users').select('balance').eq('momo',momo).single();
+  if(r.data){_walletTable='users';return Number(r.data.balance||0);}
+  return null;
+}
+async function setBalance(momo,newBal){
+  await getBalance(momo);
+  await sb.from(_walletTable).update({balance:newBal}).eq('momo',String(momo).trim());
+}
+async function checkWallet(stake){
+  let bal=await getBalance(myMomo);
+  if(bal===null)return alert('Account not found for '+myName+' ('+myMomo+').\nGo back to lobby and top up first.'),false;
+  if(bal<stake){alert(`Insufficient balance.\nYou have ${bal} Credits, need ${stake} Credits.`);return false;}
+  return true;
+}
+async function deduct(momo,amount){let bal=await getBalance(momo);if(bal!==null)await setBalance(momo,bal-amount);}
+async function refund(momo,amount){let bal=await getBalance(momo);if(bal!==null)await setBalance(momo,bal+amount);}
 
 async function loadPublic(){
   let {data}=await sb.from('hex_rooms').select('*').eq('status','waiting').eq('is_private',false).order('created_at',{ascending:false}).limit(10);
@@ -174,7 +205,7 @@ async function createRoom(){
   roomCode=Math.random().toString(36).slice(2,7).toUpperCase();
   await deduct(myMomo,stake);
   let {data,error}=await sb.from('hex_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake:stake,status:'waiting',is_private:isPrivate,board:Array(49).fill(0),turn_momo:myMomo,red_momo:myMomo,blue_momo:null,swap_pending:false,swap_used:false,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).select().single();
-  if(error){await sb.from('users').update({balance:(await getBalance(myMomo))+stake}).eq('momo',myMomo);return alert(error.message);}
+  if(error){await refund(myMomo,stake);return alert(error.message);}
   roomId=data.id;enterGame();
 }
 async function joinRoom(){
@@ -187,7 +218,7 @@ async function joinRoom(){
   if(!(await checkWallet(Number(data.stake))))return;
   await deduct(myMomo,Number(data.stake));
   let {error:e2}=await sb.from('hex_rooms').update({player2_momo:myMomo,player2_name:myName,blue_momo:myMomo,status:'playing',miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',data.id);
-  if(e2){await sb.from('users').update({balance:(await getBalance(myMomo))+Number(data.stake)}).eq('momo',myMomo);return alert(e2.message);}
+  if(e2){await refund(myMomo,Number(data.stake));return alert(e2.message);}
   roomId=data.id;roomCode=code;enterGame();
 }
 function enterGame(){document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';subscribe();}
@@ -308,7 +339,7 @@ async function finishGame(winnerMomo,winnerName,board,winPath,winType){
   stopTimer();document.getElementById('timerWrap').style.display='none';
   await sb.from('hex_rooms').update({status:'finished',board:board,winning_path:winPath||[],winner_momo:winnerMomo,champion:winnerName,winner_colour:winnerColour,win_type:winType}).eq('id',roomId);
   await sb.from('hex_results').insert({room_code:room.room_code,host_momo:room.host_momo,player2_momo:room.player2_momo,host_name:room.host_name,player2_name:room.player2_name,winner_momo:winnerMomo,champion:winnerName,winner_colour:winnerColour,win_type:winType,host_won_usd:hostWon?gets:0,player2_won_usd:hostWon?0:gets,stake:room.stake,pot:pot,house:house});
-  try{let bal=await getBalance(winnerMomo);if(bal!==null)await sb.from('users').update({balance:bal+gets}).eq('momo',winnerMomo);}catch(e){}
+  try{await refund(winnerMomo,gets);}catch(e){}
 }
 function leaveRoom(){location.reload();}
 </script></body></html>
