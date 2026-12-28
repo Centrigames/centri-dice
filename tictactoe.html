@@ -33,8 +33,10 @@
 <div id="gameBox" class="box hidden">
 <div style="display:flex;justify-content:space-between;align-items:center"><b id="vsLabel"></b><button onclick="leaveGame()" style="background:#e74c3c;border:0;color:#fff;padding:6px 10px;border-radius:99px;font-weight:900">✕ LEAVE</button></div>
 <div id="turnLabel" style="text-align:center;font-size:18px;font-weight:900;margin-top:8px"></div>
+<div id="timerWrap">
 <div style="text-align:center;font-size:28px;font-weight:900;color:#FFC600"><span id="timerNum">20</span>s</div>
 <div class="timer-bar"><div id="timerFill" class="timer-fill"></div></div>
+</div>
 <div class="neon-board" id="board"></div>
 <div style="text-align:center;color:#aaa;font-size:13px">Blinking mark = will vanish on your next move.</div>
 </div>
@@ -44,11 +46,14 @@
 
 <!-- JOIN REQUEST POPUP - HOST SEES EVEN IN LOBBY -->
 <div id="joinReqModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px"><div style="background:#12294A;max-width:380px;width:100%;padding:20px;border-radius:20px;border:2px solid #FFC600;text-align:center"><h2 style="margin:0">🔔 JOIN REQUEST!</h2><div id="joinReqText" style="margin:14px 0;line-height:1.7"></div><div style="font-size:28px;font-weight:900;color:#FFC600"><span id="joinReqTimer">60</span>s</div><div style="height:6px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:10px 0"><div id="joinReqBar" style="height:100%;background:#FFC600;width:100%"></div></div><button onclick="acceptJoin()" style="width:100%;padding:14px;background:#1AB5A6;color:#fff;font-weight:900;border:0;border-radius:12px;font-size:16px">✅ ACCEPT — START GAME</button><button onclick="declineJoin()" style="width:100%;padding:12px;background:#e74c3c;color:#fff;font-weight:900;border:0;border-radius:12px;margin-top:8px">❌ DECLINE — REFUND THEM</button></div></div>
+
+<!-- RESULT POPUP - REPLACES alert() -->
+<div id="resultModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:10000;align-items:center;justify-content:center;padding:16px"><div style="background:#12294A;max-width:380px;width:100%;padding:24px;border-radius:20px;border:2px solid #FFC600;text-align:center"><div id="resultEmoji" style="font-size:60px">🏆</div><h2 id="resultTitle" style="margin:10px 0">YOU WIN!</h2><div id="resultText" style="line-height:1.7;font-size:15px"></div><button onclick="location.href='tictactoe.html'" style="width:100%;padding:14px;background:#1AB5A6;color:#fff;font-weight:900;border:0;border-radius:12px;margin-top:16px;font-size:16px">🔁 BACK TO LOBBY</button></div></div>
 </div>
 
 <script>
 const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
-let myName='',myMoMo='',myBalance=0,stake=10,room=null,myMark='',pollInt=null,timerInt=null,lastSeenState='',myPendingJoinCode=null,joinReqTimerInt=null,joinReqLeft=60,myRoomCode=null,pendingJoinCode=null,pendingJoinHost='',pendingJoinStake=0;
+let myName='',myMoMo='',myBalance=0,stake=10,room=null,myMark='',pollInt=null,timerInt=null,lastSeenState='',myPendingJoinCode=null,joinReqTimerInt=null,joinReqLeft=60,myRoomCode=null,pendingJoinCode=null,pendingJoinHost='',pendingJoinStake=0,resultShown=false;
 
 function init(){let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(!s){alert('Login first');location.href='index.html';return}myMoMo=s.momo;myName=s.username||s.name;document.getElementById('who').textContent=myName;loadWallet();loadRooms();loadAdminPots();showMyRank();startLobbyPoll();setInterval(loadRooms,10000)}
 function setStake(v){stake=v;document.getElementById('stakeLabel').textContent=v;document.getElementById('potLabel').textContent=v*2}
@@ -197,6 +202,7 @@ function startLobbyPoll(){
   },2000);
 }
 async function openGame(){
+  resultShown=false;
   document.getElementById('lobbyBox').classList.add('hidden');
   document.getElementById('gameBox').classList.remove('hidden');
   let hr=await getMyRank(room.host_momo),pr=await getMyRank(room.player2_momo);
@@ -206,6 +212,7 @@ async function openGame(){
 }
 function renderBoard(){
   let st=room.state,board=document.getElementById('board');
+  document.getElementById('timerWrap').style.display=(st.turn===myMark)?'block':'none';
   board.innerHTML=st.board.map((v,i)=>{
     let cls='neon-cell '+(v||'');
     if(v&&((v==='X'&&st.xQ[0]===i)||(v==='O'&&st.oQ[0]===i)))cls+=' fading';
@@ -214,7 +221,19 @@ function renderBoard(){
   let isMyTurn=(st.turn===myMark);
   document.getElementById('turnLabel').innerHTML=isMyTurn?`<span style="color:#00E676">YOUR TURN (${myMark}) — 20s!</span>`:`<span style="color:#FFC600">Waiting for ${st.turn}...</span>`;
 }
-function startTimerUI(){clearInterval(timerInt);timerInt=setInterval(()=>{if(!room||room.status!=='playing')return;let left=20-Math.floor((Date.now()-room.state.lastMoveAt)/1000);if(left<0)left=0;document.getElementById('timerNum').textContent=left;let f=document.getElementById('timerFill');f.style.width=(left/20*100)+'%';f.classList.toggle('danger',left<=5)},500)}
+function startTimerUI(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    if(!room||room.status!=='playing')return;
+    let isMyTurn=(room.state.turn===myMark);
+    document.getElementById('timerWrap').style.display=isMyTurn?'block':'none';
+    if(!isMyTurn)return;
+    let left=20-Math.floor((Date.now()-room.state.lastMoveAt)/1000);
+    if(left<0)left=0;
+    document.getElementById('timerNum').textContent=left;
+    let f=document.getElementById('timerFill');f.style.width=(left/20*100)+'%';f.classList.toggle('danger',left<=5);
+  },500);
+}
 async function placeMark(i){
   if(!room||room.status!=='playing')return;let st=room.state;
   if(st.turn!==myMark)return alert('Not your turn');if(st.board[i]!=='')return;
@@ -227,17 +246,52 @@ async function placeMark(i){
   room={...room,state:newState};if(winner){finishGame(winner);return}renderBoard();
 }
 function checkWin(b){let lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(let l of lines){if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return b[l[0]]}return null}
-function startPoll(){clearInterval(pollInt);pollInt=setInterval(async()=>{if(!room)return;let{data}=await supabase.from('tictactoe_rooms').select('*').eq('code',room.code).single();if(!data){alert('Pot deleted / finished');location.reload();return}if(data.status==='playing'&&Date.now()-data.state.lastMoveAt>20000){let loser=data.state.turn,winnerMark=loser==='X'?'O':'X';if(myMark!==loser){finishGame(winnerMark,data,true);return}}let key=JSON.stringify(data.state)+data.status;if(key!==lastSeenState){lastSeenState=key;room=data;renderBoard()}if(data.status==='finished'){clearInterval(pollInt);clearInterval(timerInt)}},1000)}
+function showResultModal(winnerName,winnerMomo,winAmt,byTimeout){
+  if(resultShown)return; resultShown=true;
+  clearInterval(pollInt); clearInterval(timerInt);
+  document.getElementById('timerWrap').style.display='none';
+  document.getElementById('board').style.display='none';
+  document.getElementById('turnLabel').textContent='GAME OVER';
+  let iWon=(winnerMomo===myMoMo);
+  document.getElementById('resultEmoji').textContent=iWon?'🏆':'😢';
+  document.getElementById('resultTitle').textContent=iWon?'🎉 YOU WIN!':'❌ YOU LOST';
+  document.getElementById('resultText').innerHTML=(byTimeout?'⏰ TIMEOUT<br>':'')+`<b>${winnerName}</b> wins the pot<br><b style="color:#FFC600;font-size:22px">+${winAmt} credits</b><br>${iWon?'Added to your balance':'Better luck next time'}`;
+  document.getElementById('resultModal').style.display='flex';
+  loadWallet();
+}
 async function finishGame(winnerMark,roomData=null,byTimeout=false){
   let r=roomData||room;if(!r||r.status==='finished')return;
-  await supabase.from('tictactoe_rooms').update({status:'finished'}).eq('code',r.code).eq('status','playing');
   let winnerName=winnerMark==='X'?r.host_name:r.player2_name,winnerMomo=winnerMark==='X'?r.host_momo:r.player2_momo;
   let pot=Number(r.stake)*2,winAmt=Math.floor(pot*0.98),house=pot-winAmt;
-  await updateWallet(winnerMomo,winAmt);
-  try{await supabase.from('tictactoe_results').insert({room_code:r.code,host_name:r.host_name,host_momo:r.host_momo,player2_name:r.player2_name,player2_momo:r.player2_momo,pot,winner_name:winnerName,winner_momo:winnerMomo,winner_mark:winnerMark,house,win_type:byTimeout?'timeout':'win',stake:r.stake,host_won_usd:winnerMark==='X'?winAmt:0,player2_won_usd:winnerMark==='O'?winAmt:0,champion:winnerName})}catch(e){console.log(e.message)}
-  await supabase.from('tictactoe_rooms').delete().eq('code',r.code);
-  clearInterval(pollInt);clearInterval(timerInt);
-  alert((byTimeout?'⏰ TIMEOUT! ':'🏆 ')+winnerName+' WINS +'+winAmt+'!'+(winnerMomo===myMoMo?' 🎉 YOU WIN!':''));location.reload();
+  let resultState={...r.state,result:{winnerName,winnerMomo,winAmt,byTimeout,at:Date.now()}};
+  let {data:check}=await supabase.from('tictactoe_rooms').select('*').eq('code',r.code).single();
+  if(check&&check.status==='playing'){
+    await updateWallet(winnerMomo,winAmt);
+    // 2% house kept as tracking only - NOT sent to any MoMo
+    try{await supabase.from('tictactoe_results').insert({room_code:r.code,host_name:r.host_name,host_momo:r.host_momo,player2_name:r.player2_name,player2_momo:r.player2_momo,pot,winner_name:winnerName,winner_momo:winnerMomo,winner_mark:winnerMark,house,win_type:byTimeout?'timeout':'win',stake:r.stake,host_won_usd:winnerMark==='X'?winAmt:0,player2_won_usd:winnerMark==='O'?winAmt:0,champion:winnerName})}catch(e){console.log(e.message)}
+    await supabase.from('tictactoe_rooms').update({status:'finished',state:resultState}).eq('code',r.code).eq('status','playing');
+  }
+  showResultModal(winnerName,winnerMomo,winAmt,byTimeout);
+  setTimeout(async()=>{await supabase.from('tictactoe_rooms').delete().eq('code',r.code);},15000);
+}
+function startPoll(){
+  clearInterval(pollInt);
+  pollInt=setInterval(async()=>{
+    if(!room)return;
+    let{data}=await supabase.from('tictactoe_rooms').select('*').eq('code',room.code).single();
+    if(!data){ if(!resultShown){ showResultModal('Opponent','',0,false); document.getElementById('resultText').innerHTML='Pot deleted / finished'; } return; }
+    if(data.status==='finished' && data.state?.result){
+      let res=data.state.result;
+      showResultModal(res.winnerName,res.winnerMomo,res.winAmt,res.byTimeout);
+      return;
+    }
+    if(data.status==='playing'&&Date.now()-data.state.lastMoveAt>20000){
+      let loser=data.state.turn,winnerMark=loser==='X'?'O':'X';
+      finishGame(winnerMark,data,true); return;
+    }
+    let key=JSON.stringify(data.state)+data.status;
+    if(key!==lastSeenState){lastSeenState=key;room=data;renderBoard()}
+  },1000);
 }
 function leaveGame(){if(confirm('Leave? You FORFEIT and opponent wins.'))finishGame(myMark==='X'?'O':'X',null,true)}
 async function loadAdminPots(){let{data:admin}=await supabase.from('dice_admins').select('*').eq('admin_name',myName).single();if(!admin&&myName!=='MainAdmin')return;document.getElementById('adminPotsBox').style.display='block';let{data}=await supabase.from('tictactoe_rooms').select('*').order('created_at',{ascending:false}).limit(20);document.getElementById('adminPotsList').innerHTML=(data||[]).map(r=>`<div class="room-row"><div><b>${r.code} • ${r.host_name} vs ${r.player2_name||'Waiting'}</b><br><small>Stake ${r.stake} • ${r.status} • JoinReq: ${r.state?.joinRequest?.status||'none'}</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="join-btn" style="background:#FF8C00" onclick="adminRefundPot('${r.code}')">❌ REFUND</button><button class="join-btn" style="background:#ef4444" onclick="adminDeletePot('${r.code}')">🗑️ DELETE</button></div></div>`).join('')||'No pots'}
