@@ -13,6 +13,19 @@
 .timer-bar{height:10px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:10px 0}
 .timer-fill{height:100%;background:#FFC600;width:100%;transition:width 1s linear}
 .timer-fill.danger{background:#e74c3c}
+/* === STAKE KEYPAD - LIKE YOUR COMBO BOARD, YOUR COLOURS === */
+.stake-display{background:#0A1B33;border:2px solid #FFC600;border-radius:16px;padding:14px;text-align:center;margin-bottom:10px}
+.stake-display .stake-line{font-size:26px;font-weight:900;color:#fff}
+.stake-display .stake-line span{color:#FFC600}
+.stake-display input{background:transparent;border:0;border-bottom:2px solid #1AB5A6;color:#FFC600;font-size:32px;font-weight:900;text-align:center;width:140px;outline:none}
+.stake-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stake-quick button{background:#1AB5A6;border:0;color:#fff;padding:12px 0;border-radius:12px;font-weight:900;font-size:16px}
+.stake-quick button:active{background:#FFC600;color:#000}
+.stake-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stake-pad button{background:#2196D3;border:0;color:#fff;padding:16px 0;border-radius:14px;font-weight:900;font-size:20px}
+.stake-pad button:active{background:#FFC600;color:#000}
+.stake-pad button.wide{background:#e74c3c}
+.stake-pad button.clearBtn{background:#555}
 </style>
 </head><body>
 <div class="card">
@@ -23,9 +36,30 @@
 
 <div id="lobbyBox" class="box">
 <h3>🍯 Create Pot</h3>
-<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn2" onclick="setStake(5)">5</button><button class="btn btn2" onclick="setStake(10)">10</button><button class="btn btn2" onclick="setStake(20)">20</button><button class="btn btn2" onclick="setStake(50)">50</button><button class="btn btn2" onclick="setStake(100)">100</button></div>
-<div style="margin-top:8px">Stake: <b id="stakeLabel" style="color:#FFC600">10</b> • Pot: <b id="potLabel">20</b></div>
-<button class="btn" onclick="createRoom()" style="margin-top:10px">➕ CREATE POT</button>
+
+<!-- NEW STAKE KEYPAD -->
+<div class="stake-display">
+<div style="font-size:12px;color:#aaa;letter-spacing:1px">STAKE &nbsp;•&nbsp; TYPE OR TAP PAD</div>
+<div class="stake-line">1 x <input id="stakeInput" type="number" inputmode="numeric" value="10" min="1" max="100000" oninput="stakeTyped()" onclick="this.select()"> </div>
+<div style="margin-top:6px;font-size:14px">Pot: <b id="potLabel" style="color:#FFC600">20</b> • Winner gets: <b id="winLabel" style="color:#00E676">19.60</b> • House 2%: <b id="houseLabel" style="color:#aaa">0.40</b></div>
+<div style="font-size:12px;color:#aaa">Stake: <b id="stakeLabel" style="color:#FFC600">10</b></div>
+</div>
+
+<div class="stake-quick">
+<button onclick="addStake(5)">+5</button>
+<button onclick="addStake(10)">+10</button>
+<button onclick="addStake(20)">+20</button>
+<button onclick="addStake(50)">+50</button>
+</div>
+
+<div class="stake-pad">
+<button onclick="padPress('1')">1</button><button onclick="padPress('2')">2</button><button onclick="padPress('3')">3</button>
+<button onclick="padPress('4')">4</button><button onclick="padPress('5')">5</button><button onclick="padPress('6')">6</button>
+<button onclick="padPress('7')">7</button><button onclick="padPress('8')">8</button><button onclick="padPress('9')">9</button>
+<button class="clearBtn" onclick="padClear()">C</button><button onclick="padPress('0')">0</button><button class="wide" onclick="padBack()">⌫</button>
+</div>
+
+<button class="btn" onclick="createRoom()" style="margin-top:12px">➕ CREATE POT</button>
 <h3 style="margin-top:16px">🍯 Open Pots</h3><div id="roomsList">Loading...</div><button class="btn btn2" onclick="loadRooms()">↻ REFRESH</button>
 <div id="adminPotsBox" style="display:none;margin-top:16px;background:#12294A;padding:12px;border-radius:14px;border:1px solid #e74c3c"><h3 style="margin:0">🔐 ADMIN — TIC TAC TOE POTS</h3><div id="adminPotsList" style="margin-top:10px"></div><button class="btn btn2" onclick="loadAdminPots()">↻ REFRESH POTS</button></div>
 </div>
@@ -54,9 +88,24 @@
 const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
 let myName='',myMoMo='',myBalance=0,stake=10,room=null,myMark='',pollInt=null,timerInt=null,lastSeenState='',myPendingJoinCode=null,joinReqTimerInt=null,joinReqLeft=60,myRoomCode=null,pendingJoinCode=null,pendingJoinHost='',pendingJoinStake=0,resultShown=false,finalBoard=null,inlineMsgTimer=null,lobbyPollInt=null,acceptingJoin=false,joiningPot=false,finishingCodes=new Set();
 
-function init(){let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(!s){alert('Login first');location.href='index.html';return}myMoMo=s.momo;myName=s.username||s.name;document.getElementById('who').textContent=myName;loadWallet();loadRooms();loadAdminPots();showMyRank();startLobbyPoll();setInterval(loadRooms,10000)}
-function setStake(v){stake=v;document.getElementById('stakeLabel').textContent=v;document.getElementById('potLabel').textContent=v*2}
-async function loadWallet(){let{data}=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();myBalance=data?Number(data.balance||0):0;document.getElementById('bal').textContent=myBalance.toFixed(2)}
+function init(){let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(!s){alert('Login first');location.href='index.html';return}myMoMo=s.momo;myName=s.username||s.name;document.getElementById('who').textContent=myName;loadWallet();loadRooms();loadAdminPots();showMyRank();startLobbyPoll();syncStakeDisplay();setInterval(loadRooms,10000)}
+// === STAKE KEYPAD LOGIC ===
+function syncStakeDisplay(){
+  stake=Math.max(0,Number(stake)||0);
+  let inp=document.getElementById('stakeInput'); if(inp&&document.activeElement!==inp) inp.value=stake?stake:'';
+  document.getElementById('stakeLabel').textContent=stake||0;
+  document.getElementById('potLabel').textContent=(stake*2).toFixed(2);
+  document.getElementById('winLabel').textContent=(stake*2*0.98).toFixed(2);
+  document.getElementById('houseLabel').textContent=(stake*2*0.02).toFixed(2);
+}
+function setStake(v){stake=v;syncStakeDisplay()}
+function stakeTyped(){let v=parseFloat(document.getElementById('stakeInput').value);stake=isNaN(v)?0:v;syncStakeDisplay()}
+function addStake(a){stake=Number((Number(stake||0)+a).toFixed(2));syncStakeDisplay()}
+function padPress(d){let cur=String(document.getElementById('stakeInput').value||'');if(cur==='0')cur='';cur+=d;stake=parseFloat(cur)||0;syncStakeDisplay();document.getElementById('stakeInput').value=cur}
+function padBack(){let cur=String(document.getElementById('stakeInput').value||'');cur=cur.slice(0,-1);stake=parseFloat(cur)||0;syncStakeDisplay()}
+function padClear(){stake=0;syncStakeDisplay()}
+
+function loadWallet(){let{data}=null;return (async()=>{let r=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();myBalance=r.data?Number(r.data.balance||0):0;document.getElementById('bal').textContent=myBalance.toFixed(2)})()}
 async function updateWallet(momo,delta){let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();let bal=data?Number(data.balance||0):0,nb=Number((bal+delta).toFixed(2));if(nb<0)return false;if(data)await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo);else await supabase.from('dice_wallets').insert({player_name:myName,momo,balance:nb});if(momo===myMoMo)loadWallet();return true}
 function codeGen(){return Math.random().toString(36).slice(2,6).toUpperCase()}
 function showInlineMsg(txt){let el=document.getElementById('inlineMsg');el.textContent=txt;el.style.display='block';clearTimeout(inlineMsgTimer);inlineMsgTimer=setTimeout(()=>{el.style.display='none'},2000)}
@@ -89,6 +138,9 @@ async function getMyRank(momo){
 async function showMyRank(){let r=await getMyRank(myMoMo);document.getElementById('myRankTop').textContent=r.avatar+' '+r.level+' • '+r.winRate+'% • '+r.wins+' Wins'}
 
 async function createRoom(){
+  stake=parseFloat(document.getElementById('stakeInput').value)||stake;
+  if(!stake||stake<=0)return alert('Enter a stake first - tap the pad or type it');
+  if(stake<1)return alert('Minimum stake is 1');
   await loadWallet();if(myBalance<stake)return alert('Not enough. Balance: '+myBalance);
   if(!confirm('Create pot for '+stake+'? Winner takes '+(stake*2*0.98).toFixed(2)+' • House 2% = '+(stake*2*0.02).toFixed(2)))return;
   if(!await updateWallet(myMoMo,-stake))return alert('Deduct failed');
@@ -115,7 +167,7 @@ async function loadRooms(){
   let html='';
   for(let r of filtered){
     let rk=await getMyRank(r.host_momo);
-    html+=`<div class="room-row"><div><b>${r.host_name} • ${r.code}</b><br><small>🟢 ONLINE • ${rk.avatar} ${rk.level} • ${rk.winRate}% • ${rk.wins} Wins • Stake ${r.stake} • Pot ${r.stake*2} • Winner gets ${(r.stake*2*0.98).toFixed(2)}</small></div>${r.host_momo===myMoMo?`<button class="join-btn" style="background:#e74c3c" onclick="cancelMyRoom('${r.code}')">❌ CANCEL + REFUND</button>`:`<button class="join-btn" onclick="showJoinWarning('${r.code}','${r.host_name}',${r.stake})">JOIN</button>`}</div>`
+    html+=`<div class="room-row"><div><b>${r.host_name} • ${r.code}</b><br><small>🟢 ONLINE • ${rk.avatar} ${rk.level} • ${rk.winRate}% • ${rk.wins} Wins • Stake ${r.stake} • Pot ${(r.stake*2).toFixed(2)} • Winner gets ${(r.stake*2*0.98).toFixed(2)}</small></div>${r.host_momo===myMoMo?`<button class="join-btn" style="background:#e74c3c" onclick="cancelMyRoom('${r.code}')">❌ CANCEL + REFUND</button>`:`<button class="join-btn" onclick="showJoinWarning('${r.code}','${r.host_name}',${r.stake})">JOIN</button>`}</div>`
   }
   list.innerHTML=html;
 }
@@ -297,7 +349,6 @@ async function finishGame(winnerMark,roomData=null,byTimeout=false){
   let winnerName=winnerMark==='X'?r.host_name:r.player2_name,winnerMomo=winnerMark==='X'?r.host_momo:r.player2_momo;
   let pot=Number(r.stake)*2,winAmt=Number((pot*0.98).toFixed(2)),house=Number((pot*0.02).toFixed(2));
   let resultState={...r.state,result:{winnerName,winnerMomo,winAmt,house,byTimeout,at:Date.now()}};
-  // ATOMIC CLAIM - only 1 phone wins this, the other gets 0 rows back
   let {data:claimed}=await supabase.from('tictactoe_rooms').update({status:'finished',state:resultState}).eq('code',r.code).eq('status','playing').select();
   if(claimed&&claimed.length){
     await updateWallet(winnerMomo,winAmt);
