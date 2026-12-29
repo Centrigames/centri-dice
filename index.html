@@ -182,20 +182,22 @@ async function adminAdjustWallet(momo,dir){if(!isSuperAdmin())return alert('Supe
 async function loadAdminAffiliates(){let el=document.getElementById('adminAffiliates');el.innerHTML='Loading affiliates...';let{data:affs}=await supabase.from('affiliates').select('*').order('created_at',{ascending:false});let{data:players}=await supabase.from('dice_players').select('username,player_name,momo,affiliate_code');let{data:pays}=await supabase.from('affiliate_payouts').select('*').eq('status','pending').order('created_at',{ascending:false});let html='<h3>💰 ALL AFFILIATES ('+(affs||[]).length+')</h3>';html+=(affs||[]).map(a=>{let ref=(players||[]).filter(p=>p.affiliate_code===a.affiliate_code);return`<div class="room-row"><div><b>${esc(a.name)} • ${esc(a.affiliate_code)}</b><br><small>MoMo: ${esc(a.momo)} • ${esc(a.payment_method||'momo')} ${esc(a.payout_address||'')} • Referred: <b>${ref.length}</b>${ref.length?'<br>'+ref.map(p=>esc(p.username||p.player_name)+' ('+esc(p.momo)+')').join(', '):''}</small></div></div>`}).join('')||'No affiliates yet';html+='<h3 style="margin-top:16px">💸 PENDING PAYOUTS ('+(pays||[]).length+')</h3>';html+=(pays||[]).map(p=>`<div class="room-row"><div><b>${esc(p.affiliate_code)} • E${Number(p.amount).toFixed(2)}</b><br><small>MoMo: ${esc(p.affiliate_momo)}</small></div><div style="display:flex;gap:5px"><button class="join-btn" onclick="approveAffPayout(${Number(p.id)},'approved')">✅ PAID</button><button class="join-btn" style="background:#e74c3c;color:#fff" onclick="approveAffPayout(${Number(p.id)},'rejected')">❌</button></div></div>`).join('')||'No pending payouts';el.innerHTML=html}
 async function approveAffPayout(id,status){if(currentAdminRole==='viewer')return alert('Viewer cannot approve payouts');let{data:claimed}=await supabase.from('affiliate_payouts').update({status}).eq('id',id).eq('status','pending').select();if(!claimed?.length)return alert('Already handled');await logAdminAction(currentAdminName,'affiliate_payout_'+status,'Affiliate payout #'+id+' '+status);alert(status==='approved'?'✅ Marked PAID — send the MoMo now':'❌ Rejected');loadAdminAffiliates()}
 setInterval(()=>{if(!document.getElementById('roomsTab').classList.contains('hidden'))loadRooms()},30000);
+</script>
 <div id="moreModal" class="modal hidden"><div class="modal-box">
 <h3>🎮 More Games Coming Soon</h3>
 <div style="text-align:left;line-height:2;font-size:14px">
-🎰 Slot Showdown — coming soon<br>
-🎲 Dominoes — coming soon<br>
-⬆️⬇️ Higher or Lower — coming soon<br>
-🃏 Cards — coming soon<br>
-♟️ Chess — coming soon<br>
-🎯 Darts — coming soon<br>
-🎲 Dice Battle — coming soon<br>
-✊✋✌️ Rock Paper Scissors — coming soon<br>
-🦸 Marvel Snap — coming soon<br>
-🏰 Polytopia — coming soon<br>
+🎰 Slot Showdown, coming soon<br>
+🎲 Dominoes, coming soon<br>
+⬆️⬇️ Higher or Lower, coming soon<br>
+🃏 Cards, coming soon<br>
+♟️ Chess, coming soon<br>
+🎯 Darts, coming soon<br>
+🎲 Dice Battle, coming soon<br>
+✊✋✌️ Rock Paper Scissors, coming soon<br>
+🦸 Marvel Snap, coming soon<br>
+🏰 Polytopia, coming soon<br>
+⚫⚪ Go (OGS), coming soon<br>
 </div>
 <button class="btn btn2" onclick="document.getElementById('moreModal').classList.add('hidden')" style="margin-top:10px">Close</button>
 </div></div>
-</script></body></html>
+</body></html>
