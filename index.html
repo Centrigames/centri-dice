@@ -200,4 +200,10 @@ setInterval(()=>{if(!document.getElementById('roomsTab').classList.contains('hid
 </div>
 <button class="btn btn2" onclick="document.getElementById('moreModal').classList.add('hidden')" style="margin-top:10px">Close</button>
 </div></div>
+<script>
+window.addEventListener('load',()=>{
+  let t=localStorage.getItem('centri_tab');
+  if(t && typeof showTab==='function'){showTab(t);localStorage.removeItem('centri_tab')}
+});
+</script>
 </body></html>
