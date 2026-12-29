@@ -1,6 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#071426;--bg2:#0A1B33;--card:#0D1F3C;--card2:#102646;--line:#1E3A5F;--gold:#FFC600;--teal:#1AB5A6;--text:#F4F7FB;--muted:#9FB0C3;--radius:16px}
-body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#12325E 0,var(--bg) 55%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:14px 14px 28px}
+:root{--bg:#040B1C;--bg2:#0A1B33;--card:#0D1F3C;--card2:#102646;--line:#1E3A5F;--gold:#FFC600;--teal:#1AB5A6;--text:#F4F7FB;--muted:#9FB0C3;--radius:16px}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#12325E 0,var(--bg) 55%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:14px 14px 80px}
 a{color:var(--gold)}
 .hidden{display:none!important}
 #splash{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .5s}
@@ -35,8 +35,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;font-weight:70
 .game-card{margin:0;text-align:center;padding:18px 12px;cursor:pointer}
 .game-card.coming{opacity:.55;cursor:default}
 .game-icon{font-size:42px;line-height:1.1}.game-name{font-weight:900;margin-top:8px;letter-spacing:.4px}.game-sub{color:var(--muted);font-size:12px;margin-top:4px}
-.game-card.img{padding:0;overflow:hidden}
-.game-card.img img{width:100%;height:140px;object-fit:cover;display:block}
+.game-card.img{padding:0;overflow:hidden;border-radius:20px}
+.game-card.img img{width:100%;height:150px;object-fit:cover;display:block}
 .game-card.img .game-body{padding:12px}
 .room-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B1D38;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
 .join-btn{background:var(--gold);color:#111;border:0;padding:10px 14px;border-radius:99px;font-weight:900;cursor:pointer}
@@ -55,4 +55,27 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;font-weight:70
 .coin-stack{position:absolute;right:16px;top:34px;font-size:54px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
 .affiliate-banner{display:flex;justify-content:space-between;align-items:center;background:#0D1F3C;border:1px solid rgba(255,198,0,.55);border-radius:16px;padding:14px 16px;margin-top:12px;cursor:pointer}
 .affiliate-banner b{color:var(--gold)}.affiliate-banner small{display:block;color:var(--muted);margin-top:2px}
+
+/* --- MOCKUP LOGIN --- */
+#loginModal .modal-box{background:linear-gradient(180deg,#0A1B3D,#040B1C)!important;text-align:center}
+#loginModal .tabs{display:none}
+#loginModal input,#loginModal select{background:#0A1B33!important;border:1px solid var(--line)!important}
+#loginModal .btn{background:linear-gradient(180deg,#FFD84D,#FFC600)!important;border-radius:12px!important}
+.auth-label{text-align:left;font-size:12px;color:var(--muted);margin:10px 0 0 4px;font-weight:700}
+.auth-input{position:relative}
+.auth-input i{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;opacity:.7;z-index:1}
+.auth-input input,.auth-input select{padding-left:42px!important}
+.auth-switch{font-size:12px;color:var(--muted);margin-top:12px}
+.auth-switch b{color:var(--gold);cursor:pointer}
+.social-row{display:flex;gap:10px;margin-top:14px}
+.social-row button{flex:1;background:#0A1B33;border:1px solid var(--line);color:#fff;padding:12px;border-radius:12px;font-weight:800;cursor:pointer}
+
+/* --- MOCKUP DASHBOARD --- */
+.dash-btn.green{background:#FFC600!important;color:#000!important}
+.dash-btn.green small{color:#333!important}
+.dash-btn.orange{background:#13294A!important}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#071426;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 0 14px;z-index:40}
+.bottom-nav div{text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
+.bottom-nav div.on{color:var(--gold)}
+
 @media(max-width:380px){.game-icon{font-size:36px}.dash-btn{padding:12px}.balance-big{font-size:30px}.coin-stack{font-size:44px}.game-card.img img{height:115px}}
