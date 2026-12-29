@@ -3,38 +3,35 @@
 <title>NEON VANISH TIC TAC TOE - CENTRI GAMES</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050A1A;color:#fff;font-family:Arial,sans-serif;padding-bottom:90px;background-image:radial-gradient(circle at 20% 0%,#1a0a2e 0%,transparent 50%),radial-gradient(circle at 90% 20%,#0a1a3a 0%,transparent 50%)}
-.card{max-width:430px;margin:0 auto;padding:14px}
+*{box-sizing:border-box}body{margin:0;background:#050A1A;color:#fff;font-family:Arial,sans-serif;padding-bottom:70px}
+.card{max-width:430px;margin:0 auto;padding:8px 10px}
 .topbar{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;font-size:19px;line-height:1} .logo span{color:#FFC600} .logo small{font-size:8px;color:#aaa;letter-spacing:1px}
-.lobby-btn{background:#0A1B33;border:1px solid #00E5FF;color:#fff;padding:8px 14px;border-radius:99px;font-weight:900;font-size:12px;box-shadow:0 0 12px #00E5FF55}
-.title{text-align:center;font-size:38px;font-weight:900;margin-top:12px;line-height:.9;letter-spacing:-1px}
-.title .pink{color:#FF2E9A;text-shadow:0 0 18px #FF2E9A,0 0 35px #FF2E9A}
-.title .cyan{color:#00E5FF;text-shadow:0 0 18px #00E5FF,0 0 35px #00E5FF}
-.sub{text-align:center;font-size:11px;color:#aaa;margin-top:6px;letter-spacing:.5px}
-.bal{text-align:center;margin-top:10px} .bal b{color:#FFC600}
-.rank{background:#0A1B33;padding:10px;border-radius:12px;text-align:center;border:1px solid #FFC600;margin-top:10px;font-weight:700}
-.box{background:linear-gradient(180deg,#0D1B3A,#08122A);border:1px solid #FF2E9A66;border-radius:18px;padding:14px;margin-top:14px;box-shadow:0 0 22px #FF2E9A22,0 0 22px #00E5FF22}
-h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.stake-label{font-size:12px;color:#8aa0c0;letter-spacing:1px}
-.stake-input-wrap{display:flex;align-items:center;background:#050A1A;border:1px solid #00E5FF88;border-radius:12px;padding:6px 12px;margin-top:6px;box-shadow:0 0 14px #00E5FF33}
-.stake-input-wrap input{flex:1;background:transparent;border:0;color:#fff;font-weight:900;text-align:center;width:100%;padding:8px;font-size:32px;outline:none}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.quick button{background:#0A1B33;border:1px solid #00E5FF66;color:#fff;padding:10px 0;border-radius:10px;font-weight:800}
+.logo{font-weight:900;font-size:18px;line-height:1}.logo span{color:#FFC600}.logo small{font-size:8px;color:#aaa;letter-spacing:1px}
+.lobby-btn{background:#0A1B33;border:1px solid #00E5FF;color:#fff;padding:7px 12px;border-radius:99px;font-weight:900;font-size:12px}
+.title{text-align:center;font-size:28px;font-weight:900;margin-top:6px;line-height:.9}.title .pink{color:#FF2E9A;text-shadow:0 0 14px #FF2E9A}.title .cyan{color:#00E5FF;text-shadow:0 0 14px #00E5FF}
+.sub{text-align:center;font-size:11px;color:#aaa;margin-top:3px}
+.bal{text-align:center;margin-top:6px;font-size:13px}.bal b{color:#FFC600}
+.rank{background:#0A1B33;padding:7px;border-radius:10px;text-align:center;border:1px solid #FFC600;margin-top:7px;font-size:13px;font-weight:700}
+.box{background:linear-gradient(180deg,#0D1B3A,#08122A);border:1px solid #FF2E9A66;border-radius:14px;padding:10px;margin-top:8px}
+h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+.stake-input-wrap{display:flex;align-items:center;background:#050A1A;border:1px solid #00E5FF88;border-radius:10px;padding:2px 10px;margin-top:4px}
+.stake-input-wrap input{flex:1;background:transparent;border:0;color:#fff;font-weight:900;text-align:center;width:100%;padding:2px;font-size:22px;outline:none}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.quick button{background:#0A1B33;border:1px solid #00E5FF66;color:#fff;padding:7px 0;border-radius:8px;font-weight:800;font-size:12px}
 .quick button:last-child{background:linear-gradient(90deg,#FF2E9A,#FF6B00);border:0;color:#fff}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad button{background:#fff;border:0;color:#0A1B33;padding:14px 0;border-radius:10px;font-weight:900;font-size:20px}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{background:#fff;border:0;color:#0A1B33;padding:9px 0;border-radius:8px;font-weight:900;font-size:16px}
 .pad button:active{background:#FFC600}
 .pad .dark{background:#0A1B33;border:1px solid #2a2a8a;color:#fff}
-.pot-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.pot-info div{background:#050A1A;border:1px solid #1e3a8a;border-radius:10px;padding:8px;text-align:center;font-size:12px;color:#aaa}
-.pot-info b{display:block;color:#fff;font-size:16px;margin-top:2px} .pot-info .green{color:#00E676}
-.create{width:100%;margin-top:12px;padding:14px;background:linear-gradient(90deg,#FFC600,#FF9D00);color:#000;font-weight:900;border:0;border-radius:12px;font-size:18px;box-shadow:0 0 22px #FFC60066}
-.room-row{display:flex;justify-content:space-between;align-items:center;background:#050A1A;border:1px solid #1e3a8a;border-radius:12px;padding:10px;margin-bottom:8px}
-.room-row small{color:#aaa;line-height:1.6}
-.join-btn{background:linear-gradient(90deg,#00E676,#00FF88);border:0;color:#000;padding:11px 16px;border-radius:10px;font-weight:900}
-.cancel-btn{background:linear-gradient(90deg,#e74c3c,#a00);border:0;color:#fff;padding:11px 10px;border-radius:10px;font-weight:900;font-size:12px}
-.refresh{width:100%;padding:10px;background:#1e3a8a;border:0;color:#fff;border-radius:10px;font-weight:800;margin-top:6px}
+.pot-info{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pot-info div{background:#050A1A;border:1px solid #1e3a8a;border-radius:8px;padding:6px;text-align:center;font-size:11px;color:#aaa}
+.pot-info b{display:block;color:#fff;font-size:14px;margin-top:2px}.pot-info .green{color:#FFC600}
+.create{width:100%;margin-top:8px;padding:11px;background:linear-gradient(90deg,#FFC600,#FF9D00);color:#000;font-weight:900;border:0;border-radius:10px;font-size:16px}
+.room-row{display:flex;justify-content:space-between;align-items:center;background:#050A1A;border:1px solid #1e3a8a;border-radius:10px;padding:8px;margin-bottom:6px}
+.room-row small{color:#aaa;line-height:1.5;font-size:11px}
+.join-btn{background:#00E676;border:0;color:#000;padding:9px 14px;border-radius:8px;font-weight:900}
+.cancel-btn{background:#e74c3c;border:0;color:#fff;padding:9px 8px;border-radius:8px;font-weight:900;font-size:11px}
+.refresh{width:100%;padding:8px;background:#1e3a8a;border:0;color:#fff;border-radius:8px;font-weight:800;margin-top:6px}
 .hidden{display:none}
 .neon-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:14px auto}
 .neon-cell{aspect-ratio:1;background:#0A1B33;border:2px solid #2a2a8a;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;cursor:pointer}
@@ -43,35 +40,30 @@ h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .neon-cell.fading{opacity:.35;animation:blink .7s infinite}
 @keyframes blink{50%{opacity:.1}}
 .timer-bar{height:10px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:10px 0}
-.timer-fill{height:100%;background:#FFC600;width:100%;transition:width .5s linear}
-.timer-fill.danger{background:#e74c3c}
+.timer-fill{height:100%;background:#FFC600;width:100%;transition:width .5s linear}.timer-fill.danger{background:#e74c3c}
 .leave{background:#e74c3c;border:0;color:#fff;padding:7px 12px;border-radius:99px;font-weight:900}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px}
-.modal-in{background:#12294A;max-width:380px;width:100%;padding:20px;border-radius:20px;border:2px solid #FFC600;text-align:center}
-.modal-in.red{border-color:#e74c3c}
+.modal-in{background:#12294A;max-width:380px;width:100%;padding:20px;border-radius:20px;border:2px solid #FFC600;text-align:center}.modal-in.red{border-color:#e74c3c}
 .mbtn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:16px;margin-top:8px}
-.green{background:#00C853;color:#fff} .teal{background:#1AB5A6;color:#fff} .grey{background:#555;color:#fff} .redbg{background:#e74c3c;color:#fff} .gold{background:#FFC600;color:#000}
-.footer{position:fixed;bottom:0;left:0;right:0;background:#050A1A;border-top:1px solid #1e3a8a;display:flex;justify-content:space-around;padding:10px 0;font-size:12px;color:#aaa;text-align:center}
-.footer b{color:#FFC600}
+.green{background:#00C853;color:#fff}.teal{background:#1AB5A6;color:#fff}.grey{background:#555;color:#fff}.redbg{background:#e74c3c;color:#fff}.gold{background:#FFC600;color:#000}
+.footer{position:fixed;bottom:0;left:0;right:0;background:#050A1A;border-top:1px solid #1e3a8a;display:flex;justify-content:space-around;padding:7px 0;font-size:12px;color:#aaa;text-align:center}.footer b{color:#FFC600}
 </style></head><body>
 <div class="card">
 <div class="topbar"><div class="logo">CENTRI <span>GAMES</span><br><small>THINK SHARP. STRIKE FIRST.</small></div><button class="lobby-btn" onclick="location.href='index.html'">🏠 LOBBY</button></div>
 <div class="title">NEON <span class="pink">VANISH</span></div>
-<div class="sub">✕ — TIC TAC TOE — ⭕</div>
 <div class="sub">Max 3 marks each • 4th kills oldest • 20s per move or you LOSE</div>
 <div class="bal">Balance: <b><span id="bal">0</span> credits</b> • <span id="who"></span></div>
 <div id="myRankTop" class="rank">Loading rank...</div>
 <div id="lobbyBox" class="box">
 <h3>🏆 CREATE POT</h3>
-<div class="stake-label">YOUR STAKE (CREDITS)</div>
-<div class="stake-input-wrap"><span style="font-size:22px">🪙</span><input id="stakeInput" type="number" inputmode="decimal" value="10" min="1" oninput="stakeTyped()" onclick="this.select()"></div>
+<div class="stake-input-wrap"><span style="font-size:18px">🪙</span><input id="stakeInput" type="number" inputmode="decimal" value="10" min="1" oninput="stakeTyped()" onclick="this.select()"></div>
 <div class="quick"><button onclick="addStake(5)">+5</button><button onclick="addStake(10)">+10</button><button onclick="addStake(20)">+20</button><button onclick="allInStake()">ALL IN</button></div>
 <div class="pad"><button onclick="padPress('1')">1</button><button onclick="padPress('2')">2</button><button onclick="padPress('3')">3</button><button onclick="padPress('4')">4</button><button onclick="padPress('5')">5</button><button onclick="padPress('6')">6</button><button onclick="padPress('7')">7</button><button onclick="padPress('8')">8</button><button onclick="padPress('9')">9</button><button onclick="padPress('.')">.</button><button onclick="padPress('0')">0</button><button class="dark" onclick="padBack()">⌫</button></div>
 <div class="pot-info"><div>🪙 Pot<b id="potLabel">20.00</b></div><div>🏆 Winner<b class="green" id="winLabel">19.60</b></div><div>🏠 House<b id="houseLabel">0.40</b></div></div>
 <button class="create" onclick="createRoom()">🏆 CREATE POT →</button>
 <div style="display:none"><span id="stakeLabel">10</span></div>
-<h3 style="margin-top:18px">🔴 OPEN POTS <span style="margin-left:auto;font-size:11px;background:#FF2E9A;padding:4px 8px;border-radius:99px">● 2 LIVE</span></h3><div id="roomsList">Loading...</div><button class="refresh" onclick="loadRooms()">↻ REFRESH</button>
-<div id="adminPotsBox" style="display:none;margin-top:16px"><h3>🔐 ADMIN — POTS</h3><div id="adminPotsList"></div><button class="refresh" onclick="loadAdminPots()">↻ REFRESH POTS</button></div>
+<h3 style="margin-top:14px">🔴 OPEN POTS</h3><div id="roomsList">Loading...</div><button class="refresh" onclick="loadRooms()">↻ REFRESH</button>
+<div id="adminPotsBox" style="display:none;margin-top:14px"><h3>🔐 ADMIN — POTS</h3><div id="adminPotsList"></div><button class="refresh" onclick="loadAdminPots()">↻ REFRESH POTS</button></div>
 </div>
 <div id="gameBox" class="box hidden">
 <div style="display:flex;justify-content:space-between;align-items:center"><b id="vsLabel"></b><button class="leave" onclick="leaveGame()">✕ LEAVE</button></div>
