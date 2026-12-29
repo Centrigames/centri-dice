@@ -1,43 +1,42 @@
-:root{--gold:#FFC600;--bg:#0A1B33;--card:#12294A;--card2:#0A1B33;--line:#1E3A5F;--teal:#1AB5A6;--muted:#aaa}
-*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
-body{margin:0;background:var(--bg);color:#fff;display:flex;justify-content:center;padding:12px}
-.card{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-.box h3{margin:0 0 8px;font-size:14px}
-input,select{width:100%;background:var(--bg);border:1px solid var(--line);color:#fff;padding:11px;border-radius:10px;font-size:16px;font-weight:700;text-align:center;outline:none;margin-bottom:8px}
-.btn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--gold);color:#111;font-weight:900;font-size:16px;cursor:pointer}
-.btn2{background:var(--teal);color:#fff}
-.btn:disabled{opacity:.5}
-.room-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:7px}
-.join-btn{background:var(--teal);border:0;color:#fff;padding:9px 14px;border-radius:99px;font-weight:900;cursor:pointer}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#071426;--bg2:#0A1B33;--card:#0D1F3C;--card2:#102646;--line:#1E3A5F;--gold:#FFC600;--teal:#1AB5A6;--text:#F4F7FB;--muted:#9FB0C3;--radius:16px}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#12325E 0,var(--bg) 55%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:14px 14px 28px}
+a{color:var(--gold)}
 .hidden{display:none!important}
-.tabs{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:4px;flex-wrap:wrap}
-.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;background:transparent;color:#888;min-width:80px;cursor:pointer}
-.tabs button.on{background:var(--gold);color:#111}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99}
-.modal-box{background:var(--card);border:1px solid #444;padding:16px;border-radius:16px;width:100%;max-width:380px}
-.topbar{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;font-size:19px}.logo span{color:var(--gold)}
-.dash-header{background:var(--bg);border:2px solid var(--teal);border-radius:16px;padding:14px;text-align:center}
-.dash-header img{max-height:72px;max-width:90%;display:block;margin:0 auto 4px;border-radius:12px}
-.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dash-btn{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 8px;text-align:center;cursor:pointer}
-.dash-btn b{font-size:16px;display:block}.dash-btn small{color:var(--muted);font-size:11px;display:block}
-.dash-btn.active{border-color:var(--gold);background:var(--line)}
-.dash-btn.gold{background:var(--gold);color:#111;border-color:var(--gold)}.dash-btn.gold small{color:#333}
-.dash-btn.green{background:#0B6E4F;border-color:var(--teal)}
-.dash-btn.orange{background:#8A4B00;border-color:#FF8C00}
-.jackpot-box{background:linear-gradient(90deg,#FF2E9A,#FF6A00);border-radius:12px;padding:12px;text-align:center}
-.stat-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.stat-num{font-size:24px;font-weight:900;color:var(--gold)}
-.status-pending{color:var(--gold);font-weight:900}.status-approved{color:var(--teal);font-weight:900}.status-rejected{color:#e74c3c;font-weight:900}
-.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.game-card{text-align:center;padding:20px 10px;border:2px solid #ffd700;cursor:pointer}
-.game-card.coming{opacity:.55;border-color:#64748b;cursor:default}
-.game-icon{font-size:40px;line-height:1}
-.game-name{font-size:18px;font-weight:900;margin-top:8px}
-.game-sub{font-size:12px;color:#aaa;margin-top:4px}
-#splash{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .5s}
+#splash{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .5s}
 #splash.hide{opacity:0;pointer-events:none}
-#splash img{width:220px;max-width:80%;border-radius:20px}
-@media(min-width:768px){body{padding:24px}.card{max-width:980px;gap:16px}.box{padding:20px;border-radius:18px}}
+#splash img{width:110px;border-radius:20px}
+.card{max-width:520px;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 14px}
+.logo{font-weight:900;letter-spacing:.5px;font-size:20px}.logo span{color:var(--gold)}
+.box{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;background:rgba(3,10,22,.82);backdrop-filter:blur(6px);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{width:100%;max-width:430px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#0E2244,#0A1B33);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+input,select,textarea{width:100%;padding:13px 14px;margin:6px 0;border-radius:12px;background:#08172E;color:var(--text);border:1px solid var(--line);outline:none;font-size:15px}
+input::placeholder{color:#7E93AB}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,198,0,.15)}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;font-weight:700}
+.btn,.btn2{width:100%;padding:14px;border:0;border-radius:13px;font-weight:900;font-size:15px;cursor:pointer;margin-top:8px}
+.btn{background:linear-gradient(180deg,#FFD84D,var(--gold));color:#111;box-shadow:0 8px 20px rgba(255,198,0,.25)}
+.btn2{background:#13294A;color:var(--text);border:1px solid var(--line)}
+.btn:active,.btn2:active{transform:scale(.99)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;background:#08172E;border:1px solid var(--line);padding:5px;border-radius:14px}
+.tabs button{flex:1;background:transparent;color:var(--muted);border:0;padding:10px 8px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--gold);color:#111}
+.dash-header{text-align:center;padding:8px 0 4px}.dash-header img{width:74px;border-radius:16px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dash-btn{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;min-height:76px}
+.dash-btn b{display:block;font-size:14px;letter-spacing:.3px}.dash-btn small{display:block;color:var(--muted);margin-top:4px;line-height:1.35}
+.dash-btn.gold{border-color:rgba(255,198,0,.55);background:linear-gradient(180deg,#2A2410,#171B2E)}
+.dash-btn.green{border-color:rgba(26,181,166,.5)}.dash-btn.orange{border-color:rgba(255,140,0,.45)}
+.dash-btn.active{border-color:var(--gold)!important;box-shadow:0 0 0 2px rgba(255,198,0,.2)}
+.jackpot-box{text-align:center;background:linear-gradient(135deg,#2A1748,#101E3E);border:1px solid #6D4AC8;border-radius:18px;padding:16px;color:#EDE7FF}
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.game-card{margin:0;text-align:center;padding:18px 12px;cursor:pointer}
+.game-card.coming{opacity:.55;cursor:default}
+.game-icon{font-size:42px;line-height:1.1}.game-name{font-weight:900;margin-top:8px;letter-spacing:.4px}.game-sub{color:var(--muted);font-size:12px;margin-top:4px}
+.room-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B1D38;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.join-btn{background:var(--gold);color:#111;border:0;padding:10px 14px;border-radius:99px;font-weight:900;cursor:pointer}
+.stat-card{background:#0B1D38;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}.stat-num{font-size:24px;font-weight:900;margin-top:4px}
+.status-approved{color:#2ECC71;font-weight:900}.status-pending{color:var(--gold);font-weight:900}.status-rejected{color:#FF5A5A;font-weight:900}
+@media(max-width:380px){.game-icon{font-size:36px}.dash-btn{padding:12px}}
