@@ -1,345 +1,149 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hex - Centri Games</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HEX - CENTRI GAMES</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{background:#0f0f1a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;text-align:center}
-h1{margin:6px 0 2px} h1 span{color:#FFC600}
-.sub{color:#aaa;font-size:13px;margin-bottom:10px}
-.card{background:#1e1e2e;border-radius:16px;padding:14px;margin:10px auto;max-width:480px;overflow:hidden}
-input{width:90%;padding:12px;border-radius:10px;border:0;background:#2a2a3a;color:#fff;margin:6px 0;font-size:15px}
-button{background:#FFC600;border:0;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;color:#000;margin:4px}
-button.sec{background:#2a2a3a;color:#fff}
-.players{display:flex;justify-content:space-between;gap:8px;margin:10px 0}
-.p{flex:1;background:#2a2a3a;border-radius:12px;padding:10px;font-size:13px}
+*{box-sizing:border-box}body{margin:0;background:#050A1A;color:#fff;font-family:Arial,sans-serif;padding-bottom:70px}
+.card{max-width:430px;margin:0 auto;padding:8px 10px}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;font-size:18px;line-height:1}.logo span{color:#FFC600}.logo small{font-size:8px;color:#aaa;letter-spacing:1px}
+.lobby-btn{background:#0A1B33;border:1px solid #00E5FF;color:#fff;padding:7px 12px;border-radius:99px;font-weight:900;font-size:12px}
+.title{text-align:center;font-size:34px;font-weight:900;margin-top:6px}.title span{color:#FFC600;text-shadow:0 0 14px #FFC600}
+.sub{text-align:center;font-size:11px;color:#aaa;margin-top:3px}
+.bal{text-align:center;margin-top:6px;font-size:13px}.bal b{color:#FFC600}
+.rank{background:#0A1B33;padding:7px;border-radius:10px;text-align:center;border:1px solid #FFC600;margin-top:7px;font-size:13px;font-weight:700}
+.box{background:linear-gradient(180deg,#0D1B3A,#08122A);border:1px solid #FFC60066;border-radius:14px;padding:10px;margin-top:8px}
+h3{margin:0 0 8px;font-size:16px}
+.stake-wrap{display:flex;align-items:center;background:#050A1A;border:1px solid #00E5FF88;border-radius:10px;padding:2px 10px}
+.stake-wrap input{flex:1;background:transparent;border:0;color:#fff;font-weight:900;text-align:center;width:100%;padding:2px;font-size:22px;outline:none}
+.code-input{width:100%;background:#050A1A;border:1px solid #00E5FF88;border-radius:10px;color:#fff;padding:12px;font-weight:900;text-align:center;text-transform:uppercase;outline:none}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.quick button{background:#0A1B33;border:1px solid #00E5FF66;color:#fff;padding:7px 0;border-radius:8px;font-weight:800}
+.quick button:last-child{background:linear-gradient(90deg,#FF2E9A,#FF6B00);border:0}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{background:#fff;border:0;color:#0A1B33;padding:9px 0;border-radius:8px;font-weight:900;font-size:16px}
+.pad .dark{background:#0A1B33;border:1px solid #2a2a8a;color:#fff}
+.toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.toggle button{background:#0A1B33;border:1px solid #2a2a8a;color:#fff;padding:10px;border-radius:10px;font-weight:900}
+.toggle button.on{background:#FFC600;color:#000;border-color:#FFC600}
+.pot-info{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pot-info div{background:#050A1A;border:1px solid #1e3a8a;border-radius:8px;padding:6px;text-align:center;font-size:11px;color:#aaa}
+.pot-info b{display:block;color:#fff;font-size:14px}.pot-info .green{color:#FFC600}
+.create{width:100%;margin-top:8px;padding:11px;background:linear-gradient(90deg,#FFC600,#FF9D00);color:#000;font-weight:900;border:0;border-radius:10px;font-size:16px}
+.sec{width:100%;margin-top:8px;padding:11px;background:#1e3a8a;color:#fff;font-weight:900;border:0;border-radius:10px}
+.room-row{display:flex;justify-content:space-between;align-items:center;background:#050A1A;border:1px solid #1e3a8a;border-radius:10px;padding:8px;margin-bottom:6px}
+.room-row small{color:#aaa;line-height:1.5;font-size:11px}
+.join-btn{background:#00E676;border:0;color:#000;padding:9px 14px;border-radius:8px;font-weight:900}
+.cancel-btn{background:#e74c3c;border:0;color:#fff;padding:9px 8px;border-radius:8px;font-weight:900;font-size:11px}
+.hidden{display:none}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.p{background:#050A1A;border:1px solid #1e3a8a;border-radius:12px;padding:10px;font-size:13px;text-align:center}
 .p.active{outline:2px solid #FFC600}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:4px}
-.dot.red{background:#ff5a4d}.dot.blue{background:#5aa2ff}
-.rankBadge{font-size:11px;color:#FFC600;font-weight:700;margin-top:3px;line-height:1.4}
-#myRankBadge{font-size:13px;color:#FFC600;font-weight:800;margin:6px 0;min-height:18px;line-height:1.5}
-#timerBar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}
-#timerFill{height:100%;background:#FFC600;width:100%}
-#timerWrap{margin:8px 0}
-#boardWrap{overflow:hidden;padding:18px 10px 14px;width:100%;background:linear-gradient(180deg,#F9DE7A,#F2C94C);border-radius:0;border:3px solid #C9A227;box-shadow:0 6px 18px rgba(0,0,0,.45)}
-#board{position:relative;margin:0 auto;line-height:0}
-#board svg{display:block;margin:0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
-.cell{stroke:#565A6B;stroke-width:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cell.empty{fill:#22242F}.cell.empty:hover{fill:#343746}
-.cell.red{fill:#FF3B30}.cell.blue{fill:#2E7DFF}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%}.red{background:#ff5a4d}.blue{background:#5aa2ff}
+.rankBadge{font-size:11px;color:#FFC600;font-weight:700}.miss{color:#FF8A80;font-weight:800;font-size:12px}
+#msg{color:#FFC600;font-weight:800;text-align:center;min-height:22px;margin:8px 0}
+.timer-bar{height:10px;background:#0A1B33;border-radius:99px;overflow:hidden;margin:8px 0}
+.timer-fill{height:100%;background:#FFC600;width:100%}
+#boardWrap{overflow:hidden;padding:18px 10px 14px;width:100%;background:linear-gradient(180deg,#F9DE7A,#F2C94C);border:3px solid #C9A227}
+#board svg{display:block;margin:0 auto}
+.cell{stroke:#565A6B;stroke-width:1.2;cursor:pointer}.cell.empty{fill:#22242F}.cell.red{fill:#FF3B30}.cell.blue{fill:#2E7DFF}
 .cell.win{stroke:#FFC600;stroke-width:3}.cell.disabled{cursor:default}
-#swapBox{display:none;background:#FFC600;color:#000;border-radius:12px;padding:12px;margin:10px 0;font-weight:700}
-#msg{color:#FFC600;font-weight:700;min-height:22px}
-.toggle{display:flex;gap:8px;justify-content:center;margin:8px}
-.toggle button{flex:1;max-width:170px}.toggle button.on{background:#FFC600;color:#000}
-.roomRow{display:flex;justify-content:space-between;align-items:center;background:#2a2a3a;border-radius:10px;padding:10px;margin:6px 0;text-align:left;font-size:14px}
-#resultModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:99;align-items:center;justify-content:center;padding:18px}
-.resultCard{background:#1e1e2e;border:2px solid #FFC600;border-radius:20px;padding:26px 20px;max-width:380px;width:100%}
-.warn{background:#3a2a00;border:1px solid #FFC600;color:#FFD84D;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.5;text-align:left}
-.miss{color:#FF8A80;font-weight:800;font-size:13px}
+#swapBox{display:none;background:#FFC600;color:#000;border-radius:12px;padding:12px;margin:10px 0;font-weight:700;text-align:center}
+#swapBox button{background:#000;color:#FFC600;border:0;padding:11px;border-radius:10px;font-weight:900;margin:4px}
+.leave{background:#e74c3c;border:0;color:#fff;padding:7px 12px;border-radius:99px;font-weight:900}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:16px}
+.modal-in{background:#12294A;max-width:380px;width:100%;padding:20px;border-radius:20px;border:2px solid #FFC600;text-align:center}.modal-in.red{border-color:#e74c3c}
+.mbtn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:16px;margin-top:8px}
+.green{background:#00C853;color:#fff}.teal{background:#1AB5A6;color:#fff}.grey{background:#555;color:#fff}.redbg{background:#e74c3c;color:#fff}.gold{background:#FFC600;color:#000}
+.footer{position:fixed;bottom:0;left:0;right:0;background:#050A1A;border-top:1px solid #1e3a8a;display:flex;justify-content:space-around;padding:7px 0;font-size:12px;color:#aaa;text-align:center;z-index:50}.footer b{color:#FFC600}
 </style></head><body>
-<h1>⬡ <span>HEX</span></h1>
-<div class="sub">Connect your two sides before your opponent connects theirs. No draws in Hex.</div>
-
-<div id="lobby" class="card">
-  <div id="myRankBadge"></div>
-  <input id="stake" type="number" value="5" placeholder="Stake (Credits)">
-  <div class="toggle">
-    <button id="btnPrivate" class="sec on" onclick="setPrivate(true)">🔒 PRIVATE<br><small>Code only</small></button>
-    <button id="btnPublic" class="sec" onclick="setPrivate(false)">🌍 PUBLIC<br><small>Anyone can join</small></button>
-  </div>
-  <div id="publicWarn" class="warn" style="display:none">⚠️ <b>PUBLIC ROOM WARNING:</b> Anyone can join this room. Check the host's Rank before joining. House takes <b>2%</b> of the pot. If you leave, your timer keeps running — <b>3 missed turns in a row = you lose by forfeit.</b></div>
-  <button onclick="createRoom()">CREATE ROOM</button>
-  <hr style="border-color:#333">
-  <input id="roomCode" placeholder="Private room code to join">
-  <br><button class="sec" onclick="joinRoom()">JOIN WITH CODE</button>
-  <h3 style="margin:16px 0 6px">🌍 Public Rooms</h3>
-  <div id="publicList"><small style="color:#aaa">Loading...</small></div>
-<button class="sec" onclick="loadPublic()">↻ Refresh</button>
-<button class="sec" onclick="location.href='index.html'">← BACK TO LOBBY</button>
+<div class="card">
+<div class="topbar"><div class="logo">CENTRI <span>GAMES</span><br><small>THINK SHARP. STRIKE FIRST.</small></div><button class="lobby-btn" onclick="location.href='index.html'">🏠 LOBBY</button></div>
+<div class="title">⬡ <span>HEX</span></div>
+<div class="sub">🔴 Top ↔ Bottom • 🔵 Left ↔ Right • No draws • 30s per move • 3 misses = forfeit</div>
+<div class="bal">Balance: <b><span id="bal">0</span> credits</b> • <span id="who"></span></div>
+<div id="myRankTop" class="rank">Loading rank...</div>
+<div id="lobbyBox" class="box">
+<h3>🏆 CREATE POT</h3>
+<div class="stake-wrap"><span>🪙</span><input id="stakeInput" type="number" value="10" min="1" oninput="stakeTyped()" onclick="this.select()"></div>
+<div class="quick"><button onclick="addStake(5)">+5</button><button onclick="addStake(10)">+10</button><button onclick="addStake(20)">+20</button><button onclick="allInStake()">ALL IN</button></div>
+<div class="pad"><button onclick="padPress('1')">1</button><button onclick="padPress('2')">2</button><button onclick="padPress('3')">3</button><button onclick="padPress('4')">4</button><button onclick="padPress('5')">5</button><button onclick="padPress('6')">6</button><button onclick="padPress('7')">7</button><button onclick="padPress('8')">8</button><button onclick="padPress('9')">9</button><button onclick="padPress('.')">.</button><button onclick="padPress('0')">0</button><button class="dark" onclick="padBack()">⌫</button></div>
+<div class="toggle"><button id="btnPrivate" class="on" onclick="setPrivate(true)">🔒 PRIVATE<br><small>Code only</small></button><button id="btnPublic" onclick="setPrivate(false)">🌍 PUBLIC<br><small>Anyone can request</small></button></div>
+<div class="pot-info"><div>🪙 Pot<b id="potLabel">20.00</b></div><div>🏆 Winner<b class="green" id="winLabel">19.60</b></div><div>🏠 House<b id="houseLabel">0.40</b></div></div>
+<button class="create" onclick="createRoom()">🏆 CREATE POT →</button>
+<h3 style="margin-top:16px">🔒 JOIN PRIVATE ROOM</h3>
+<input id="roomCode" class="code-input" placeholder="ENTER CODE">
+<button class="sec" onclick="joinByCode()">JOIN WITH CODE</button>
+<h3 style="margin-top:16px">🍯 OPEN PUBLIC POTS</h3><div id="roomsList">Loading...</div>
+<button class="sec" onclick="loadRooms()">↻ REFRESH</button>
+<div id="adminPotsBox" style="display:none;margin-top:14px"><h3>🔐 ADMIN — POTS</h3><div id="adminPotsList"></div><button class="sec" onclick="loadAdminPots()">↻ REFRESH POTS</button></div>
 </div>
-
-<div id="game" class="card" style="display:none">
-  <div class="players">
-    <div class="p" id="pRedBox"><span class="dot red"></span><span id="pRedName">-</span><div id="pRedRank" class="rankBadge"></div><small>RED • Top ↔ Bottom</small><br><span id="pRedMiss" class="miss"></span></div>
-    <div class="p" id="pBlueBox"><span class="dot blue"></span><span id="pBlueName">-</span><div id="pBlueRank" class="rankBadge"></div><small>BLUE • Left ↔ Right</small><br><span id="pBlueMiss" class="miss"></span></div>
-  </div>
-  <div><span id="roomType"></span> Room: <b id="roomLabel"></b> • Stake: <b id="stakeLabel"></b> Credits • Pot: <b id="potLabel"></b> Credits • Winner gets <b id="winLabel"></b> (after 2% house)</div>
-  <div id="msg">Waiting...</div>
-  <div id="timerWrap">⏱ <span id="timerText">30</span>s <div id="timerBar"><div id="timerFill"></div></div></div>
-  <div id="swapBox">
-    <div>⚖️ PIE RULE — Player 1 opened strong. Do you want to SWAP and take that stone + RED side?</div>
-    <button onclick="doSwap(true)">🔁 SWAP — Take RED</button>
-    <button onclick="doSwap(false)">KEEP BLUE</button>
-  </div>
-  <div id="boardWrap"><div id="board"></div></div>
-  <button class="sec" onclick="leaveRoom()">Leave (timer keeps running — 3 misses = forfeit)</button>
+<div id="gameBox" class="box hidden">
+<div style="display:flex;justify-content:space-between;align-items:center"><b id="roomLabel"></b><button class="leave" onclick="leaveGame()">✕ LEAVE</button></div>
+<div class="players">
+<div class="p" id="pRedBox"><span class="dot red"></span> <b id="pRedName">-</b><div id="pRedRank" class="rankBadge"></div><small>RED • Top ↔ Bottom</small><br><span id="pRedMiss" class="miss"></span></div>
+<div class="p" id="pBlueBox"><span class="dot blue"></span> <b id="pBlueName">-</b><div id="pBlueRank" class="rankBadge"></div><small>BLUE • Left ↔ Right</small><br><span id="pBlueMiss" class="miss"></span></div>
 </div>
-
-<div id="resultModal"><div class="resultCard">
-  <div id="resultEmoji" style="font-size:54px">🏆</div>
-  <h2 id="resultTitle">-</h2>
-  <p id="resultText" style="color:#ccc;line-height:1.6"></p>
-  <button onclick="leaveRoom()">PLAY AGAIN</button>
-  <button class="sec" onclick="document.getElementById('resultModal').style.display='none'">VIEW BOARD</button>
-</div></div>
-
+<div id="msg">Waiting...</div>
+<div id="timerWrap"><div style="text-align:center;font-size:24px;font-weight:900;color:#FFC600"><span id="timerNum">30</span>s</div><div class="timer-bar"><div id="timerFill" class="timer-fill"></div></div></div>
+<div id="swapBox">⚖️ PIE RULE — Swap and take RED + first stone?<br><button onclick="doSwap(true)">🔁 SWAP — Take RED</button><button onclick="doSwap(false)">KEEP BLUE</button></div>
+<div id="boardWrap"><div id="board"></div></div>
+<button class="sec" onclick="leaveGame()">Leave (timer keeps running — 3 misses = forfeit)</button>
+</div>
+</div>
+<div id="joinWarnModal" class="modal"><div class="modal-in red"><h2>⚠️ WARNING — READ FIRST</h2><div id="joinWarnText" style="margin:14px 0;line-height:1.7;text-align:left;font-size:14px"></div><button class="mbtn green" onclick="confirmJoin()">✅ I UNDERSTAND — SEND REQUEST</button><button class="mbtn grey" onclick="document.getElementById('joinWarnModal').style.display='none'">❌ CANCEL</button></div></div>
+<div id="joinReqModal" class="modal"><div class="modal-in"><h2>🔔 JOIN REQUEST!</h2><div id="joinReqText" style="margin:14px 0;line-height:1.7"></div><div style="font-size:28px;font-weight:900;color:#FFC600"><span id="joinReqTimer">60</span>s</div><button class="mbtn teal" onclick="acceptJoin()">✅ ACCEPT — START GAME</button><button class="mbtn redbg" onclick="declineJoin()">❌ DECLINE — REFUND THEM</button></div></div>
+<div id="resultModal" class="modal"><div class="modal-in"><div id="resultEmoji" style="font-size:60px">🏆</div><h2 id="resultTitle"></h2><div id="resultText" style="line-height:1.7"></div><button class="mbtn gold" onclick="document.getElementById('resultModal').style.display='none'">👁️ VIEW BOARD</button><button class="mbtn teal" onclick="location.href='hex.html'">🔁 BACK TO LOBBY</button></div></div>
+<div class="footer"><span onclick="localStorage.setItem('centri_tab','home');location.href='index.html'">🏠<br>Home</span><span onclick="localStorage.setItem('centri_tab','games');location.href='index.html'"><b>🎮<br>Games</b></span><span onclick="location.href='leaderboard.html'">🏆<br>Leaderboard</span><span onclick="localStorage.setItem('centri_tab','profile');location.href='index.html'">👤<br>Profile</span></div>
 <script>
-const sb=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
+const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
 const SIZE=7,MOVE_TIME=30;
-let myMomo='',myMoMo='',myName='',roomId=null,roomCode='',room=null,timerInt=null,timeLeft=MOVE_TIME,myTurn=false,isPrivate=true,resultShown=false,missHandledFor='';
-
-function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v);document.getElementById('publicWarn').style.display=v?'none':'block';}
-
-/* ===== LOGGED PLAYER - reads centri_login from main lobby ===== */
-function getUser(){
-  try{
-    let s=JSON.parse(localStorage.getItem('centri_login')||'null');
-    if(s&&s.momo)return{name:String(s.username||s.name||s.player_name||'').trim(),momo:String(s.momo).trim()};
-  }catch(e){}
-  let name=localStorage.getItem('centri_name')||localStorage.getItem('myName')||'';
-  let momo=localStorage.getItem('centri_momo')||localStorage.getItem('myMoMo')||localStorage.getItem('myMomo')||'';
-  return{name:String(name).trim(),momo:String(momo).trim()};
-}
-function saveMe(){let u=getUser();myName=u.name;myMomo=u.momo;myMoMo=myMomo;}
-window.onload=()=>{
-  saveMe();
-  if(!myMoMo){document.getElementById('myRankBadge').innerHTML='Please login from Home first → <a href="index.html" style="color:#FFC600">Go Login</a>';}
-  else{
-    document.getElementById('myRankBadge').innerHTML='✅ Logged in as '+myName+' ('+myMoMo+')<br><span id="rankLine">Loading rank...</span>';
-    showMyRankBadge();
-  }
-  loadPublic();setInterval(loadPublic,8000);
-};
-
-/* ===== RANK ===== */
-let _rankCache={};
-function cleanName(n){return (n||'').replace(' (RED)','').replace(' (YELLOW)','').replace(' - Ludo','').replace(' - Dice','').replace(' - Reversi','').replace(' - Hex','').trim();}
-function isBadName(n){if(!n)return true;let t=String(n).trim();if(!t)return true;if(t.toLowerCase()==='player')return true;if(/^\d+$/.test(t))return true;if(/^player\s*\d+$/.test(t.toLowerCase()))return true;return false;}
-function goodName(n,momo){if(!isBadName(n))return String(n).trim();return 'Player '+String(momo||'').slice(-4);}
-function ensure(map,momo,name){if(!momo)return;let clean=cleanName(name);if(!map[momo])map[momo]={momo:momo,name:goodName(clean,momo),wins:0,losses:0,won:0};else if(isBadName(map[momo].name)&&!isBadName(clean))map[momo].name=clean;}
-function recordWin(map,hostMomo,p2Momo,hostName,p2Name,hostWon,hAmt,pAmt){if(!hostMomo||!p2Momo||hostWon===null)return;ensure(map,hostMomo,hostName);ensure(map,p2Momo,p2Name);let h=Number(hAmt||0),p=Number(pAmt||0);if(hostWon){map[hostMomo].wins++;map[hostMomo].won+=h;map[p2Momo].losses++;}else{map[p2Momo].wins++;map[p2Momo].won+=p;map[hostMomo].losses++;}}
-function addDiceResult(map,r){if(r.win_type==='draw')return;let hN=r.host_name||'Player',pN=r.player2_name||'Player',h=Number(r.host_won_usd||0),p=Number(r.player2_won_usd||0),c=null,champ=r.champion||r.winner||'';if(champ===hN)c=true;else if(champ===pN)c=false;else if(r.winner_momo===r.host_momo)c=true;else if(r.winner_momo===r.player2_momo)c=false;let a=h>p?true:p>h?false:null,hw=c!==null?c:a;if(hw===null)return;recordWin(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);}
-function addLudoResult(map,r){if(r.win_type==='draw')return;let hN=cleanName(r.player1_name)||r.host_name||'Player',pN=cleanName(r.player2_name)||r.player2_name||'Player';if(isBadName(hN)&&!isBadName(r.host_name))hN=r.host_name;if(isBadName(pN)&&!isBadName(r.player2_name))pN=r.player2_name;let h=Number(r.host_won_usd||0),p=Number(r.player2_won_usd||0),c=null,champ=r.champion||'';if(champ==='RED')c=true;else if(champ==='YELLOW')c=false;else if(champ===hN)c=true;else if(champ===pN)c=false;else if(champ===r.host_name)c=true;else if(champ===r.player2_name)c=false;else if(r.winner_momo===r.host_momo)c=true;else if(r.winner_momo===r.player2_momo)c=false;let a=h>p?true:p>h?false:null,hw=c!==null?c:a;if(hw===null)return;recordWin(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);}
-function addReversiResult(map,r){if(r.win_type==='draw')return;let hN=r.host_name||cleanName(r.player1_name)||'Player',pN=r.player2_name||cleanName(r.player2_name)||'Player',h=Number(r.host_won_usd||0),p=Number(r.player2_won_usd||0),c=null,champ=r.champion||'';if(champ===hN)c=true;else if(champ===pN)c=false;else if(champ==='BLACK')c=true;else if(champ==='WHITE')c=false;else if(r.winner_momo===r.host_momo)c=true;else if(r.winner_momo===r.player2_momo)c=false;else if(r.winner==='host')c=true;else if(r.winner==='player2')c=false;else if(r.winner===r.host_momo)c=true;else if(r.winner===r.player2_momo)c=false;let a=h>p?true:p>h?false:null,hw=c!==null?c:a;if(hw===null)return;recordWin(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);}
-function addDominoesResult(map,r){let w=r.state?.winner||r.winner_momo||r.winner||r.champion||null;if(!w)return;let hw=null;if(w===r.host_momo)hw=true;else if(w===r.player2_momo)hw=false;else if(w==='host')hw=true;else if(w==='player2')hw=false;else if(w===r.host_name)hw=true;else if(w===r.player2_name)hw=false;if(hw===null)return;let wg=Math.floor(Number(r.stake||0)*2*0.98);recordWin(map,r.host_momo,r.player2_momo,r.host_name||'Player',r.player2_name||'Player',hw,hw?wg:0,!hw?wg:0);}
-function addBattleshipResult(map,r){let pot=Number(r.pot||0),house=Number(r.house??r.house_fee??r.house_fee_usd??pot*0.02),wg=Math.round((pot-house)*100)/100,hAmt=Number(r.host_won_usd??(r.winner==='host'?wg:0)),pAmt=Number(r.player2_won_usd??(r.winner==='player2'?wg:0));if(!r.host_won_usd&&!r.player2_won_usd){hAmt=r.winner==='host'?wg:0;pAmt=r.winner==='player2'?wg:0;}let c=null;if(r.winner==='host')c=true;else if(r.winner==='player2')c=false;else if(r.winner_momo===r.host_momo)c=true;else if(r.winner_momo===r.player2_momo)c=false;else if(r.winner===r.host_momo)c=true;else if(r.winner===r.player2_momo)c=false;else if(r.champion===r.host_name)c=true;else if(r.champion===r.player2_name)c=false;let a=hAmt>pAmt?true:pAmt>hAmt?false:null,hw=c!==null?c:a;if(hw===null)return;recordWin(map,r.host_momo,r.player2_momo,r.host_name||'Player',r.player2_name||'Player',hw,hAmt,pAmt);}
-function addHexResult(map,r){if(r.win_type==='draw')return;let hN=r.host_name||'Player',pN=r.player2_name||'Player',h=Number(r.host_won_usd||0),p=Number(r.player2_won_usd||0),c=null,champ=r.champion||'';if(champ===hN)c=true;else if(champ===pN)c=false;else if(r.winner_momo===r.host_momo)c=true;else if(r.winner_momo===r.player2_momo)c=false;else if(r.winner==='host')c=true;else if(r.winner==='player2')c=false;else if(champ==='RED')c=true;else if(champ==='BLUE')c=false;let a=h>p?true:p>h?false:null,hw=c!==null?c:a;if(hw===null)return;recordWin(map,r.host_momo,r.player2_momo,hN,pN,hw,h,p);}
-async function buildLeaderboardMap(){
-  let map={};
-  try{let {data}=await sb.from('dice_results').select('*').limit(1000);(data||[]).forEach(r=>addDiceResult(map,r));}catch(e){}
-  try{let {data}=await sb.from('ludo_results').select('*').limit(1000);(data||[]).forEach(r=>addLudoResult(map,r));}catch(e){}
-  try{let {data}=await sb.from('reversi_results').select('*').limit(1000);(data||[]).forEach(r=>addReversiResult(map,r));}catch(e){}
-  try{let {data}=await sb.from('dominoes_rooms').select('host_momo,player2_momo,host_name,player2_name,state,stake,host_won_usd,player2_won_usd,winner_momo,winner,champion').eq('status','finished').limit(1000);(data||[]).forEach(r=>addDominoesResult(map,r));}catch(e){}
-  try{let {data}=await sb.from('battleship_results').select('*').limit(1000);(data||[]).forEach(r=>addBattleshipResult(map,r));}catch(e){}
-  try{let {data}=await sb.from('hex_results').select('*').limit(1000);(data||[]).forEach(r=>addHexResult(map,r));}catch(e){}
-  return map;
-}
-async function getMyRank(momo){
-  if(!momo) return {wins:0,losses:0,level:'Newbie',avatar:'🐧',winRate:0,won:0,rank:0,name:'Player'};
-  if(_rankCache[momo] && Date.now()-_rankCache[momo].at<30000) return _rankCache[momo].info;
-  let map=await buildLeaderboardMap();
-  let players=Object.values(map).filter(p=>p.wins+p.losses>0);
-  players.sort((a,b)=>(b.wins-a.wins)||(b.won-a.won));
-  let me=map[momo];
-  if(!me){let info={wins:0,losses:0,level:'Newbie',avatar:'🐧',winRate:0,won:0,rank:0,name:'Player'};_rankCache[momo]={info,at:Date.now()};return info;}
-  let rank=players.findIndex(p=>p.momo===momo)+1;
-  let total=me.wins+me.losses,winRate=total?Math.round(me.wins/total*100):0;
-  let level='Newbie',avatar='🐧';
-  if(me.wins<=0){level='Newbie';avatar='🐧';}
-  else if(me.wins<=4){level='Rookie';avatar='🐺';}
-  else if(me.wins<=14){level='Rising Star';avatar='⭐';}
-  else if(me.wins<=29){level='Pro';avatar='😈';}
-  else if(me.wins<=49){level='Elite';avatar='🐉';}
-  else{level='Legend';avatar='🔥🦅';}
-  if(rank===1&&me.wins>0){level='Champion';avatar='🪙';}
-  let info={wins:me.wins,losses:me.losses,level,avatar,winRate,won:Math.round(me.won),rank,name:me.name};
-  _rankCache[momo]={info,at:Date.now()};return info;
-}
-async function showMyRankBadge(){
-  if(!myMoMo) return;
-  let r=await getMyRank(myMoMo);
-  let el=document.getElementById('rankLine')||document.getElementById('myRankBadge');
-  if(el) el.innerHTML=`${r.avatar} ${r.level} • ${r.winRate}% Win Rate • ${r.wins} Wins`;
-}
-async function rankText(momo){if(!momo)return '';let r=await getMyRank(momo);return `${r.avatar} ${r.level} • ${r.winRate}% • ${r.wins} Wins`;}
-
-/* ===== WALLET - dice_wallets first, then users ===== */
-let _walletTable='dice_wallets';
-async function getBalance(momo){
-  momo=String(momo).trim();
-  let {data}=await sb.from('dice_wallets').select('balance').eq('momo',momo).single();
-  if(data){_walletTable='dice_wallets';return Number(data.balance||0);}
-  let r=await sb.from('users').select('balance').eq('momo',momo).single();
-  if(r.data){_walletTable='users';return Number(r.data.balance||0);}
-  return null;
-}
-async function setBalance(momo,newBal){
-  await getBalance(momo);
-  await sb.from(_walletTable).update({balance:newBal}).eq('momo',String(momo).trim());
-}
-async function checkWallet(stake){
-  let bal=await getBalance(myMomo);
-  if(bal===null)return alert('Account not found for '+myName+' ('+myMomo+').\nGo back to lobby and top up first.'),false;
-  if(bal<stake){alert(`Insufficient balance.\nYou have ${bal} Credits, need ${stake} Credits.`);return false;}
-  return true;
-}
-async function deduct(momo,amount){let bal=await getBalance(momo);if(bal!==null)await setBalance(momo,bal-amount);}
-async function refund(momo,amount){let bal=await getBalance(momo);if(bal!==null)await setBalance(momo,bal+amount);}
-
-async function loadPublic(){
-  let {data}=await sb.from('hex_rooms').select('*').eq('status','waiting').eq('is_private',false).order('created_at',{ascending:false}).limit(10);
-  let el=document.getElementById('publicList');if(!el)return;
-  if(!data||!data.length){el.innerHTML='<small style="color:#aaa">No public rooms. Create one!</small>';return;}
-  let html='';
-  for(let r of data){let pot=r.stake*2,gets=Math.round((pot-pot*0.02)*100)/100,rank=await rankText(r.host_momo);html+=`<div class="roomRow"><span><b>${r.host_name}</b><br><small style="color:#FFC600;font-weight:700">${rank}</small><br><small>${r.stake} Credits • Pot ${pot} • Winner ${gets} • ${r.room_code}</small></span><button onclick="joinPublic('${r.room_code}')">JOIN</button></div>`;}
-  el.innerHTML=html;
-}
-function joinPublic(code){document.getElementById('roomCode').value=code;joinRoom();}
-
-async function createRoom(){
-  saveMe();if(!myName||!myMomo)return alert('Please login from Home first');
-  let stake=Number(document.getElementById('stake').value||5);
-  if(!(await checkWallet(stake)))return;
-  if(!confirm(`Stake ${stake} Credits?\nPot: ${stake*2} Credits\nHouse 2% • Winner gets ${Math.round((stake*2*0.98)*100)/100} Credits`))return;
-  roomCode=Math.random().toString(36).slice(2,7).toUpperCase();
-  await deduct(myMomo,stake);
-  let {data,error}=await sb.from('hex_rooms').insert({room_code:roomCode,host_momo:myMomo,host_name:myName,stake:stake,status:'waiting',is_private:isPrivate,board:Array(49).fill(0),turn_momo:myMomo,red_momo:myMomo,blue_momo:null,swap_pending:false,swap_used:false,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).select().single();
-  if(error){await refund(myMomo,stake);return alert(error.message);}
-  roomId=data.id;enterGame();
-}
-async function joinRoom(){
-  saveMe();if(!myName||!myMomo)return alert('Please login from Home first');
-  let code=document.getElementById('roomCode').value.trim().toUpperCase();
-  let {data,error}=await sb.from('hex_rooms').select('*').eq('room_code',code).eq('status','waiting').single();
-  if(error||!data)return alert('Room not found');
-  if(data.host_momo===myMomo)return alert('You cannot join your own room');
-  if(!data.is_private){let rank=await rankText(data.host_momo);if(!confirm(`⚠️ PUBLIC ROOM WARNING\nHost: ${data.host_name}\n${rank}\nStake: ${data.stake} Credits • Pot: ${data.stake*2}\nHouse 2% • Winner gets ${Math.round(data.stake*2*0.98*100)/100}\n3 missed turns = forfeit. Join?`))return;}
-  if(!(await checkWallet(Number(data.stake))))return;
-  await deduct(myMomo,Number(data.stake));
-  let {error:e2}=await sb.from('hex_rooms').update({player2_momo:myMomo,player2_name:myName,blue_momo:myMomo,status:'playing',miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',data.id);
-  if(e2){await refund(myMomo,Number(data.stake));return alert(e2.message);}
-  roomId=data.id;roomCode=code;enterGame();
-}
-function enterGame(){document.getElementById('lobby').style.display='none';document.getElementById('game').style.display='block';subscribe();}
-function subscribe(){loadRoom();sb.channel('hex-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'hex_rooms',filter:'id=eq.'+roomId},()=>loadRoom()).subscribe();}
-async function loadRoom(){
-  let {data}=await sb.from('hex_rooms').select('*').eq('id',roomId).single();if(!data)return;room=data;roomCode=room.room_code;
-  if(room.status==='finished'){stopTimer();document.getElementById('timerWrap').style.display='none';}
-  document.getElementById('roomLabel').innerText=room.room_code;
-  document.getElementById('roomType').innerText=room.is_private?'🔒 Private':'🌍 Public';
-  document.getElementById('stakeLabel').innerText=room.stake;
-  let pot=Number(room.stake||0)*2;document.getElementById('potLabel').innerText=pot;document.getElementById('winLabel').innerText=Math.round(pot*0.98*100)/100+' Credits';
-  myTurn=room.turn_momo===myMomo&&room.status==='playing'&&!room.swap_pending;
-  renderBoard();updatePlayers();updateTurn();
-}
-async function updatePlayers(){
-  let redName=room.red_momo===room.host_momo?room.host_name:room.player2_name;
-  let blueName=room.blue_momo===room.host_momo?room.host_name:room.player2_name;
-  if(!room.player2_momo){redName=room.host_name;blueName='Waiting...';}
-  document.getElementById('pRedName').innerText=redName||'-';
-  document.getElementById('pBlueName').innerText=blueName||'-';
-  document.getElementById('pRedRank').innerText=await rankText(room.red_momo);
-  document.getElementById('pBlueRank').innerText=room.blue_momo?await rankText(room.blue_momo):'';
-  let missTxt=(room.miss_count||0)>0?`⚠️ ${room.miss_count}/3 misses`:'';
-  document.getElementById('pRedMiss').innerText=room.miss_momo===room.red_momo?missTxt:'';
-  document.getElementById('pBlueMiss').innerText=room.miss_momo===room.blue_momo?missTxt:'';
-  document.getElementById('pRedBox').classList.toggle('active',room.turn_momo===room.red_momo&&room.status==='playing');
-  document.getElementById('pBlueBox').classList.toggle('active',room.turn_momo===room.blue_momo&&room.status==='playing');
-}
-function showResult(){
-  if(resultShown)return;resultShown=true;
-  let iWon=room.winner_momo===myMomo,pot=Number(room.stake||0)*2,gets=Math.round((pot-pot*0.02)*100)/100,house=Math.round(pot*0.02*100)/100;
-  document.getElementById('resultEmoji').innerText=iWon?'🏆':'😢';
-  document.getElementById('resultTitle').innerText=iWon?'YOU WIN!':room.champion+' WINS';
-  document.getElementById('resultText').innerHTML=`${room.host_name} vs ${room.player2_name||'-'}<br>Winner: <b>${room.champion}</b> (${room.winner_colour||''})<br>Stake: ${room.stake} Credits each<br>Pot: ${pot} Credits • House (2%): ${house}<br>${iWon?`You receive: <b style="color:#FFC600">+${gets} Credits</b>`:`You lost: <b>${room.stake} Credits</b>`}<br>${room.win_type==='forfeit'?'Lost by 3 missed turns':''}`;
-  document.getElementById('resultModal').style.display='flex';
-}
-function updateTurn(){
-  let msgEl=document.getElementById('msg'),swapBox=document.getElementById('swapBox');
-  if(room.status==='finished'){msgEl.innerText=room.champion?`🏆 ${room.champion} WINS!`:'Game over';swapBox.style.display='none';stopTimer();document.getElementById('timerWrap').style.display='none';showResult();return;}
-  document.getElementById('timerWrap').style.display='block';
-  if(room.status==='waiting'){msgEl.innerText=room.is_private?'🔒 Private — share code: '+room.room_code:'🌍 Public — waiting for anyone to join...';stopTimer();return;}
-  if(room.swap_pending&&room.blue_momo===myMomo){swapBox.style.display='block';msgEl.innerText='⚖️ PIE RULE: Swap or Keep?';startTimer();return;}
-  swapBox.style.display='none';
-  let turnName=room.turn_momo===room.host_momo?room.host_name:room.player2_name;
-  msgEl.innerText=room.turn_momo===myMomo?`Your move ${room.red_momo===myMomo?'🔴 RED':'🔵 BLUE'}`:`${turnName}'s move — wait`;
-  myTurn=room.turn_momo===myMomo&&room.status==='playing';startTimer();
-}
-function startTimer(){
-  stopTimer();timeLeft=MOVE_TIME;
-  if(room.move_deadline)timeLeft=Math.max(0,Math.floor((new Date(room.move_deadline).getTime()-Date.now())/1000));
-  const draw=()=>{document.getElementById('timerText').innerText=timeLeft;document.getElementById('timerFill').style.width=(timeLeft/MOVE_TIME*100)+'%';};
-  draw();
-  timerInt=setInterval(async()=>{if(room.status!=='playing')return stopTimer();timeLeft=Math.max(0,timeLeft-1);draw();if(timeLeft<=0){clearInterval(timerInt);await handleMiss();}},1000);
-}
-function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
-async function handleMiss(){
-  if(!room||room.status!=='playing')return;
-  let missedMomo=room.turn_momo,oldDeadline=room.move_deadline,key=room.id+'_'+oldDeadline;
-  if(missHandledFor===key)return;missHandledFor=key;
-  let newCount=(room.miss_momo===missedMomo)?(room.miss_count||0)+1:1;
-  if(newCount>=3){let winnerMomo=missedMomo===room.host_momo?room.player2_momo:room.host_momo;let winnerName=missedMomo===room.host_momo?room.player2_name:room.host_name;await finishGame(winnerMomo,winnerName,room.board||Array(49).fill(0),null,'forfeit');return;}
-  let nextTurn=missedMomo===room.host_momo?room.player2_momo:room.host_momo;
-  await sb.from('hex_rooms').update({miss_count:newCount,miss_momo:missedMomo,turn_momo:nextTurn,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',roomId).eq('move_deadline',oldDeadline);
-}
-function renderBoard(){
-  let boardEl=document.getElementById('board');boardEl.innerHTML='';
-  let board=room.board||Array(49).fill(0);
-  let wrapW=document.getElementById('boardWrap').clientWidth||360;
-  let w=(wrapW-36)/10,s=w/Math.sqrt(3),boardW=w*10,boardH=s*2+1.5*s*6;
-  const NS='http://www.w3.org/2000/svg';
-  let svg=document.createElementNS(NS,'svg');svg.setAttribute('width',boardW);svg.setAttribute('height',boardH);svg.setAttribute('viewBox',`0 0 ${boardW} ${boardH}`);boardEl.appendChild(svg);
-  function corners(cx,cy){let pts=[];for(let i=0;i<6;i++){let a=Math.PI/180*(60*i-90);pts.push([cx+s*Math.cos(a),cy+s*Math.sin(a)]);}return pts;}
-  let edgeLines=[];
-  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
-    let idx=r*SIZE+c,cx=w/2+c*w+r*w/2,cy=s+r*1.5*s,pts=corners(cx,cy);
-    let poly=document.createElementNS(NS,'polygon');poly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));
-    let cls='cell '+(board[idx]===1?'red':board[idx]===2?'blue':'empty');
-    if(room.winning_path&&room.winning_path.includes(idx))cls+=' win';
-    let disabled=!myTurn||board[idx]!==0||room.status!=='playing'||(room.swap_pending&&room.blue_momo===myMomo);
-    if(disabled)cls+=' disabled';poly.setAttribute('class',cls);
-    if(!disabled)poly.onclick=()=>placeStone(idx);svg.appendChild(poly);
-    if(r===0)edgeLines.push([pts[5],pts[0],'#FF5A4D'],[pts[0],pts[1],'#FF5A4D']);
-    if(r===SIZE-1)edgeLines.push([pts[4],pts[3],'#FF5A4D'],[pts[3],pts[2],'#FF5A4D']);
-    if(c===0)edgeLines.push([pts[5],pts[4],'#5AA2FF']);
-    if(c===SIZE-1)edgeLines.push([pts[1],pts[2],'#5AA2FF']);
-  }
-  edgeLines.forEach(([a,b,color])=>{let line=document.createElementNS(NS,'line');line.setAttribute('x1',a[0]);line.setAttribute('y1',a[1]);line.setAttribute('x2',b[0]);line.setAttribute('y2',b[1]);line.setAttribute('stroke',color);line.setAttribute('stroke-width','3.5');line.setAttribute('stroke-linecap','round');line.style.pointerEvents='none';svg.appendChild(line);});
-}
-async function placeStone(idx){
-  if(!myTurn)return;let board=[...(room.board||Array(49).fill(0))];if(board[idx]!==0)return;
-  let isRed=room.red_momo===myMomo;board[idx]=isRed?1:2;
-  let isFirst=board.filter(x=>x!==0).length===1;
-  let winPath=checkWin(board,isRed?1:2);
-  if(winPath)return finishGame(myMomo,myName,board,winPath);
-  let update={board:board,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()};
-  if(isFirst&&!room.swap_used){update.swap_pending=true;update.turn_momo=room.player2_momo;}
-  else update.turn_momo=room.turn_momo===room.host_momo?room.player2_momo:room.host_momo;
-  await sb.from('hex_rooms').update(update).eq('id',roomId);
-}
-async function doSwap(want){
-  if(!room.swap_pending||room.blue_momo!==myMomo)return;
-  let u={swap_pending:false,swap_used:true,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()};
-  if(want){u.red_momo=myMomo;u.blue_momo=room.host_momo;u.turn_momo=room.host_momo;}else u.turn_momo=myMomo;
-  await sb.from('hex_rooms').update(u).eq('id',roomId);
-}
-function neighbours(idx){let r=Math.floor(idx/SIZE),c=idx%SIZE,out=[];for(let[dr,dc]of[[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0]]){let nr=r+dr,nc=c+dc;if(nr>=0&&nr<SIZE&&nc>=0&&nc<SIZE)out.push(nr*SIZE+nc);}return out;}
-function checkWin(board,colour){
-  let visited=new Set(),stack=[],parent={};
-  for(let i=0;i<49;i++){if(board[i]!==colour)continue;let r=Math.floor(i/SIZE),c=i%SIZE;if((colour===1&&r===0)||(colour===2&&c===0)){stack.push(i);visited.add(i);parent[i]=-1;}}
-  while(stack.length){let cur=stack.pop(),r=Math.floor(cur/SIZE),c=cur%SIZE;
-    if(colour===1?r===SIZE-1:c===SIZE-1){let path=[],p=cur;while(p!==-1){path.push(p);p=parent[p];}return path;}
-    for(let nb of neighbours(cur))if(board[nb]===colour&&!visited.has(nb)){visited.add(nb);parent[nb]=cur;stack.push(nb);}}
-  return null;
-}
-async function finishGame(winnerMomo,winnerName,board,winPath,winType){
-  winType=winType||'win';let pot=Number(room.stake||0)*2,house=Math.round(pot*0.02*100)/100,gets=Math.round((pot-house)*100)/100;
-  let hostWon=winnerMomo===room.host_momo,winnerColour=room.red_momo===winnerMomo?'RED':'BLUE';
-  stopTimer();document.getElementById('timerWrap').style.display='none';
-  await sb.from('hex_rooms').update({status:'finished',board:board,winning_path:winPath||[],winner_momo:winnerMomo,champion:winnerName,winner_colour:winnerColour,win_type:winType}).eq('id',roomId);
-  await sb.from('hex_results').insert({room_code:room.room_code,host_momo:room.host_momo,player2_momo:room.player2_momo,host_name:room.host_name,player2_name:room.player2_name,winner_momo:winnerMomo,champion:winnerName,winner_colour:winnerColour,win_type:winType,host_won_usd:hostWon?gets:0,player2_won_usd:hostWon?0:gets,stake:room.stake,pot:pot,house:house});
-  try{await refund(winnerMomo,gets);}catch(e){}
-}
-function leaveRoom(){location.reload();}
+let myName='',myMoMo='',myBalance=0,stake=10,isPrivate=true,room=null,myTurn=false,resultShown=false;
+let pollInt=null,timerInt=null,lobbyPollInt=null,joinReqTimerInt=null,joinReqLeft=60,joinReqDeadline=0;
+let pendingCode='',myPendingCode=null,creating=false,joining=false,accepting=false,finishing=new Set(),missHandledFor='',lastKey='';
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function heartbeat(){if(!myMoMo)return;try{await supabase.from('dice_players').update({last_seen:new Date().toISOString()}).eq('momo',myMoMo)}catch(e){}}
+async function init(){let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(!s){alert('Login first');location.href='index.html';return}myMoMo=String(s.momo);myName=s.username||s.name;document.getElementById('who').textContent=myName;heartbeat();setInterval(heartbeat,15000);await loadWallet();syncStake();loadRooms();loadAdminPots();showMyRank();startLobbyPoll();setInterval(loadRooms,10000)}
+async function loadWallet(){let{data}=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();myBalance=data?Number(data.balance||0):0;document.getElementById('bal').textContent=myBalance.toFixed(2)}
+async function updateWallet(momo,delta){delta=Number(Number(delta).toFixed(2));let{data}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();if(!data)return false;let nb=Number((Number(data.balance||0)+delta).toFixed(2));if(nb<0)return false;let{data:claimed}=await supabase.from('dice_wallets').update({balance:nb}).eq('momo',momo).eq('balance',data.balance).select();if(!claimed||!claimed.length)return false;if(momo===myMoMo)loadWallet();return true}
+function setPrivate(v){isPrivate=v;document.getElementById('btnPrivate').classList.toggle('on',v);document.getElementById('btnPublic').classList.toggle('on',!v)}
+function syncStake(){stake=Math.max(0,Number(stake)||0);let i=document.getElementById('stakeInput');if(document.activeElement!==i)i.value=stake||'';document.getElementById('potLabel').textContent=(stake*2).toFixed(2);document.getElementById('winLabel').textContent=(stake*2*.98).toFixed(2);document.getElementById('houseLabel').textContent=(stake*2*.02).toFixed(2)}
+function stakeTyped(){stake=parseFloat(document.getElementById('stakeInput').value)||0;syncStake()}
+function addStake(a){stake=Number((stake+a).toFixed(2));syncStake()}
+function allInStake(){stake=Math.floor(myBalance);syncStake()}
+function padPress(d){let i=document.getElementById('stakeInput'),c=String(i.value||'');if(d==='.'&&c.includes('.'))return;if(c==='0'&&d!=='.')c='';c+=d;i.value=c;stake=parseFloat(c)||0;syncStake()}
+function padBack(){let i=document.getElementById('stakeInput');i.value=String(i.value||'').slice(0,-1);stake=parseFloat(i.value)||0;syncStake()}
+async function getRankMap(){let map={};function ensure(m,n){if(!m)return;if(!map[m])map[m]={momo:m,name:n||'Player',wins:0,losses:0,won:0}}function record(h,p,hN,pN,hw,hA,pA){if(!h||!p||hw===null)return;ensure(h,hN);ensure(p,pN);if(hw){map[h].wins++;map[h].won+=Number(hA||0);map[p].losses++}else{map[p].wins++;map[p].won+=Number(pA||0);map[h].losses++}}
+for(let t of['dice_results','ludo_results','reversi_results','hex_results','battleship_results']){try{let{data}=await supabase.from(t).select('*').limit(1000);(data||[]).forEach(r=>{if(r.win_type==='draw')return;let hN=r.host_name||'Player',pN=r.player2_name||'Player',h=Number(r.host_won_usd||0),p=Number(r.player2_won_usd||0),hw=r.champion===hN?true:r.champion===pN?false:r.winner_momo===r.host_momo?true:r.winner_momo===r.player2_momo?false:h>p?true:p>h?false:null;record(r.host_momo,r.player2_momo,hN,pN,hw,h,p)})}catch(e){}}
+try{let{data}=await supabase.from('tictactoe_results').select('*').limit(1000);(data||[]).forEach(r=>{if(!r.winner_momo)return;let hw=r.winner_momo===r.host_momo,amt=Number(r.pot||0)-Number(r.house||0);record(r.host_momo,r.player2_momo,r.host_name,r.player2_name,hw,hw?amt:0,!hw?amt:0)})}catch(e){}return map}
+function rankFromMap(map,m){let me=map[m];if(!me)return{wins:0,level:'Newbie',avatar:'🐧',winRate:0};let t=me.wins+me.losses,level='Newbie',avatar='🐧';if(me.wins>0&&me.wins<=4){level='Rookie';avatar='🐺'}else if(me.wins>4&&me.wins<=14){level='Rising Star';avatar='⭐'}else if(me.wins>14&&me.wins<=29){level='Pro';avatar='😈'}else if(me.wins>29&&me.wins<=49){level='Elite';avatar='🐉'}else if(me.wins>49){level='Legend';avatar='🔥🦅'}return{wins:me.wins,level,avatar,winRate:t?Math.round(me.wins/t*100):0}}
+async function showMyRank(){let r=rankFromMap(await getRankMap(),myMoMo);document.getElementById('myRankTop').textContent=r.avatar+' '+r.level+' • '+r.winRate+'% • '+r.wins+' Wins'}
+async function createRoom(){if(creating)return;stake=parseFloat(document.getElementById('stakeInput').value)||stake;if(stake<1)return alert('Minimum stake is 1');await loadWallet();if(myBalance<stake)return alert('Not enough. Balance: '+myBalance);if(!confirm((isPrivate?'🔒 PRIVATE':'🌍 PUBLIC')+' pot for '+stake+'?\nWinner '+(stake*2*.98).toFixed(2)+' • House 2%'))return;creating=true;if(!await updateWallet(myMoMo,-stake)){creating=false;return alert('Deduct failed, try again')}let code=Math.random().toString(36).slice(2,7).toUpperCase();let{data,error}=await supabase.from('hex_rooms').insert({room_code:code,host_momo:myMoMo,host_name:myName,stake:stake,status:'waiting',is_private:isPrivate,board:Array(49).fill(0),turn_momo:myMoMo,red_momo:myMoMo,blue_momo:null,player2_momo:null,player2_name:null,swap_pending:false,swap_used:false,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).select().single();creating=false;if(error){await updateWallet(myMoMo,stake);return alert('Create failed, refunded: '+error.message)}room=data;heartbeat();alert('✅ Pot created: '+code+(isPrivate?'\nShare this code privately':'')+'\nWait for join request');loadRooms()}
+async function loadRooms(){try{let{data}=await supabase.from('hex_rooms').select('*').eq('status','waiting').eq('is_private',false).order('created_at',{ascending:false}).limit(20);let list=document.getElementById('roomsList');let filtered=[];for(let r of(data||[])){if(r.host_momo===myMoMo){filtered.push(r);continue}let{data:h}=await supabase.from('dice_players').select('last_seen').eq('momo',r.host_momo).single();if(h&&Date.now()-new Date(h.last_seen).getTime()<30000)filtered.push(r)}if(!filtered.length){list.innerHTML='<div style="text-align:center;color:#aaa;padding:10px">No ONLINE public pots.<br><small>Create one!</small></div>';return}let map=await getRankMap();list.innerHTML=filtered.map(r=>{let rk=rankFromMap(map,r.host_momo);return`<div class="room-row"><div><b>${esc(r.host_name)} • ${esc(r.room_code)}</b><br><small>🟢 ONLINE • ${rk.avatar} ${rk.level} • ${rk.winRate}% • ${rk.wins} Wins<br>Stake ${esc(r.stake)} • Pot ${(r.stake*2).toFixed(2)} • Winner ${(r.stake*2*.98).toFixed(2)}${r.player2_momo?' • ⏳ REQUEST PENDING':''}</small></div>${r.host_momo===myMoMo?`<button class="cancel-btn" onclick="cancelMyRoom('${esc(r.room_code)}')">❌ CANCEL + REFUND</button>`:`<button class="join-btn" onclick="showJoinWarning('${esc(r.room_code)}','${esc(r.host_name)}',${Number(r.stake)})">JOIN</button>`}</div>`}).join('')}catch(e){}}
+async function cancelMyRoom(code){let{data:r}=await supabase.from('hex_rooms').select('*').eq('room_code',code).single();if(!r)return;let{data:claimed}=await supabase.from('hex_rooms').delete().eq('room_code',code).eq('host_momo',myMoMo).eq('status','waiting').select();if(!claimed||!claimed.length)return alert('Already started/cancelled');await updateWallet(r.host_momo,Number(r.stake));if(r.player2_momo)await updateWallet(r.player2_momo,Number(r.stake));alert('✅ Refunded');loadRooms()}
+async function joinByCode(){let code=document.getElementById('roomCode').value.trim().toUpperCase();if(!code)return alert('Enter code');let{data}=await supabase.from('hex_rooms').select('*').eq('room_code',code).eq('status','waiting').single();if(!data)return alert('Room not found');showJoinWarning(code,data.host_name,Number(data.stake))}
+function showJoinWarning(code,host,amt){pendingCode=code;document.getElementById('joinWarnText').innerHTML=`You are requesting to join <b>${esc(host)}</b> for <b>${amt} credits</b><br><br>⚠️ <b>JOIN REQUEST:</b> Host has 60s to ACCEPT. If they decline/timeout, you are refunded.<br><br>⚠️ <b>30s TIMER:</b> 3 missed turns in a row = you LOSE by forfeit.<br><br>⚠️ <b>PIE RULE:</b> After RED's first stone, BLUE may swap sides.<br><br>⚠️ <b>WINNER GETS ${(amt*2*.98).toFixed(2)} • HOUSE 2% = ${(amt*2*.02).toFixed(2)}</b>`;document.getElementById('joinWarnModal').style.display='flex'}
+async function confirmJoin(){if(joining)return;joining=true;document.getElementById('joinWarnModal').style.display='none';await joinRoom(pendingCode);joining=false}
+async function joinRoom(code){let{data:r}=await supabase.from('hex_rooms').select('*').eq('room_code',code).eq('status','waiting').single();if(!r)return alert('Room gone');if(r.host_momo===myMoMo)return alert('Your own pot');if(r.player2_momo)return alert('Someone already requested - wait');await loadWallet();if(myBalance<r.stake)return alert('Not enough. Balance: '+myBalance);if(!await updateWallet(myMoMo,-Number(r.stake)))return alert('Deduct failed');let{data:claimed,error}=await supabase.from('hex_rooms').update({player2_momo:myMoMo,player2_name:myName}).eq('room_code',code).eq('status','waiting').is('player2_momo',null).select();if(error||!claimed||!claimed.length){await updateWallet(myMoMo,Number(r.stake));return alert('Someone joined first - refunded')}myPendingCode=code;joinReqDeadline=Date.now()+60000;alert('✅ Request sent to '+r.host_name+'! Wait for ACCEPT (60s).');loadRooms()}
+function showJoinPopup(r){if(document.getElementById('joinReqModal').style.display==='flex')return;room=r;document.getElementById('joinReqModal').style.display='flex';document.getElementById('joinReqText').innerHTML=`<b>${esc(r.player2_name)}</b> wants to join your ${r.is_private?'🔒 PRIVATE':'🌍 PUBLIC'} pot<br>Stake <b>${esc(r.stake)}</b> • Pot <b>${(r.stake*2).toFixed(2)}</b>`;joinReqLeft=60;document.getElementById('joinReqTimer').textContent=60;clearInterval(joinReqTimerInt);joinReqTimerInt=setInterval(()=>{joinReqLeft--;document.getElementById('joinReqTimer').textContent=Math.max(0,joinReqLeft);if(joinReqLeft<=0){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';declineJoin(true)}},1000)}
+async function acceptJoin(){if(accepting||!room)return;accepting=true;clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';let{data:claimed}=await supabase.from('hex_rooms').update({status:'playing',blue_momo:room.player2_momo,red_momo:myMoMo,turn_momo:myMoMo,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',room.id).eq('status','waiting').eq('player2_momo',room.player2_momo).select();accepting=false;if(!claimed||!claimed.length)return;room=claimed[0];openGame()}
+async function declineJoin(timeout){clearInterval(joinReqTimerInt);document.getElementById('joinReqModal').style.display='none';if(!room||!room.player2_momo)return;let joiner=room.player2_momo,amt=Number(room.stake);let{data:claimed}=await supabase.from('hex_rooms').update({player2_momo:null,player2_name:null,blue_momo:null}).eq('id',room.id).eq('status','waiting').eq('player2_momo',joiner).select();if(claimed&&claimed.length){await updateWallet(joiner,amt);room=claimed[0];if(timeout)alert('⏰ 60s expired — joiner refunded. Room still stands.')}loadRooms()}
+function startLobbyPoll(){clearInterval(lobbyPollInt);lobbyPollInt=setInterval(async()=>{if(!myMoMo)return;let{data:mine}=await supabase.from('hex_rooms').select('*').eq('host_momo',myMoMo).eq('status','waiting').order('created_at',{ascending:false}).limit(1);if(mine&&mine[0]&&mine[0].player2_momo)showJoinPopup(mine[0]);if(myPendingCode){let{data:r}=await supabase.from('hex_rooms').select('*').eq('room_code',myPendingCode).single();if(!r){myPendingCode=null;alert('Room cancelled. Check balance for refund.');loadWallet()}else if(r.status==='playing'&&r.player2_momo===myMoMo){myPendingCode=null;room=r;openGame()}else if(r.status==='waiting'&&r.player2_momo!==myMoMo){myPendingCode=null;alert('❌ Host declined / timeout. Stake refunded.');loadWallet();loadRooms()}}},2000)}
+function openGame(){clearInterval(lobbyPollInt);resultShown=false;document.getElementById('lobbyBox').classList.add('hidden');document.getElementById('gameBox').classList.remove('hidden');renderAll();startPoll();startTimerUI()}
+function startPoll(){clearInterval(pollInt);pollInt=setInterval(async()=>{if(!room)return;let{data}=await supabase.from('hex_rooms').select('*').eq('id',room.id).single();if(!data)return;let key=JSON.stringify(data);if(key!==lastKey){lastKey=key;room=data;renderAll()}},1200)}
+async function renderAll(){if(!room)return;document.getElementById('roomLabel').textContent=(room.is_private?'🔒 Private ':'🌍 Public ')+room.room_code+' • Stake '+room.stake;let redName=room.red_momo===room.host_momo?room.host_name:room.player2_name,blueName=room.blue_momo===room.host_momo?room.host_name:room.player2_name;document.getElementById('pRedName').textContent=redName||'-';document.getElementById('pBlueName').textContent=blueName||'-';let map=await getRankMap(),rr=rankFromMap(map,room.red_momo),br=rankFromMap(map,room.blue_momo);document.getElementById('pRedRank').textContent=rr.avatar+' '+rr.level+' • '+rr.winRate+'% • '+rr.wins+' Wins';document.getElementById('pBlueRank').textContent=br.avatar+' '+br.level+' • '+br.winRate+'% • '+br.wins+' Wins';let miss=(room.miss_count||0)>0?'⚠️ '+room.miss_count+'/3 misses':'';document.getElementById('pRedMiss').textContent=room.miss_momo===room.red_momo?miss:'';document.getElementById('pBlueMiss').textContent=room.miss_momo===room.blue_momo?miss:'';document.getElementById('pRedBox').classList.toggle('active',room.turn_momo===room.red_momo&&room.status==='playing');document.getElementById('pBlueBox').classList.toggle('active',room.turn_momo===room.blue_momo&&room.status==='playing');myTurn=room.turn_momo===myMoMo&&room.status==='playing'&&!room.swap_pending;let msg=document.getElementById('msg'),swap=document.getElementById('swapBox');if(room.status==='finished'){msg.textContent='🏆 '+(room.champion||'')+' WINS!';swap.style.display='none';document.getElementById('timerWrap').style.display='none';showResult()}else if(room.swap_pending&&room.blue_momo===myMoMo){swap.style.display='block';msg.textContent='⚖️ PIE RULE: Swap or Keep?'}else{swap.style.display='none';let turnName=room.turn_momo===room.host_momo?room.host_name:room.player2_name;msg.textContent=myTurn?'Your move '+(room.red_momo===myMoMo?'🔴 RED':'🔵 BLUE'):turnName+"'s move — wait"}renderBoard()}
+function startTimerUI(){clearInterval(timerInt);timerInt=setInterval(async()=>{if(!room||room.status!=='playing')return;let left=room.move_deadline?Math.max(0,Math.ceil((new Date(room.move_deadline)-Date.now())/1000)):MOVE_TIME;document.getElementById('timerNum').textContent=left;document.getElementById('timerFill').style.width=(left/MOVE_TIME*100)+'%';if(left<=0)handleMiss()},500)}
+async function handleMiss(){if(!room||room.status!=='playing')return;let key=room.id+'_'+room.move_deadline;if(missHandledFor===key)return;missHandledFor=key;let missed=room.turn_momo,count=room.miss_momo===missed?(room.miss_count||0)+1:1;if(count>=3){let winner=missed===room.host_momo?room.player2_momo:room.host_momo,name=missed===room.host_momo?room.player2_name:room.host_name;return finishGame(winner,name,room.board,room.winning_path||[],'forfeit')}let next=missed===room.host_momo?room.player2_momo:room.host_momo;await supabase.from('hex_rooms').update({miss_count:count,miss_momo:missed,turn_momo:next,swap_pending:false,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()}).eq('id',room.id).eq('move_deadline',room.move_deadline)}
+function renderBoard(){let board=room.board||Array(49).fill(0),el=document.getElementById('board');el.innerHTML='';let wrapW=document.getElementById('boardWrap').clientWidth||360,w=(wrapW-36)/10,s=w/Math.sqrt(3),bw=w*10,bh=s*2+1.5*s*6;const NS='http://www.w3.org/2000/svg';let svg=document.createElementNS(NS,'svg');svg.setAttribute('width',bw);svg.setAttribute('height',bh);svg.setAttribute('viewBox',`0 0 ${bw} ${bh}`);el.appendChild(svg);function corners(cx,cy){let p=[];for(let i=0;i<6;i++){let a=Math.PI/180*(60*i-90);p.push([cx+s*Math.cos(a),cy+s*Math.sin(a)])}return p}let edges=[];for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){let idx=r*SIZE+c,cx=w/2+c*w+r*w/2,cy=s+r*1.5*s,pts=corners(cx,cy);let poly=document.createElementNS(NS,'polygon');poly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));let cls='cell '+(board[idx]===1?'red':board[idx]===2?'blue':'empty');if(room.winning_path&&room.winning_path.includes(idx))cls+=' win';let dis=!myTurn||board[idx]!==0||room.status!=='playing';if(dis)cls+=' disabled';poly.setAttribute('class',cls);if(!dis)poly.onclick=()=>placeStone(idx);svg.appendChild(poly);if(r===0)edges.push([pts[5],pts[0],'#FF5A4D'],[pts[0],pts[1],'#FF5A4D']);if(r===SIZE-1)edges.push([pts[4],pts[3],'#FF5A4D'],[pts[3],pts[2],'#FF5A4D']);if(c===0)edges.push([pts[5],pts[4],'#5AA2FF']);if(c===SIZE-1)edges.push([pts[1],pts[2],'#5AA2FF'])}edges.forEach(([a,b,col])=>{let l=document.createElementNS(NS,'line');l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);l.setAttribute('stroke',col);l.setAttribute('stroke-width','3.5');l.setAttribute('stroke-linecap','round');svg.appendChild(l)})}
+async function placeStone(idx){if(!myTurn)return;let board=[...room.board];if(board[idx])return;let isRed=room.red_momo===myMoMo;board[idx]=isRed?1:2;let first=board.filter(x=>x).length===1,win=checkWin(board,isRed?1:2);if(win)return finishGame(myMoMo,myName,board,win,'win');let u={board:board,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()};if(first&&!room.swap_used){u.swap_pending=true;u.turn_momo=room.player2_momo}else{u.turn_momo=room.turn_momo===room.host_momo?room.player2_momo:room.host_momo}await supabase.from('hex_rooms').update(u).eq('id',room.id).eq('turn_momo',myMoMo)}
+async function doSwap(want){if(!room.swap_pending||room.blue_momo!==myMoMo)return;let u={swap_pending:false,swap_used:true,miss_count:0,miss_momo:null,move_deadline:new Date(Date.now()+MOVE_TIME*1000).toISOString()};if(want){u.red_momo=myMoMo;u.blue_momo=room.host_momo;u.turn_momo=room.host_momo}else{u.turn_momo=myMoMo}await supabase.from('hex_rooms').update(u).eq('id',room.id)}
+function neighbours(i){let r=Math.floor(i/SIZE),c=i%SIZE,o=[];for(let[dr,dc]of[[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0]]){let nr=r+dr,nc=c+dc;if(nr>=0&&nr<SIZE&&nc>=0&&nc<SIZE)o.push(nr*SIZE+nc)}return o}
+function checkWin(board,col){let vis=new Set(),stack=[],par={};for(let i=0;i<49;i++){if(board[i]!==col)continue;let r=Math.floor(i/SIZE),c=i%SIZE;if((col===1&&r===0)||(col===2&&c===0)){stack.push(i);vis.add(i);par[i]=-1}}while(stack.length){let cur=stack.pop(),r=Math.floor(cur/SIZE),c=cur%SIZE;if(col===1?r===SIZE-1:c===SIZE-1){let path=[],p=cur;while(p!==-1){path.push(p);p=par[p]}return path}for(let nb of neighbours(cur))if(board[nb]===col&&!vis.has(nb)){vis.add(nb);par[nb]=cur;stack.push(nb)}}return null}
+async function finishGame(winnerMomo,winnerName,board,winPath,type){if(finishing.has(room.id))return;finishing.add(room.id);let pot=Number((room.stake*2).toFixed(2)),house=Number((pot*.02).toFixed(2)),gets=Number((pot-house).toFixed(2)),hostWon=winnerMomo===room.host_momo,colour=room.red_momo===winnerMomo?'RED':'BLUE';let{data:claimed}=await supabase.from('hex_rooms').update({status:'finished',board:board,winning_path:winPath||[],winner_momo:winnerMomo,champion:winnerName,winner_colour:colour,win_type:type}).eq('id',room.id).eq('status','playing').select();if(claimed&&claimed.length){room=claimed[0];await supabase.from('hex_results').insert({room_code:room.room_code,host_momo:room.host_momo,player2_momo:room.player2_momo,host_name:room.host_name,player2_name:room.player2_name,winner_momo:winnerMomo,champion:winnerName,winner_colour:colour,win_type:type,host_won_usd:hostWon?gets:0,player2_won_usd:hostWon?0:gets,stake:room.stake,pot:pot,house:house});await updateWallet(winnerMomo,gets)}renderAll()}
+function showResult(){if(resultShown)return;resultShown=true;let iWon=room.winner_momo===myMoMo,gets=(room.stake*2*.98).toFixed(2);document.getElementById('resultEmoji').textContent=iWon?'🏆':'😢';document.getElementById('resultTitle').textContent=iWon?'🎉 YOU WIN!':'❌ '+room.champion+' WINS';document.getElementById('resultText').innerHTML=`${esc(room.host_name)} vs ${esc(room.player2_name)}<br>Winner <b>${esc(room.champion)}</b> (${esc(room.winner_colour||'')})<br>${room.win_type==='forfeit'?'⏰ 3 missed turns<br>':''}<b style="color:#FFC600;font-size:22px">+${gets} credits</b>`;document.getElementById('resultModal').style.display='flex';loadWallet()}
+function leaveGame(){if(room&&room.status==='playing'&&!confirm('Leave? Timer keeps running, 3 misses = forfeit.'))return;location.href='hex.html'}
+async function loadAdminPots(){let{data:admin}=await supabase.from('dice_admins').select('*').eq('admin_name',myName).single();if(!admin&&myName!=='MainAdmin')return;document.getElementById('adminPotsBox').style.display='block';let{data}=await supabase.from('hex_rooms').select('*').order('created_at',{ascending:false}).limit(20);document.getElementById('adminPotsList').innerHTML=(data||[]).map(r=>`<div class="room-row"><div><b>${esc(r.room_code)} • ${esc(r.host_name)} vs ${esc(r.player2_name||'Waiting')}</b><br><small>${r.is_private?'🔒':'🌍'} Stake ${esc(r.stake)} • ${esc(r.status)}</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="join-btn" style="background:#FF8C00" onclick="adminRefund('${esc(r.room_code)}')">❌ REFUND</button><button class="join-btn" style="background:#ef4444" onclick="adminDelete('${esc(r.room_code)}')">🗑️ DELETE</button></div></div>`).join('')||'No pots'}
+async function adminRefund(code){if(!confirm('REFUND '+code+'?'))return;let{data:r}=await supabase.from('hex_rooms').select('*').eq('room_code',code).single();if(!r)return;let{data:claimed}=await supabase.from('hex_rooms').update({status:'cancelled'}).eq('room_code',code).in('status',['waiting','playing']).select();if(!claimed||!claimed.length)return alert('Already finished/refunded');await updateWallet(r.host_momo,Number(r.stake));if(r.player2_momo)await updateWallet(r.player2_momo,Number(r.stake));await supabase.from('hex_rooms').delete().eq('room_code',code);alert('✅ Refunded');loadAdminPots();loadRooms()}
+async function adminDelete(code){if(!confirm('DELETE '+code+'? NO refund.'))return;await supabase.from('hex_rooms').delete().eq('room_code',code);alert('✅ Deleted');loadAdminPots();loadRooms()}
+window.addEventListener('load',init);
 </script></body></html>
