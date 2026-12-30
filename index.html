@@ -206,4 +206,17 @@ window.addEventListener('load',()=>{
   if(t && typeof showTab==='function'){showTab(t);localStorage.removeItem('centri_tab')}
 });
 </script>
+<script>
+const _supa2 = window.supabase ? window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H") : null;
+setInterval(async()=>{
+try{
+let s=JSON.parse(localStorage.getItem('centri_login')||'null');
+if(!s||!s.momo||!_supa2) return;
+let {data}=await _supa2.from('ludo_rooms').select('*').eq('host_momo',String(s.momo)).eq('status','pending_accept').limit(1).single();
+if(data){
+if(confirm('🎲 '+data.player2_name+' wants to join your LUDO room for E'+data.stake+'\n\nGo to Ludo to ACCEPT?')) location.href='ludo.html';
+}
+}catch(e){}
+},3000);
+</script>
 </body></html>
