@@ -155,4 +155,4 @@ async function loadAdminPots(){let a=await supabase.from('dice_admins').select('
 async function adminRefund(code){if(!confirm('REFUND '+code+'?'))return;let r=await supabase.from('hex_rooms').select('*').eq('room_code',code).single();if(!r.data)return;let c=await supabase.from('hex_rooms').update({status:'cancelled'}).eq('room_code',code).in('status',['waiting','playing']).select();if(!c.data||!c.data.length)return alert('Already finished/refunded');await updateWallet(r.data.host_momo,Number(r.data.stake));if(r.data.player2_momo)await updateWallet(r.data.player2_momo,Number(r.data.stake));await supabase.from('hex_rooms').delete().eq('room_code',code);alert('✅ Refunded');loadAdminPots();loadRooms()}
 async function adminDelete(code){if(!confirm('DELETE '+code+'? NO refund.'))return;await supabase.from('hex_rooms').delete().eq('room_code',code);alert('✅ Deleted');loadAdminPots();loadRooms()}
 window.addEventListener('load',init);
-</script></body></html>
+</script></body></html> 
