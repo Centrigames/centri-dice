@@ -219,4 +219,20 @@ if(confirm('🎲 '+data.player2_name+' wants to join your LUDO room for E'+data.
 }catch(e){}
 },3000);
 </script>
+<script>
+function openFromHash(){
+  let h = location.hash.replace('#','');
+  if(!h) return;
+  let el = document.getElementById(h);
+  if(el){ el.scrollIntoView({behavior:'smooth'}); return; }
+  let btns = document.querySelectorAll('button,a');
+  for(let b of btns){
+    if(b.textContent.toLowerCase().includes(h)){
+      b.click(); break;
+    }
+  }
+}
+window.addEventListener('load', openFromHash);
+window.addEventListener('hashchange', openFromHash);
+</script>
 </body></html>
