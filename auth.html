@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CentriGames - Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:Inter,Arial,sans-serif;padding:16px}
+.wrap{max-width:420px;margin:0 auto;padding-top:28px}
+/* LOGO - like mockup */
+.logo{text-align:center;font-size:34px;font-weight:900;letter-spacing:1px;line-height:1}.logo i{font-style:normal;color:#C9A96A}
+.logo small{display:block;font-size:10px;letter-spacing:4px;color:#8A8A8A;font-weight:400;margin-top:6px}
+.sub{text-align:center;color:#8A8A8A;font-size:13px;margin:14px 0 22px;line-height:1.6}
+/* TABS - like mockup */
+.tabs{display:flex;background:#171717;border:1px solid #262626;border-radius:99px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;border:0;padding:12px;border-radius:99px;background:none;color:#8A8A8A;font-weight:800;font-size:14px}
+.tabs button.on{background:#fff;color:#000}
+/* CARD - GOLD BORDER like mockup */
+.card{background:#171717;border:1px solid #C9A96A;border-radius:20px;padding:22px}
+.card h3{margin:0 0 4px;font-size:18px}.card p{margin:0;color:#8A8A8A;font-size:13px}
+label{font-size:12px;color:#8A8A8A;display:block;margin-top:16px;letter-spacing:.5px}
+.input-wrap{position:relative;margin-top:6px}
+.input-wrap input{width:100%;padding:14px 44px 14px 14px;border-radius:12px;background:#000;color:#fff;border:1px solid #262626;font-size:16px;outline:none}
+.input-wrap input:focus{border-color:#C9A96A}
+.input-wrap .icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:16px;cursor:pointer}
+.phone-row{display:flex;gap:8px}.phone-row select{width:112px;flex-shrink:0;padding:14px;border-radius:12px;background:#000;color:#fff;border:1px solid #262626;font-size:15px}
+.btn{width:100%;padding:15px;border:0;border-radius:99px;font-weight:800;font-size:15px;margin-top:20px;cursor:pointer}
+.btn-green{background:#00C853;color:#fff}
+.btn-white{background:#fff;color:#000}
+.link{color:#C9A96A;font-size:13px;text-align:center;margin-top:14px;cursor:pointer;text-decoration:underline}
+.hint{font-size:12px;color:#8A8A8A;text-align:center;margin-top:12px;line-height:1.6}
+.badge{display:inline-block;background:#1E3A2A;color:#4ADE80;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700}
+.footer-note{text-align:center;color:#8A8A8A;font-size:12px;margin-top:20px;line-height:1.6}
+</style></head><body>
+<div class="wrap">
+<div class="logo">CENTRI<i>GAMES</i><small>BLACK • GOLD • WIN</small></div>
+<p class="sub">Bet on football. Play casino.<br>Win USDT. Cash out anytime.</p>
+
+<div class="tabs"><button id="tabLogin" class="on" onclick="switchTab('login')">LOGIN</button><button id="tabCreate" onclick="switchTab('create')">CREATE ACCOUNT</button></div>
+
+<!-- LOGIN - EXACT MOCKUP -->
+<div id="loginBox" class="card">
+<h3>Welcome back</h3><p>Login with Username + PIN</p>
+<label>USERNAME</label>
+<div class="input-wrap"><input id="loginName" placeholder="e.g. suge10" autocapitalize="off" oninput="checkUserIcon(this)"><span class="icon" id="userCheck">👤</span></div>
+<label>PIN (4 DIGITS)</label>
+<div class="input-wrap"><input id="loginPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><span class="icon" onclick="togglePin('loginPin',this)">👁️</span></div>
+<button class="btn btn-green" onclick="doLogin()">LOGIN →</button>
+<div class="link" onclick="switchTab('forgot')">Forgot PIN? Reset with phone →</div>
+<p class="hint">Login with <b style="color:#fff">Username + PIN</b> only.<br>No phone number needed.</p>
+</div>
+
+<!-- CREATE - SAME STYLE -->
+<div id="createBox" class="card" style="display:none">
+<h3>Create account</h3><p>Username + Phone + PIN</p>
+<label>USERNAME</label>
+<div class="input-wrap"><input id="newName" placeholder="e.g. suge10" autocapitalize="off"><span class="icon">👤</span></div>
+<label>PHONE NUMBER</label>
+<div class="phone-row" style="margin-top:6px">
+<select id="countryCode"><option value="+268" selected>🇸🇿 +268</option><option value="+27">🇿🇦 +27</option><option value="+263">🇿🇼 +263</option><option value="+258">🇲🇿 +258</option><option value="+267">🇧🇼 +267</option><option value="+260">🇿🇲 +260</option><option value="+44">🇬🇧 +44</option><option value="+1">🇺🇸 +1</option></select>
+<input id="newMomo" type="tel" placeholder="76123456" style="flex:1">
+</div>
+<label>CREATE PIN (4 DIGITS)</label>
+<div class="input-wrap"><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><span class="icon" onclick="togglePin('newPin',this)">👁️</span></div>
+<label>CONFIRM PIN</label>
+<div class="input-wrap"><input id="newPin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><span class="icon" onclick="togglePin('newPin2',this)">👁️</span></div>
+<button class="btn btn-white" onclick="doCreate()">CREATE ACCOUNT →</button>
+<p class="hint"><span class="badge">✓ FREE</span> • 1 Username = 1 account<br>We use your phone for withdrawals & support.</p>
+</div>
+
+<!-- FORGOT -->
+<div id="forgotBox" class="card" style="display:none">
+<h3>Reset PIN</h3><p>Username + Phone must match</p>
+<label>USERNAME</label>
+<div class="input-wrap"><input id="forgotName" placeholder="e.g. suge10" autocapitalize="off"><span class="icon">👤</span></div>
+<label>PHONE NUMBER</label>
+<div class="phone-row" style="margin-top:6px">
+<select id="forgotCode"><option value="+268" selected>🇸🇿 +268</option><option value="+27">🇿🇦 +27</option><option value="+263">🇿🇼 +263</option><option value="+258">🇲🇿 +258</option><option value="+267">🇧🇼 +267</option><option value="+260">🇿🇲 +260</option><option value="+44">🇬🇧 +44</option><option value="+1">🇺🇸 +1</option></select>
+<input id="forgotMomo" type="tel" placeholder="76123456" style="flex:1">
+</div>
+<label>NEW PIN (4 DIGITS)</label>
+<div class="input-wrap"><input id="forgotPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><span class="icon" onclick="togglePin('forgotPin',this)">👁️</span></div>
+<label>CONFIRM NEW PIN</label>
+<div class="input-wrap"><input id="forgotPin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><span class="icon" onclick="togglePin('forgotPin2',this)">👁️</span></div>
+<button class="btn btn-white" onclick="doResetPin()">RESET PIN →</button>
+<div class="link" onclick="switchTab('login')">← Back to Login</div>
+</div>
+
+<p class="footer-note">By creating an account you are 18+.<br>Play responsibly.</p>
+</div>
+
+<script>
+const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
+function switchTab(t){
+  document.getElementById('tabLogin').classList.toggle('on',t==='login');
+  document.getElementById('tabCreate').classList.toggle('on',t==='create');
+  document.getElementById('loginBox').style.display=t==='login'?'block':'none';
+  document.getElementById('createBox').style.display=t==='create'?'block':'none';
+  document.getElementById('forgotBox').style.display=t==='forgot'?'block':'none';
+  if(t==='forgot'){document.getElementById('tabLogin').classList.remove('on');document.getElementById('tabCreate').classList.remove('on')}
+}
+function togglePin(id,el){let i=document.getElementById(id);i.type=i.type==='password'?'text':'password';el.innerText=i.type==='password'?'👁️':'🙈'}
+function checkUserIcon(el){document.getElementById('userCheck').innerText=el.value.length>=3?'✅':'👤'}
+async function hashPin(pin){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('centri-'+pin));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function cleanPhone(code,num){return code+String(num).trim().replace(/\s/g,'').replace(/^0+/,'')}
+async function doCreate(){
+  let name=document.getElementById('newName').value.trim().toLowerCase();
+  let code=document.getElementById('countryCode').value, raw=document.getElementById('newMomo').value.trim();
+  let pin=document.getElementById('newPin').value, pin2=document.getElementById('newPin2').value;
+  if(!name||name.length<3) return alert('Username min 3 letters');
+  if(!/^[a-z0-9_.]+$/.test(name)) return alert('Username: letters + numbers only, no spaces');
+  if(!/^\d{7,10}$/.test(raw)) return alert('Enter phone without country code, e.g. 76123456');
+  if(!/^\d{4}$/.test(pin)) return alert('PIN must be 4 digits');
+  if(pin!==pin2) return alert('PINs do not match');
+  let phone=cleanPhone(code,raw), momo=raw;
+  let {data:exName}=await supabase.from('centri_users').select('username').ilike('username',name).single();
+  if(exName) return alert('Username "'+name+'" already taken.');
+  let {data:exPhone}=await supabase.from('centri_users').select('momo').eq('momo',momo).single();
+  if(exPhone) return alert('This phone already has an account. Tap LOGIN.');
+  let {error}=await supabase.from('centri_users').insert({momo,phone,username:name,pin_hash:await hashPin(pin)});
+  if(error) return alert(error.message);
+  await supabase.from('dice_wallets').insert({momo,player_name:name,balance:0}).catch(()=>{});
+  await supabase.from('dice_players').insert({momo,username:name,last_seen:new Date().toISOString()}).catch(()=>{});
+  localStorage.setItem('centri_login',JSON.stringify({username:name,momo,phone}));
+  alert('✅ Welcome '+name+'!'); location.href='index.html';
+}
+async function doLogin(){
+  let name=document.getElementById('loginName').value.trim().toLowerCase();
+  let pin=document.getElementById('loginPin').value;
+  if(!name) return alert('Enter username');
+  if(!/^\d{4}$/.test(pin)) return alert('Enter 4-digit PIN');
+  let {data:user}=await supabase.from('centri_users').select('*').ilike('username',name).single();
+  if(!user) return alert('No account for "'+name+'". Tap CREATE ACCOUNT.');
+  if(user.pin_hash!==await hashPin(pin)) return alert('Wrong PIN');
+  localStorage.setItem('centri_login',JSON.stringify({username:user.username,momo:user.momo,phone:user.phone||user.momo}));
+  location.href='index.html';
+}
+async function doResetPin(){
+  let name=document.getElementById('forgotName').value.trim().toLowerCase();
+  let code=document.getElementById('forgotCode').value, raw=document.getElementById('forgotMomo').value.trim();
+  let pin=document.getElementById('forgotPin').value, pin2=document.getElementById('forgotPin2').value;
+  if(!name) return alert('Enter username');
+  if(!/^\d{7,10}$/.test(raw)) return alert('Enter phone without country code');
+  if(!/^\d{4}$/.test(pin)) return alert('New PIN must be 4 digits');
+  if(pin!==pin2) return alert('PINs do not match');
+  let phone=cleanPhone(code,raw);
+  let {data:user}=await supabase.from('centri_users').select('*').ilike('username',name).single();
+  if(!user) return alert('No account for "'+name+'"');
+  if(String(user.phone)!==phone && String(user.momo)!==raw && String(user.phone)!==raw) return alert('Phone does not match this username.');
+  let {error}=await supabase.from('centri_users').update({pin_hash:await hashPin(pin)}).ilike('username',name);
+  if(error) return alert(error.message);
+  alert('✅ PIN reset! Login with new PIN now.'); switchTab('login'); document.getElementById('loginName').value=name;
+}
+if(localStorage.getItem('centri_login')) location.href='index.html';
+</script></body></html>
