@@ -3,63 +3,75 @@
 <title>CentriGames - Bet on Football | Casino</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-:root{--gold:#C9A96A;--gold2:#D4AF7A;--black:#000000;--dark:#0A0A0A;--card:#171717;--card2:#1E1E1E;--line:#262626;--line-gold:#2E2E2E;--mut:#8A8A8A;--red:#E11D48;--white:#F5F5F5}
+:root{--green:#00C853;--green2:#00A651;--gold:#C9A96A;--gold2:#D4AF7A;--black:#000;--card:#171717;--card2:#1E1E1E;--line:#262626;--mut:#8A8A8A;--red:#E11D48;--white:#F5F5F5}
 *{box-sizing:border-box}body{margin:0;background:var(--black);color:var(--white);font-family:Inter,Arial,sans-serif;padding-bottom:90px;font-size:14px}
-.header{position:sticky;top:0;z-index:100;background:#000;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
-.logo{font-weight:900;font-size:22px;letter-spacing:1px}.logo i{font-style:normal;color:var(--gold)}.logo small{display:block;font-size:8px;letter-spacing:3px;color:var(--mut)}
-.bal-box{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 12px;display:flex;gap:8px;align-items:center;font-weight:900}
-.bal-box b{color:var(--gold2)}
-.btn-dep{background:#fff;color:#000;border:0;padding:7px 12px;border-radius:99px;font-weight:700;font-size:12px}
-.nav{display:flex;background:#000;border-bottom:1px solid var(--line);position:sticky;top:53px;z-index:90;overflow-x:auto}
+/* HEADER - like mockup */
+.header{position:sticky;top:0;z-index:100;background:#000;padding:12px 12px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:22px;letter-spacing:.5px}.logo i{font-style:normal;color:var(--gold)}.logo small{display:block;font-size:8px;letter-spacing:3px;color:var(--mut);font-weight:400}
+.h-actions{display:flex;gap:6px;align-items:center}
+.bal{font-weight:800;font-size:15px}.bal b{color:var(--gold2)}
+.btn-dep{background:var(--green);color:#fff;border:0;padding:8px 14px;border-radius:99px;font-weight:800;font-size:12px}
+.btn-wd{background:transparent;color:var(--gold);border:1px solid var(--gold);padding:7px 12px;border-radius:99px;font-weight:800;font-size:12px}
+.nav{display:flex;background:#000;border-bottom:1px solid var(--line);position:sticky;top:57px;z-index:90;overflow-x:auto}
 .nav button{flex:1;white-space:nowrap;background:none;border:0;color:#ccc;padding:13px 10px;font-weight:800;font-size:13px;border-bottom:3px solid transparent}
 .nav button.on{color:var(--gold);border-bottom-color:var(--gold)}
 .nav button span{display:block;font-size:16px}
 #betsCount{font-size:10px;background:var(--gold);color:#000;border-radius:99px;padding:2px 6px;display:inline-block;min-width:18px}
-.promo{margin:12px;background:linear-gradient(135deg,#2A2A2A 0%,#171717 60%,#0A0A0A 100%);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;overflow:hidden}
-.promo h2{margin:0;font-size:20px;color:var(--gold2)}.promo p{margin:6px 0 0;color:#ccc;font-size:13px}
-.promo button{background:#fff;color:#000;border:0;padding:10px 16px;border-radius:99px;font-weight:700;margin-top:10px}
-.leagues{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
-.leagues button{background:var(--card);border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:99px;white-space:nowrap;font-weight:700}
-.leagues button.on{background:#fff;color:#000;border-color:#fff}
 .wrap{max-width:640px;margin:0 auto;padding:0 12px}
-.section-title{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center;color:var(--gold2)}
+/* PROMO - like mockup */
+.promo{margin:12px 0;background:linear-gradient(135deg,#2A2A2A 0%,#171717 60%,#0A0A0A 100%);border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden}
+.promo:after{content:"⚽";position:absolute;right:10px;top:-10px;font-size:80px;opacity:.12}
+.promo h2{margin:0;font-size:20px;color:#fff}.promo p{margin:6px 0 0;color:var(--mut);font-size:13px}
+.promo .promo-btns{display:flex;gap:8px;margin-top:14px}
+.btn-green{background:var(--green);color:#fff;border:0;padding:11px 18px;border-radius:99px;font-weight:800}
+.btn-gold-outline{background:transparent;color:var(--gold);border:1px solid var(--gold);padding:10px 16px;border-radius:99px;font-weight:800}
+/* BALANCE CARD + WITHDRAW */
+.balance-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center}
+.balance-card small{color:var(--mut);font-size:11px;letter-spacing:1px}
+.balance-card b{font-size:24px;color:var(--gold2)}
+.leagues{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.leagues button{background:var(--card);border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:99px;white-space:nowrap;font-weight:700}
+.leagues button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.section-title{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center;color:#fff}
 .live-dot{width:8px;height:8px;background:var(--red);border-radius:50%;display:inline-block;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.3}}
-.match{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.match{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
 .match-head{display:flex;justify-content:space-between;padding:10px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .match-head b{color:var(--gold2)}
 .teams{padding:12px 12px 4px}
 .team{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-weight:700;font-size:15px}
-.team span{color:#fff;font-weight:700}
 .score{font-weight:900;color:var(--gold2)}
 .odds-head{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:11px;color:var(--mut);padding:6px 0 0}
 .odds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 12px 12px}
 .odds button{background:#0A0A0A;border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px 4px;cursor:pointer}
 .odds button small{display:block;color:var(--mut);font-size:11px}
 .odds button b{color:var(--gold2);font-size:16px}
-.odds button.sel{background:var(--gold);border-color:var(--gold)}
-.odds button.sel small,.odds button.sel b{color:#000}
 .odds2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
 .odds2 button{background:#0A0A0A;border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px;cursor:pointer}
 .odds2 button b{color:var(--gold2)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .casino{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 10px;text-align:center;cursor:pointer}
 .casino div{font-size:42px}.casino b{display:block;margin-top:8px;font-size:16px;color:var(--gold2)}.casino small{color:var(--mut)}
-.slip{position:fixed;left:0;right:0;bottom:62px;background:#111;border-top:1px solid var(--gold);padding:12px;z-index:95;display:none;box-shadow:0 -10px 30px rgba(0,0,0,.8)}
+.slip{position:fixed;left:0;right:0;bottom:62px;background:#111;border-top:1px solid var(--gold);padding:12px;z-index:95;display:none}
 .slip-head{display:flex;justify-content:space-between;font-weight:900}.slip-head span{color:var(--gold2)}
 .slip-row{display:flex;gap:8px;margin-top:10px}
 .slip-row input{flex:1;background:#000;border:1px solid var(--line);color:#fff;padding:12px;border-radius:10px;font-size:16px;font-weight:900}
-.btn-bet{background:#fff;color:#000;border:0;padding:12px 20px;border-radius:99px;font-weight:700;flex:1}
+.btn-bet{background:var(--green);color:#fff;border:0;padding:12px 20px;border-radius:99px;font-weight:800;flex:1}
 .winline{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mut)}.winline b{color:var(--gold2);font-size:16px}
 .footer{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);display:flex;z-index:100}
 .footer div{flex:1;text-align:center;padding:8px 0;font-size:11px;color:var(--mut);cursor:pointer}
 .footer div.on{color:var(--gold)}
 .popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:999;align-items:center;justify-content:center;padding:16px}
 .popup-in{background:#171717;max-width:420px;width:100%;padding:20px;border-radius:16px;border:1px solid var(--line)}
+.popup-in h2{margin:0}.popup-in p{color:var(--mut);font-size:13px}
+.popup-in input{width:100%;padding:12px;border-radius:10px;background:#000;color:#fff;border:1px solid var(--line);margin:6px 0 10px;font-size:15px}
 .betrow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
 .badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900}.badge.open{background:var(--gold);color:#000}.badge.won{background:#1E3A2A;color:#4ADE80}.badge.lost{background:#333;color:#fff}
 </style></head><body>
-<div class="header"><div class="logo">CENTRI<i>GAMES</i><small>BET • WIN • CASH OUT</small></div><div class="bal-box">E <b id="bal">0.00</b> <button class="btn-dep" onclick="openCryptoDeposit()">+ DEPOSIT</button></div></div>
+<div class="header">
+<div class="logo">CENTRI<i>GAMES</i><small>BET • WIN • CASH OUT</small></div>
+<div class="h-actions"><span class="bal">E <b id="bal">0.00</b></span><button class="btn-dep" onclick="openCryptoDeposit()">+ Deposit</button><button class="btn-wd" onclick="openWithdraw()">Withdraw</button></div>
+</div>
 <div class="nav">
 <button class="on" id="navSports" onclick="showTab('sports')"><span>⚽</span>SPORTS</button>
 <button id="navLive" onclick="showTab('sports');filterLive()"><span>🔴</span>LIVE</button>
@@ -68,7 +80,9 @@
 </div>
 <div class="wrap">
 <div id="sportsTab">
-<div class="promo"><h2>⚽ Bet on Football. Win USDT.</h2><p>Premier League • La Liga • Eswatini League • Auto payout</p><button onclick="document.getElementById('matchesList').scrollIntoView()">BET NOW →</button></div>
+<div class="promo"><h2>⚽ Bet on Football. Win USDT.</h2><p>Premier League • La Liga • Eswatini League • Auto payout</p>
+<div class="promo-btns"><button class="btn-green" onclick="document.getElementById('matchesList').scrollIntoView()">BET NOW →</button><button class="btn-gold-outline" onclick="openWithdraw()">💸 Withdraw</button></div></div>
+<div class="balance-card"><div><small>YOUR BALANCE</small><br><b>E <span id="bal2">0.00</span></b></div><div style="display:flex;gap:6px"><button class="btn-dep" onclick="openCryptoDeposit()">+ Deposit</button><button class="btn-wd" onclick="openWithdraw()">Withdraw</button></div></div>
 <div class="leagues">
 <button class="on" onclick="filterLeague('all',this)">All Leagues</button>
 <button onclick="filterLeague('Premier League',this)">Premier League</button>
@@ -76,11 +90,11 @@
 <button onclick="filterLeague('Eswatini',this)">Eswatini</button>
 <button onclick="filterLeague('Champions',this)">Champions League</button>
 </div>
-<div class="section-title"><span><span class="live-dot"></span> TODAY'S MATCHES</span><span style="font-size:12px;color:#8A8A8A;font-weight:400">1 X 2</span></div>
+<div class="section-title"><span><span class="live-dot"></span> TODAY'S MATCHES</span><span style="font-size:12px;color:#8A8A8A">1 X 2</span></div>
 <div id="matchesList">Loading matches...</div>
 </div>
 <div id="casinoTab" style="display:none">
-<div class="promo"><h2>🎰 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p></div>
+<div class="promo"><h2>🎰 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p><div class="promo-btns"><button class="btn-green" onclick="location.href='ludo.html'">PLAY NOW →</button><button class="btn-gold-outline" onclick="openWithdraw()">💸 Withdraw</button></div></div>
 <div class="grid2">
 <div class="casino" onclick="location.href='ludo.html'"><div>🎲</div><b>LUDO</b><small>vs Real Player • E10+</small></div>
 <div class="casino" onclick="location.href='hex.html'"><div>⬡</div><b>HEX</b><small>vs Real Player • E10+</small></div>
@@ -94,9 +108,18 @@
 <div style="font-size:12px;color:#8A8A8A;margin-top:4px" id="slipMatch"></div>
 <div class="slip-row"><input id="slipStake" type="number" value="10" min="1" oninput="updateSlip()"><button class="btn-bet" onclick="placeBet()">PLACE BET</button></div>
 <div class="winline"><span>Possible Win</span><b id="slipWin">E0.00</b></div>
-<div style="display:flex;gap:6px;margin-top:8px"><button onclick="setStake(5)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:8px">E5</button><button onclick="setStake(10)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:8px">E10</button><button onclick="setStake(20)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:8px">E20</button><button onclick="setStake(50)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:8px">E50</button></div>
+<div style="display:flex;gap:6px;margin-top:8px"><button onclick="setStake(5)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E5</button><button onclick="setStake(10)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E10</button><button onclick="setStake(20)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E20</button><button onclick="setStake(50)" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E50</button></div>
 </div>
-<div class="popup" id="depositPopup"><div class="popup-in"><h2 style="margin:0">💰 Deposit USDT</h2><p style="color:#8A8A8A">TRC20 • Auto credit.</p><button onclick="document.getElementById('depositPopup').style.display='none'" style="width:100%;padding:12px;background:#fff;color:#000;border:0;border-radius:99px;font-weight:700">CLOSE</button></div></div>
+<!-- DEPOSIT POPUP -->
+<div class="popup" id="depositPopup"><div class="popup-in"><h2>💰 Deposit USDT</h2><p>TRC20 • Auto credit. Use your Ludo deposit for full flow.</p><button onclick="document.getElementById('depositPopup').style.display='none'" style="width:100%;padding:12px;background:#fff;color:#000;border:0;border-radius:99px;font-weight:700">Close</button></div></div>
+<!-- WITHDRAW POPUP - NEW -->
+<div class="popup" id="withdrawPopup"><div class="popup-in"><h2>💸 Withdraw USDT</h2><p>TRC20 only • Min E5 • 5-30 mins • Balance: E <span id="wdBal" style="color:#C9A96A">0.00</span></p>
+<label style="font-size:12px;color:#8A8A8A">Your USDT TRC20 Address (starts with T)</label><input id="wdAddress" placeholder="T...">
+<label style="font-size:12px;color:#8A8A8A">Amount (E)</label><input id="wdAmount" type="number" value="10" min="5">
+<div style="display:flex;gap:6px"><button onclick="document.getElementById('wdAmount').value=10" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E10</button><button onclick="document.getElementById('wdAmount').value=20" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E20</button><button onclick="document.getElementById('wdAmount').value=50" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E50</button><button onclick="document.getElementById('wdAmount').value=100" style="flex:1;background:#171717;border:1px solid #262626;color:#fff;padding:8px;border-radius:99px">E100</button></div>
+<button id="wdBtn" onclick="requestWithdraw()" style="width:100%;padding:13px;background:#00C853;color:#fff;border:0;border-radius:99px;font-weight:800;margin-top:12px">REQUEST WITHDRAWAL →</button>
+<button onclick="document.getElementById('withdrawPopup').style.display='none'" style="width:100%;padding:11px;background:#222;color:#fff;border:0;border-radius:99px;margin-top:8px">Close</button>
+</div></div>
 <div class="footer">
 <div id="footHome" class="on" onclick="showTab('sports')">🏠<br>Home</div>
 <div id="footSports" onclick="showTab('sports')">⚽<br>Sports</div>
@@ -109,28 +132,20 @@ const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supaba
 let myMoMo='',myName='',currentFilter='all',selectedBet=null,allMatches=[];
 function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:String(s.momo)}}catch(e){}return null}
 async function getBalance(m){let{data}=await supabase.from('dice_wallets').select('balance').eq('momo',m).single();return data?Number(data.balance||0):0}
-async function loadBalance(){if(!myMoMo)return;document.getElementById('bal').innerText=(await getBalance(myMoMo)).toFixed(2)}
+async function loadBalance(){if(!myMoMo)return;let b=(await getBalance(myMoMo)).toFixed(2);document.getElementById('bal').innerText=b;document.getElementById('bal2').innerText=b}
 function showTab(t){
   document.getElementById('sportsTab').style.display = t==='sports' ? 'block' : 'none';
   document.getElementById('casinoTab').style.display = t==='casino' ? 'block' : 'none';
   document.getElementById('betsTab').style.display = t==='bets' ? 'block' : 'none';
-  document.getElementById('navSports').classList.remove('on');
-  document.getElementById('navLive').classList.remove('on');
-  document.getElementById('navCasino').classList.remove('on');
-  document.getElementById('navBets').classList.remove('on');
+  document.getElementById('navSports').classList.remove('on');document.getElementById('navLive').classList.remove('on');document.getElementById('navCasino').classList.remove('on');document.getElementById('navBets').classList.remove('on');
   if(t==='sports') document.getElementById('navSports').classList.add('on');
   if(t==='casino') document.getElementById('navCasino').classList.add('on');
   if(t==='bets') document.getElementById('navBets').classList.add('on');
-  document.getElementById('footHome').classList.remove('on');
-  document.getElementById('footSports').classList.remove('on');
-  document.getElementById('footCasino').classList.remove('on');
-  document.getElementById('footBets').classList.remove('on');
-  document.getElementById('footProfile').classList.remove('on');
+  document.getElementById('footHome').classList.remove('on');document.getElementById('footSports').classList.remove('on');document.getElementById('footCasino').classList.remove('on');document.getElementById('footBets').classList.remove('on');document.getElementById('footProfile').classList.remove('on');
   if(t==='sports') document.getElementById('footSports').classList.add('on');
   if(t==='casino') document.getElementById('footCasino').classList.add('on');
   if(t==='bets') document.getElementById('footBets').classList.add('on');
-  if(t==='bets') loadMyBets();
-  window.scrollTo(0,0);
+  if(t==='bets') loadMyBets(); window.scrollTo(0,0);
 }
 function filterLeague(l,el){currentFilter=l;document.querySelectorAll('.leagues button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');renderMatches()}
 function filterLive(){currentFilter='live';renderMatches()}
@@ -148,5 +163,33 @@ function clearSlip(){selectedBet=null;document.getElementById('betslip').style.d
 async function placeBet(){let stake=parseFloat(document.getElementById('slipStake').value);if(!stake||stake<1)return alert('Min E1');let bal=await getBalance(myMoMo);if(bal<stake)return alert('Insufficient E'+bal);let{data:w}=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();let{data:ok}=await supabase.from('dice_wallets').update({balance:Number(w.balance)-stake}).eq('momo',myMoMo).eq('balance',w.balance).select();if(!ok?.length)return alert('Try again');await supabase.from('sports_bets').insert({momo:myMoMo,match_id:selectedBet.match_id,bet_type:selectedBet.bet_type,selection:selectedBet.selection,odds:selectedBet.odds,stake,potential_win:stake*selectedBet.odds,status:'open'});alert('✅ Bet placed! Win E'+(stake*selectedBet.odds).toFixed(2));clearSlip();loadBalance();loadMyBets()}
 async function loadMyBets(){if(!myMoMo)return;let{data}=await supabase.from('sports_bets').select('*,sports_matches(home_team,away_team)').eq('momo',myMoMo).order('created_at',{ascending:false}).limit(30);document.getElementById('betsCount').innerText=(data||[]).filter(b=>b.status==='open').length;document.getElementById('myBetsList').innerHTML=(data||[]).map(b=>`<div class="betrow"><b>${b.sports_matches?.home_team} vs ${b.sports_matches?.away_team}</b><br><small>${b.selection} @ ${b.odds} • Stake E${b.stake} • Potential E${b.potential_win}</small><br><span class="badge ${b.status}">${b.status.toUpperCase()}</span></div>`).join('')||'No bets yet'}
 function openCryptoDeposit(){document.getElementById('depositPopup').style.display='flex'}
+async function openWithdraw(){
+  if(!myMoMo) return alert('Login first');
+  document.getElementById('withdrawPopup').style.display='flex';
+  document.getElementById('wdBal').innerText=(await getBalance(myMoMo)).toFixed(2);
+}
+async function requestWithdraw(){
+  let addr=document.getElementById('wdAddress').value.trim();
+  let amt=parseFloat(document.getElementById('wdAmount').value);
+  if(!addr.startsWith('T')||addr.length<30) return alert('Invalid TRC20 address - must start with T');
+  if(!amt||amt<5) return alert('Min withdrawal E5');
+  let bal=await getBalance(myMoMo); if(bal<amt) return alert('Insufficient E'+bal);
+  if(!confirm(`Withdraw E${amt} USDT to:\n${addr}\n\nCannot be undone. Is address correct?`)) return;
+  document.getElementById('wdBtn').innerText='Processing...';
+  // Uses same logic as before - deduct first, then create pending row
+  // If you already deployed request-withdraw Edge Function, it will call it. Otherwise fallback to direct insert:
+  try{
+    let res=await fetch('https://dksflktmnmhehmyihvls.supabase.co/functions/v1/request-withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({momo:String(myMoMo),amount:amt,address:addr})});
+    let d=await res.json(); if(d.error) throw new Error(d.error);
+  }catch(e){
+    // Fallback - direct: deduct + insert pending, you pay manually in admin
+    let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',myMoMo).single();
+    await supabase.from('dice_wallets').update({balance:Number(w.balance)-amt}).eq('momo',myMoMo).eq('balance',w.balance);
+    await supabase.from('crypto_withdrawals').insert({momo:String(myMoMo),amount:amt,to_address:addr,status:'pending'});
+  }
+  document.getElementById('wdBtn').innerText='REQUEST WITHDRAWAL →';
+  alert('✅ Withdrawal requested! You will get USDT in 5-30 mins.');
+  document.getElementById('withdrawPopup').style.display='none'; loadBalance();
+}
 window.onload=async()=>{let u=getUser();if(u){myMoMo=u.momo;myName=u.name}loadBalance();loadMatches();loadMyBets();setInterval(loadMatches,30000)};
 </script></body></html>
