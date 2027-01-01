@@ -1,44 +1,175 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CENTRI - ADMIN DASHBOARD</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CentriGames Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
-<style>*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}body{margin:0;background:#151542;color:#fff;padding:12px;display:flex;justify-content:center}.card{width:100%;max-width:500px;display:flex;flex-direction:column;gap:10px}.box{background:#1a1a3a;border:1px solid #2a2a5a;border-radius:14px;padding:12px}input{width:100%;background:#0e0e2e;border:1px solid #2a2a5a;color:#fff;padding:11px;border-radius:10px;margin-bottom:8px;text-align:center;font-size:16px}.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#FFD700;color:#111;font-weight:900;cursor:pointer}.btn2{background:#2a2a8a;color:#fff}.btnRed{background:#ef4444;color:#fff}.tabs{display:flex;background:#0e0e2e;border-radius:12px;padding:3px;gap:4px}.tabs button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:900;background:transparent;color:#888}.tabs button.on{background:#FFD700;color:#111}.row{display:flex;justify-content:space-between;align-items:center;background:#0e0e2e;border:1px solid #2a2a5a;border-radius:12px;padding:10px;margin-bottom:7px;font-size:13px;line-height:1.5}.join-btn{background:#22c55e;border:0;color:#fff;padding:9px 12px;border-radius:99px;font-weight:900}.hidden{display:none!important}.gold{color:#FFD700}</style></head>
-<body><div class="card">
-<div class="box" style="text-align:center"><h2 style="margin:0">🔐 CENTRI ADMIN</h2><div style="font-size:12px;color:#aaa">Retail 658372 • V2 Admin Bank</div></div>
-<div id="loginBox" class="box"><input id="pin" type="password" placeholder="Admin PIN"><button class="btn" onclick="login()">UNLOCK ADMIN</button></div>
-<div id="main" class="hidden" style="display:flex;flex-direction:column;gap:10px">
-<div class="box"><b>Total Today:</b> <span id="todayTotal" class="gold">Loading...</span> • <button onclick="loadAdmin()" style="background:none;border:0;color:#FFD700;font-weight:800">↻ Refresh</button></div>
-<div class="tabs"><button id="t1" class="on" onclick="tab('pending')">⏳ Pending</button><button id="t2" onclick="tab('results')">🏁 Results</button><button id="t3" onclick="tab('payouts')">💰 Payouts</button><button id="t4" onclick="tab('block')">🚫 Block</button></div>
-<div id="pending" class="box"><h3>⏳ Pending Rooms - Need Approval</h3><div id="pendingList">Loading...</div></div>
-<div id="results" class="box hidden"><h3>🏁 Last 20 Results</h3><div id="resultsList">Loading...</div></div>
-<div id="payouts" class="box hidden"><h3>💰 Payout Confirmations</h3><div id="payoutsList">Loading...</div></div>
-<div id="block" class="box hidden"><h3>🚫 Block Player</h3><input id="bName" placeholder="Player Name"><input id="bMoMo" placeholder="MoMo Number"><input id="bReason" placeholder="Reason"><button class="btn btnRed" onclick="blockPlayer()">BLOCK PLAYER</button><div id="blockMsg" style="font-size:12px;color:#aaa;margin-top:6px"></div></div>
-</div></div>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0B0F14;color:#fff;font-family:Arial,sans-serif;padding:12px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:22px}.logo{color:#FFC600}
+.card{background:#151B24;border:1px solid #2A3545;border-radius:14px;padding:14px;margin-bottom:12px}
+label{font-size:12px;color:#8A94A6;display:block;margin-top:10px}
+input,select{width:100%;padding:11px;border-radius:10px;background:#000;color:#fff;border:1px solid #2A3545;margin-top:4px;font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;font-weight:900;margin-top:12px;cursor:pointer}
+.btn-gold{background:#FFC600;color:#000}.btn-green{background:#00A651;color:#fff}.btn-red{background:#E11D48;color:#fff}.btn-dark{background:#1C2531;color:#fff;border:1px solid #2A3545}
+.match{border-bottom:1px solid #2A3545;padding:12px 0}
+.match b{font-size:15px}.mut{color:#8A94A6;font-size:12px}
+.badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900;background:#FFC600;color:#000}
+.badge.finished{background:#333;color:#fff}.badge.live{background:#E11D48;color:#fff}
+.score{display:grid;grid-template-columns:1fr 20px 1fr;gap:6px;align-items:center;margin-top:8px}
+</style></head><body>
+<div class="wrap">
+<h1>🔐 CENTRI<span class="logo">GAMES</span> ADMIN</h1>
+
+<div class="card">
+<h3 style="margin:0">➕ Add Match</h3>
+<label>League</label>
+<select id="league">
+<option>Premier League</option><option>La Liga</option><option>Champions League</option>
+<option>Eswatini Premier League</option><option>Serie A</option><option>Bundesliga</option>
+</select>
+<div class="row"><div><label>Home Team</label><input id="home" placeholder="Man City"></div>
+<div><label>Away Team</label><input id="away" placeholder="Arsenal"></div></div>
+<label>Start Time</label><input id="start" type="datetime-local">
+<div class="row3">
+<div><label>Odds 1 Home</label><input id="oh" type="number" step="0.01" value="2.10"></div>
+<div><label>Odds X Draw</label><input id="od" type="number" step="0.01" value="3.40"></div>
+<div><label>Odds 2 Away</label><input id="oa" type="number" step="0.01" value="3.20"></div>
+</div>
+<div class="row">
+<div><label>Over 2.5</label><input id="over" type="number" step="0.01" value="1.90"></div>
+<div><label>Under 2.5</label><input id="under" type="number" step="0.01" value="1.90"></div>
+</div>
+<button class="btn btn-gold" onclick="addMatch()">ADD MATCH →</button>
+</div>
+
+<div class="card">
+<h3 style="margin:0">⚽ Matches - Settle Here</h3>
+<button class="btn btn-dark" onclick="loadMatches()">↻ REFRESH</button>
+<div id="list">Loading...</div>
+</div>
+
+<div class="card">
+<h3 style="margin:0">🎫 Open Bets</h3>
+<div id="bets">Loading...</div>
+</div>
+</div>
+
 <script>
-const supabase = window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
-function login(){ if(document.getElementById('pin').value==='658372'){document.getElementById('loginBox').classList.add('hidden');document.getElementById('main').classList.remove('hidden');loadAdmin();} else alert('Wrong PIN'); }
-function tab(t){ ['pending','results','payouts','block'].forEach((k,i)=>{ document.getElementById(k).classList.toggle('hidden',k!==t); document.getElementById('t'+(i+1)).className=k===t?'on':''; }); }
-async function loadAdmin(){
-  const {data:rooms}=await supabase.from('dice_rooms').select('*').eq('status','waiting').order('created_at',{ascending:false}).limit(20);
-  const {data:results}=await supabase.from('dice_results').select('*').order('created_at',{ascending:false}).limit(20);
-  const {data:pays}=await supabase.from('dice_payment_confirmations').select('*').order('created_at',{ascending:false}).limit(20);
-  let el=document.getElementById('pendingList');
-  el.innerHTML=!rooms||!rooms.length?'<div style="color:#aaa">No pending rooms ✅</div>':rooms.map(r=>`<div class="row"><div><b>${r.code} • ${r.host_name} vs ${r.player2_name||'?'}</b><br>Host: Tx ${r.host_tx||'?'} • MoMo ${r.host_momo||'?'}<br>P2: Tx ${r.player2_tx||'?'} • MoMo ${r.player2_momo||'?'}<br>Stake: E ${(r.stake_usd*18.5).toFixed(0)} • Pot: E ${(r.stake_usd*2*18.5).toFixed(0)}</div><button class="join-btn" onclick="approve('${r.code}')">APPROVE</button></div>`).join('');
-  el=document.getElementById('resultsList');
-  el.innerHTML=!results||!results.length?'<div style="color:#aaa">No results yet</div>':results.map(r=>`<div class="row"><div><b>${r.room_code} • Champion: ${r.champion}</b><br>${r.host_name}: E ${(r.host_won_usd*18.5).toFixed(2)} → ${r.host_momo||''}<br>${r.player2_name}: E ${(r.player2_won_usd*18.5).toFixed(2)} → ${r.player2_momo||''}<br><small>${new Date(r.created_at).toLocaleString()}</small></div></div>`).join('');
-  el=document.getElementById('payoutsList');
-  el.innerHTML=!pays||!pays.length?'<div style="color:#aaa">No payout confirmations yet</div>':pays.map(p=>`<div class="row"><div><b>${p.player_name}</b> • Room ${p.room_code}<br>E ${(p.amount_usd*18.5).toFixed(2)} • <b style="color:${p.received==='YES'?'#22c55e':'#ef4444'}">${p.received}</b><br><small>${new Date(p.created_at).toLocaleString()}</small></div></div>`).join('');
-  const today=new Date(); today.setHours(0,0,0,0);
-  const todayRes=(results||[]).filter(r=>new Date(r.created_at)>=today);
-  const total=todayRes.reduce((s,r)=>s+(r.house_fee_usd||0),0);
-  document.getElementById('todayTotal').textContent='House E '+(total*18.5).toFixed(2)+' • '+todayRes.length+' games';
+const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
+// Simple protection - change this password
+const ADMIN_PASS = "centri123";
+if(sessionStorage.getItem('centri_admin')!=='1'){
+  let p=prompt('Admin password:');
+  if(p!==ADMIN_PASS){document.body.innerHTML='<h2 style="text-align:center;margin-top:50px">❌ Wrong password</h2>';throw new Error('blocked')}
+  sessionStorage.setItem('centri_admin','1');
 }
-async function approve(code){
-  await supabase.from('dice_rooms').update({status:'approved'}).eq('code',code);
-  // Also broadcast to players live so they start instantly
-  try{ const ch=supabase.channel('dice-battle-'+code); await ch.subscribe(); await ch.send({type:'broadcast',event:'admin-approved',payload:{code}}); setTimeout(()=>ch.unsubscribe(),2000); }catch(e){}
-  alert('Approved '+code); loadAdmin();
+
+async function addMatch(){
+  let home=document.getElementById('home').value.trim(), away=document.getElementById('away').value.trim();
+  let start=document.getElementById('start').value;
+  if(!home||!away||!start) return alert('Fill teams + time');
+  let {error}=await supabase.from('sports_matches').insert({
+    league:document.getElementById('league').value,
+    home_team:home, away_team:away,
+    start_time:new Date(start).toISOString(),
+    status:'upcoming',
+    odds_home:parseFloat(document.getElementById('oh').value),
+    odds_draw:parseFloat(document.getElementById('od').value),
+    odds_away:parseFloat(document.getElementById('oa').value),
+    odds_over:parseFloat(document.getElementById('over').value),
+    odds_under:parseFloat(document.getElementById('under').value)
+  });
+  if(error) return alert(error.message);
+  alert('✅ Match added'); loadMatches();
 }
-async function blockPlayer(){ const n=document.getElementById('bName').value.trim(); const m=document.getElementById('bMoMo').value.trim(); const reason=document.getElementById('bReason').value.trim()||'Blocked by Admin'; if(!n&&!m) return alert('Enter name or MoMo'); const {error}=await supabase.from('blocked_players').insert({player_name:n||null,momo:m||null,reason}); if(error) document.getElementById('blockMsg').textContent='Failed: '+error.message; else document.getElementById('blockMsg').textContent='✅ Blocked '+ (n||m); }
-setInterval(()=>{ if(!document.getElementById('main').classList.contains('hidden')) loadAdmin(); },10000);
+
+async function loadMatches(){
+  let {data}=await supabase.from('sports_matches').select('*').order('start_time',{ascending:false}).limit(30);
+  document.getElementById('list').innerHTML=(data||[]).map(m=>`
+  <div class="match">
+    <span class="badge ${m.status}">${m.status.toUpperCase()}</span>
+    <span class="mut">${m.league} • ${new Date(m.start_time).toLocaleString()}</span><br>
+    <b>${m.home_team} vs ${m.away_team}</b>
+    <span class="mut">Odds ${m.odds_home} / ${m.odds_draw} / ${m.odds_away}</span>
+    ${m.status!=='finished'?`
+    <div class="score">
+      <input id="hs_${m.id}" type="number" value="${m.home_score||0}" placeholder="Home goals">
+      <span style="text-align:center">-</span>
+      <input id="as_${m.id}" type="number" value="${m.away_score||0}" placeholder="Away goals">
+    </div>
+    <div class="row">
+      <button class="btn btn-dark" onclick="setLive('${m.id}')">🔴 SET LIVE</button>
+      <button class="btn btn-green" onclick="settle('${m.id}','${m.home_team}','${m.away_team}')">✅ SETTLE & PAY</button>
+    </div>
+    <button class="btn btn-red" onclick="deleteMatch('${m.id}')">🗑️ DELETE</button>
+    `:`<div class="mut" style="margin-top:6px">Final: ${m.home_score} - ${m.away_score} • Settled</div>`}
+  </div>`).join('')||'No matches';
+  loadBets();
+}
+
+async function loadBets(){
+  let {data}=await supabase.from('sports_bets').select('*,sports_matches(home_team,away_team)').eq('status','open').order('created_at',{ascending:false}).limit(50);
+  document.getElementById('bets').innerHTML=(data||[]).map(b=>`
+    <div class="match"><b>${b.sports_matches?.home_team} vs ${b.sports_matches?.away_team}</b><br>
+    <span class="mut">${b.momo} • ${b.selection} @ ${b.odds} • Stake E${b.stake} • Win E${b.potential_win}</span></div>
+  `).join('')||'No open bets';
+}
+
+async function setLive(id){
+  let hs=parseInt(document.getElementById('hs_'+id).value)||0;
+  let as=parseInt(document.getElementById('as_'+id).value)||0;
+  await supabase.from('sports_matches').update({status:'live',home_score:hs,away_score:as}).eq('id',id);
+  alert('🔴 Live updated'); loadMatches();
+}
+
+async function deleteMatch(id){
+  if(!confirm('Delete match? Open bets will NOT be refunded automatically.'))return;
+  await supabase.from('sports_matches').delete().eq('id',id);
+  loadMatches();
+}
+
+async function settle(id,home,away){
+  let hs=parseInt(document.getElementById('hs_'+id).value);
+  let as=parseInt(document.getElementById('as_'+id).value);
+  if(isNaN(hs)||isNaN(as)) return alert('Enter final score');
+  if(!confirm(`Settle ${home} ${hs}-${as} ${away}?\nWinners will be paid automatically.`))return;
+
+  // 1. Claim match - only settle once
+  let {data:claimed}=await supabase.from('sports_matches')
+    .update({status:'finished',home_score:hs,away_score:as})
+    .eq('id',id).neq('status','finished').select();
+  if(!claimed?.length) return alert('Already settled');
+
+  // 2. Work out result
+  let result1x2 = hs>as ? 'home' : hs<as ? 'away' : 'draw';
+  let resultOU = (hs+as) > 2.5 ? 'over' : 'under';
+
+  // 3. Get open bets
+  let {data:bets}=await supabase.from('sports_bets').select('*').eq('match_id',id).eq('status','open');
+  let won=0, lost=0, paid=0;
+
+  for(let b of bets||[]){
+    let isWin = (b.bet_type==='1x2' && b.selection===result1x2) ||
+                (b.bet_type==='over_under' && b.selection===resultOU);
+
+    // Claim bet first - prevents double pay
+    let {data:ok}=await supabase.from('sports_bets')
+      .update({status:isWin?'won':'lost'}).eq('id',b.id).eq('status','open').select();
+    if(!ok?.length) continue;
+
+    if(isWin){
+      won++; paid+=Number(b.potential_win);
+      let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',b.momo).single();
+      if(w) await supabase.from('dice_wallets')
+        .update({balance:Number(w.balance)+Number(b.potential_win)})
+        .eq('momo',b.momo).eq('balance',w.balance);
+    } else lost++;
+  }
+  alert(`✅ Settled ${hs}-${as}\nWon: ${won} bets (paid E${paid.toFixed(2)})\nLost: ${lost} bets`);
+  loadMatches();
+}
+
+loadMatches();
 </script></body></html>
