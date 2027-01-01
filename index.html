@@ -14,6 +14,7 @@
 .nav button{flex:1;white-space:nowrap;background:none;border:0;color:#fff;padding:13px 10px;font-weight:800;font-size:13px;border-bottom:3px solid transparent}
 .nav button.on{color:var(--yellow);border-bottom-color:var(--yellow)}
 .nav button span{display:block;font-size:16px}
+#betsCount{font-size:10px;background:#FFC600;color:#000;border-radius:99px;padding:2px 6px;display:inline-block;min-width:18px}
 .promo{margin:12px;background:linear-gradient(90deg,#00A651,#00C853);border-radius:14px;padding:16px;position:relative;overflow:hidden}
 .promo:after{content:"⚽";position:absolute;right:10px;top:-10px;font-size:80px;opacity:.2}
 .promo h2{margin:0;font-size:20px}.promo p{margin:6px 0 0;opacity:.9;font-size:13px}
@@ -60,9 +61,9 @@
 <div class="header"><div class="logo">CENTRI<i>GAMES</i><small>BET • WIN • CASH OUT</small></div><div class="bal-box">E <b id="bal">0.00</b> <button class="btn-dep" onclick="openCryptoDeposit()">+ DEPOSIT</button></div></div>
 <div class="nav">
 <button class="on" id="navSports" onclick="showTab('sports')"><span>⚽</span>SPORTS</button>
-<button onclick="showTab('sports');filterLive()"><span>🔴</span>LIVE</button>
-<button id="navCasino" onclick="showTab('casino')"><span>🎲</span>CASINO</button>
-<button id="navBets" onclick="showTab('bets')"><span>🎫</span>MY BETS <span id="betsCount" style="font-size:11px;background:#FFC600;color:#000;border-radius:99px;padding:1px 6px">0</span></button>
+<button id="navLive" onclick="showTab('sports');filterLive()"><span>🔴</span>LIVE</button>
+<button id="navCasino" onclick="showTab('casino')"><span>🎰</span>CASINO</button>
+<button id="navBets" onclick="showTab('bets')"><span>🎫</span>MY BETS <span id="betsCount">0</span></button>
 </div>
 <div class="wrap">
 <div id="sportsTab">
@@ -78,7 +79,7 @@
 <div id="matchesList">Loading matches...</div>
 </div>
 <div id="casinoTab" style="display:none">
-<div class="promo" style="background:linear-gradient(90deg,#7C3AED,#DB2777)"><h2>🎲 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p></div>
+<div class="promo" style="background:linear-gradient(90deg,#7C3AED,#DB2777)"><h2>🎰 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p></div>
 <div class="grid2">
 <div class="casino" onclick="location.href='ludo.html'"><div>🎲</div><b>LUDO</b><small>vs Real Player • E10+</small></div>
 <div class="casino" onclick="location.href='hex.html'"><div>⬡</div><b>HEX</b><small>vs Real Player • E10+</small></div>
@@ -95,14 +96,41 @@
 <div style="display:flex;gap:6px;margin-top:8px"><button onclick="setStake(5)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E5</button><button onclick="setStake(10)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E10</button><button onclick="setStake(20)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E20</button><button onclick="setStake(50)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E50</button></div>
 </div>
 <div class="popup" id="depositPopup"><div class="popup-in"><h2 style="margin:0">💰 Deposit USDT</h2><p style="color:#8A94A6">TRC20 • Auto credit.</p><button onclick="document.getElementById('depositPopup').style.display='none'" style="width:100%;padding:12px;background:#222;color:#fff;border:0;border-radius:10px;font-weight:900">CLOSE</button></div></div>
-<div class="footer"><div class="on" onclick="showTab('sports')">🏠<br>Home</div><div onclick="showTab('sports')">⚽<br>Sports</div><div onclick="showTab('casino')">🎲<br>Casino</div><div onclick="showTab('bets')">🎫<br>My Bets</div><div>👤<br>Profile</div></div>
+<div class="footer">
+<div id="footHome" class="on" onclick="showTab('sports')">🏠<br>Home</div>
+<div id="footSports" onclick="showTab('sports')">⚽<br>Sports</div>
+<div id="footCasino" onclick="showTab('casino')">🎰<br>Casino</div>
+<div id="footBets" onclick="showTab('bets')">🎫<br>My Bets</div>
+<div id="footProfile" onclick="alert('Profile coming')">👤<br>Profile</div>
+</div>
 <script>
 const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
 let myMoMo='',myName='',currentFilter='all',selectedBet=null,allMatches=[];
 function getUser(){try{let s=JSON.parse(localStorage.getItem('centri_login')||'null');if(s&&s.momo)return{name:s.username||s.name,momo:String(s.momo)}}catch(e){}return null}
 async function getBalance(m){let{data}=await supabase.from('dice_wallets').select('balance').eq('momo',m).single();return data?Number(data.balance||0):0}
 async function loadBalance(){if(!myMoMo)return;document.getElementById('bal').innerText=(await getBalance(myMoMo)).toFixed(2)}
-function showTab(t){['sports','casino','bets'].forEach(x=>document.getElementById(x+'Tab').style.display=x===t?'block':'none');if(t==='bets')loadMyBets()}
+function showTab(t){
+  document.getElementById('sportsTab').style.display = t==='sports' ? 'block' : 'none';
+  document.getElementById('casinoTab').style.display = t==='casino' ? 'block' : 'none';
+  document.getElementById('betsTab').style.display = t==='bets' ? 'block' : 'none';
+  document.getElementById('navSports').classList.remove('on');
+  document.getElementById('navLive').classList.remove('on');
+  document.getElementById('navCasino').classList.remove('on');
+  document.getElementById('navBets').classList.remove('on');
+  if(t==='sports') document.getElementById('navSports').classList.add('on');
+  if(t==='casino') document.getElementById('navCasino').classList.add('on');
+  if(t==='bets') document.getElementById('navBets').classList.add('on');
+  document.getElementById('footHome').classList.remove('on');
+  document.getElementById('footSports').classList.remove('on');
+  document.getElementById('footCasino').classList.remove('on');
+  document.getElementById('footBets').classList.remove('on');
+  document.getElementById('footProfile').classList.remove('on');
+  if(t==='sports') document.getElementById('footSports').classList.add('on');
+  if(t==='casino') document.getElementById('footCasino').classList.add('on');
+  if(t==='bets') document.getElementById('footBets').classList.add('on');
+  if(t==='bets') loadMyBets();
+  window.scrollTo(0,0);
+}
 function filterLeague(l,el){currentFilter=l;document.querySelectorAll('.leagues button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');renderMatches()}
 function filterLive(){currentFilter='live';renderMatches()}
 async function loadMatches(){let{data}=await supabase.from('sports_matches').select('*').in('status',['upcoming','live']).order('start_time',{ascending:true});allMatches=data||[];renderMatches()}
