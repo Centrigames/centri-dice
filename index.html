@@ -3,62 +3,63 @@
 <title>CentriGames - Bet on Football | Casino</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-:root{--green:#00A651;--yellow:#FFC600;--dark:#0B0F14;--card:#151B24;--card2:#1C2531;--line:#2A3545;--mut:#8A94A6;--red:#E11D48}
-*{box-sizing:border-box}body{margin:0;background:var(--dark);color:#fff;font-family:Inter,Arial,sans-serif;padding-bottom:90px;font-size:14px}
-.header{position:sticky;top:0;z-index:100;background:#000;border-bottom:3px solid var(--yellow);display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
-.logo{font-weight:900;font-size:22px}.logo i{font-style:normal;color:var(--yellow)}.logo small{display:block;font-size:8px;letter-spacing:3px;color:var(--mut)}
-.bal-box{background:#1A222E;border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 12px;display:flex;gap:8px;align-items:center;font-weight:900}
-.bal-box b{color:var(--yellow)}
-.btn-dep{background:var(--yellow);color:#000;border:0;padding:7px 12px;border-radius:99px;font-weight:900;font-size:12px}
-.nav{display:flex;background:#11161D;border-bottom:1px solid var(--line);position:sticky;top:53px;z-index:90;overflow-x:auto}
-.nav button{flex:1;white-space:nowrap;background:none;border:0;color:#fff;padding:13px 10px;font-weight:800;font-size:13px;border-bottom:3px solid transparent}
-.nav button.on{color:var(--yellow);border-bottom-color:var(--yellow)}
+:root{--gold:#FFC600;--gold2:#FFD700;--gold-dark:#B8860B;--black:#000000;--dark:#0A0A0A;--card:#111111;--card2:#1A1A1A;--line:#2A2A2A;--line-gold:#3A2E00;--mut:#9A9A9A;--red:#E11D48;--green:#00C853}
+*{box-sizing:border-box}body{margin:0;background:var(--black);color:#fff;font-family:Inter,Arial,sans-serif;padding-bottom:90px;font-size:14px}
+.header{position:sticky;top:0;z-index:100;background:#000;border-bottom:2px solid var(--gold);display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
+.logo{font-weight:900;font-size:22px;letter-spacing:1px}.logo i{font-style:normal;color:var(--gold);text-shadow:0 0 12px rgba(255,198,0,.5)}.logo small{display:block;font-size:8px;letter-spacing:3px;color:var(--mut)}
+.bal-box{background:#111;border:1px solid var(--gold);border-radius:99px;padding:5px 6px 5px 12px;display:flex;gap:8px;align-items:center;font-weight:900}
+.bal-box b{color:var(--gold)}
+.btn-dep{background:var(--gold);color:#000;border:0;padding:7px 12px;border-radius:99px;font-weight:900;font-size:12px}
+.nav{display:flex;background:#0A0A0A;border-bottom:1px solid var(--line);position:sticky;top:53px;z-index:90;overflow-x:auto}
+.nav button{flex:1;white-space:nowrap;background:none;border:0;color:#ccc;padding:13px 10px;font-weight:800;font-size:13px;border-bottom:3px solid transparent}
+.nav button.on{color:var(--gold);border-bottom-color:var(--gold)}
 .nav button span{display:block;font-size:16px}
-#betsCount{font-size:10px;background:#FFC600;color:#000;border-radius:99px;padding:2px 6px;display:inline-block;min-width:18px}
-.promo{margin:12px;background:linear-gradient(90deg,#00A651,#00C853);border-radius:14px;padding:16px;position:relative;overflow:hidden}
-.promo:after{content:"⚽";position:absolute;right:10px;top:-10px;font-size:80px;opacity:.2}
-.promo h2{margin:0;font-size:20px}.promo p{margin:6px 0 0;opacity:.9;font-size:13px}
-.promo button{background:#000;color:#FFC600;border:0;padding:10px 16px;border-radius:99px;font-weight:900;margin-top:10px}
+#betsCount{font-size:10px;background:var(--gold);color:#000;border-radius:99px;padding:2px 6px;display:inline-block;min-width:18px}
+.promo{margin:12px;background:linear-gradient(135deg,#000 0%,#1A1500 50%,#000 100%);border:1px solid var(--gold);border-radius:14px;padding:16px;position:relative;overflow:hidden}
+.promo h2{margin:0;font-size:20px;color:var(--gold)}.promo p{margin:6px 0 0;color:#ccc;font-size:13px}
+.promo button{background:var(--gold);color:#000;border:0;padding:10px 16px;border-radius:99px;font-weight:900;margin-top:10px}
 .leagues{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
-.leagues button{background:var(--card);border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:99px;white-space:nowrap;font-weight:700}
-.leagues button.on{background:var(--yellow);color:#000;border-color:var(--yellow)}
+.leagues button{background:#111;border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:99px;white-space:nowrap;font-weight:700}
+.leagues button.on{background:var(--gold);color:#000;border-color:var(--gold)}
 .wrap{max-width:640px;margin:0 auto;padding:0 12px}
-.section-title{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.section-title{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center;color:var(--gold)}
 .live-dot{width:8px;height:8px;background:var(--red);border-radius:50%;display:inline-block;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.3}}
-.match{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.match{background:var(--card);border:1px solid var(--line-gold);border-radius:14px;margin-bottom:10px;overflow:hidden}
 .match-head{display:flex;justify-content:space-between;padding:10px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
-.match-head b{color:#fff}
+.match-head b{color:var(--gold)}
 .teams{padding:12px 12px 4px}
 .team{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-weight:700;font-size:15px}
-.team span{color:var(--mut);font-weight:400}
-.score{font-weight:900;color:var(--yellow)}
+.team span{color:#fff;font-weight:700}
+.score{font-weight:900;color:var(--gold)}
 .odds-head{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:11px;color:var(--mut);padding:6px 0 0}
 .odds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 12px 12px}
-.odds button{background:var(--card2);border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px 4px;cursor:pointer}
+.odds button{background:#000;border:1px solid var(--line-gold);border-radius:10px;color:#fff;padding:10px 4px;cursor:pointer}
 .odds button small{display:block;color:var(--mut);font-size:11px}
-.odds button b{color:var(--yellow);font-size:16px}
+.odds button b{color:var(--gold);font-size:16px}
+.odds button.sel{background:var(--gold);border-color:var(--gold)}
+.odds button.sel small,.odds button.sel b{color:#000}
 .odds2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
-.odds2 button{background:var(--card2);border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px;cursor:pointer}
-.odds2 button b{color:var(--yellow)}
+.odds2 button{background:#000;border:1px solid var(--line-gold);border-radius:10px;color:#fff;padding:10px;cursor:pointer}
+.odds2 button b{color:var(--gold)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.casino{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 10px;text-align:center;cursor:pointer}
-.casino div{font-size:42px}.casino b{display:block;margin-top:8px;font-size:16px}.casino small{color:var(--mut)}
-.slip{position:fixed;left:0;right:0;bottom:62px;background:#11161D;border-top:2px solid var(--yellow);padding:12px;z-index:95;display:none;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
-.slip-head{display:flex;justify-content:space-between;font-weight:900}.slip-head span{color:var(--yellow)}
+.casino{background:var(--card);border:1px solid var(--line-gold);border-radius:16px;padding:20px 10px;text-align:center;cursor:pointer}
+.casino div{font-size:42px}.casino b{display:block;margin-top:8px;font-size:16px;color:var(--gold)}.casino small{color:var(--mut)}
+.slip{position:fixed;left:0;right:0;bottom:62px;background:#0A0A0A;border-top:2px solid var(--gold);padding:12px;z-index:95;display:none;box-shadow:0 -10px 30px rgba(0,0,0,.8)}
+.slip-head{display:flex;justify-content:space-between;font-weight:900}.slip-head span{color:var(--gold)}
 .slip-row{display:flex;gap:8px;margin-top:10px}
-.slip-row input{flex:1;background:#000;border:1px solid var(--line);color:#fff;padding:12px;border-radius:10px;font-size:16px;font-weight:900}
-.btn-bet{background:var(--green);color:#fff;border:0;padding:12px 20px;border-radius:10px;font-weight:900;flex:1}
-.winline{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mut)}.winline b{color:var(--yellow);font-size:16px}
-.footer{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);display:flex;z-index:100}
+.slip-row input{flex:1;background:#000;border:1px solid var(--gold);color:#fff;padding:12px;border-radius:10px;font-size:16px;font-weight:900}
+.btn-bet{background:var(--gold);color:#000;border:0;padding:12px 20px;border-radius:10px;font-weight:900;flex:1}
+.winline{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mut)}.winline b{color:var(--gold);font-size:16px}
+.footer{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--gold);display:flex;z-index:100}
 .footer div{flex:1;text-align:center;padding:8px 0;font-size:11px;color:var(--mut);cursor:pointer}
-.footer div.on{color:var(--yellow)}
-.popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:999;align-items:center;justify-content:center;padding:16px}
-.popup-in{background:#151B24;max-width:420px;width:100%;padding:20px;border-radius:16px;border:1px solid var(--line)}
-.betrow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
-.badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900}.badge.open{background:#FFC600;color:#000}.badge.won{background:#00A651;color:#fff}.badge.lost{background:#333;color:#fff}
+.footer div.on{color:var(--gold)}
+.popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:999;align-items:center;justify-content:center;padding:16px}
+.popup-in{background:#111;max-width:420px;width:100%;padding:20px;border-radius:16px;border:1px solid var(--gold)}
+.betrow{background:var(--card);border:1px solid var(--line-gold);border-radius:12px;padding:12px;margin-bottom:8px}
+.badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900}.badge.open{background:var(--gold);color:#000}.badge.won{background:#00C853;color:#fff}.badge.lost{background:#333;color:#fff}
 </style></head><body>
-<div class="header"><div class="logo">CENTRI<i>GAMES</i><small>BET • WIN • CASH OUT</small></div><div class="bal-box">E <b id="bal">0.00</b> <button class="btn-dep" onclick="openCryptoDeposit()">+ DEPOSIT</button></div></div>
+<div class="header"><div class="logo">CENTRI<i>GAMES</i><small>BLACK • GOLD • WIN</small></div><div class="bal-box">E <b id="bal">0.00</b> <button class="btn-dep" onclick="openCryptoDeposit()">+ DEPOSIT</button></div></div>
 <div class="nav">
 <button class="on" id="navSports" onclick="showTab('sports')"><span>⚽</span>SPORTS</button>
 <button id="navLive" onclick="showTab('sports');filterLive()"><span>🔴</span>LIVE</button>
@@ -67,7 +68,7 @@
 </div>
 <div class="wrap">
 <div id="sportsTab">
-<div class="promo"><h2>⚽ Bet on Football. Win USDT.</h2><p>Premier League • La Liga • Eswatini League • Auto payout</p><button onclick="document.getElementById('matchesList').scrollIntoView()">BET NOW →</button></div>
+<div class="promo"><h2>⚽ Bet on Football. Win Gold.</h2><p>Premier League • La Liga • Eswatini League • Auto payout in USDT</p><button onclick="document.getElementById('matchesList').scrollIntoView()">BET NOW →</button></div>
 <div class="leagues">
 <button class="on" onclick="filterLeague('all',this)">All Leagues</button>
 <button onclick="filterLeague('Premier League',this)">Premier League</button>
@@ -75,11 +76,11 @@
 <button onclick="filterLeague('Eswatini',this)">Eswatini</button>
 <button onclick="filterLeague('Champions',this)">Champions League</button>
 </div>
-<div class="section-title"><span><span class="live-dot"></span> TODAY'S MATCHES</span><span style="font-size:12px;color:#8A94A6;font-weight:400">1 X 2</span></div>
+<div class="section-title"><span><span class="live-dot"></span> TODAY'S MATCHES</span><span style="font-size:12px;color:#9A9A9A;font-weight:400">1 X 2</span></div>
 <div id="matchesList">Loading matches...</div>
 </div>
 <div id="casinoTab" style="display:none">
-<div class="promo" style="background:linear-gradient(90deg,#7C3AED,#DB2777)"><h2>🎰 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p></div>
+<div class="promo"><h2>🎰 Instant Casino</h2><p>No waiting. 5 second rounds. Win instantly.</p></div>
 <div class="grid2">
 <div class="casino" onclick="location.href='ludo.html'"><div>🎲</div><b>LUDO</b><small>vs Real Player • E10+</small></div>
 <div class="casino" onclick="location.href='hex.html'"><div>⬡</div><b>HEX</b><small>vs Real Player • E10+</small></div>
@@ -89,13 +90,13 @@
 <div id="betsTab" style="display:none"><div class="section-title">🎫 My Bets</div><div id="myBetsList"></div></div>
 </div>
 <div id="betslip" class="slip">
-<div class="slip-head"><span id="slipText">Bet</span><span onclick="clearSlip()" style="cursor:pointer;color:#8A94A6">✕</span></div>
-<div style="font-size:12px;color:#8A94A6;margin-top:4px" id="slipMatch"></div>
+<div class="slip-head"><span id="slipText">Bet</span><span onclick="clearSlip()" style="cursor:pointer;color:#9A9A9A">✕</span></div>
+<div style="font-size:12px;color:#9A9A9A;margin-top:4px" id="slipMatch"></div>
 <div class="slip-row"><input id="slipStake" type="number" value="10" min="1" oninput="updateSlip()"><button class="btn-bet" onclick="placeBet()">PLACE BET</button></div>
 <div class="winline"><span>Possible Win</span><b id="slipWin">E0.00</b></div>
-<div style="display:flex;gap:6px;margin-top:8px"><button onclick="setStake(5)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E5</button><button onclick="setStake(10)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E10</button><button onclick="setStake(20)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E20</button><button onclick="setStake(50)" style="flex:1;background:#1C2531;border:1px solid #2A3545;color:#fff;padding:8px;border-radius:8px">E50</button></div>
+<div style="display:flex;gap:6px;margin-top:8px"><button onclick="setStake(5)" style="flex:1;background:#111;border:1px solid #3A2E00;color:#fff;padding:8px;border-radius:8px">E5</button><button onclick="setStake(10)" style="flex:1;background:#111;border:1px solid #3A2E00;color:#fff;padding:8px;border-radius:8px">E10</button><button onclick="setStake(20)" style="flex:1;background:#111;border:1px solid #3A2E00;color:#fff;padding:8px;border-radius:8px">E20</button><button onclick="setStake(50)" style="flex:1;background:#111;border:1px solid #3A2E00;color:#fff;padding:8px;border-radius:8px">E50</button></div>
 </div>
-<div class="popup" id="depositPopup"><div class="popup-in"><h2 style="margin:0">💰 Deposit USDT</h2><p style="color:#8A94A6">TRC20 • Auto credit.</p><button onclick="document.getElementById('depositPopup').style.display='none'" style="width:100%;padding:12px;background:#222;color:#fff;border:0;border-radius:10px;font-weight:900">CLOSE</button></div></div>
+<div class="popup" id="depositPopup"><div class="popup-in"><h2 style="margin:0;color:#FFC600">💰 Deposit USDT</h2><p style="color:#9A9A9A">TRC20 • Auto credit.</p><button onclick="document.getElementById('depositPopup').style.display='none'" style="width:100%;padding:12px;background:#222;color:#fff;border:0;border-radius:10px;font-weight:900">CLOSE</button></div></div>
 <div class="footer">
 <div id="footHome" class="on" onclick="showTab('sports')">🏠<br>Home</div>
 <div id="footSports" onclick="showTab('sports')">⚽<br>Sports</div>
@@ -134,7 +135,7 @@ function showTab(t){
 function filterLeague(l,el){currentFilter=l;document.querySelectorAll('.leagues button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');renderMatches()}
 function filterLive(){currentFilter='live';renderMatches()}
 async function loadMatches(){let{data}=await supabase.from('sports_matches').select('*').in('status',['upcoming','live']).order('start_time',{ascending:true});allMatches=data||[];renderMatches()}
-function renderMatches(){let list=document.getElementById('matchesList');let f=allMatches.filter(m=>currentFilter==='all'?true:currentFilter==='live'?m.status==='live':m.league.includes(currentFilter));if(!f.length){list.innerHTML='<div style="text-align:center;color:#8A94A6;padding:20px">No matches. Add in admin.html</div>';return}
+function renderMatches(){let list=document.getElementById('matchesList');let f=allMatches.filter(m=>currentFilter==='all'?true:currentFilter==='live'?m.status==='live':m.league.includes(currentFilter));if(!f.length){list.innerHTML='<div style="text-align:center;color:#9A9A9A;padding:20px">No matches. Add in admin.html</div>';return}
 list.innerHTML=f.map(m=>`<div class="match"><div class="match-head"><b>${m.league}</b><span>${m.status==='live'?'<span class="live-dot"></span> LIVE '+m.home_score+' - '+m.away_score:new Date(m.start_time).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
 <div class="teams"><div class="team"><span>${m.home_team}</span><span class="score">${m.status==='live'?m.home_score:''}</span></div><div class="team"><span>${m.away_team}</span><span class="score">${m.status==='live'?m.away_score:''}</span></div></div>
 <div class="odds-head"><span>1</span><span>X</span><span>2</span></div>
