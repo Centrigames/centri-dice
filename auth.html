@@ -30,10 +30,8 @@ label{font-size:12px;color:#8A8A8A;display:block;margin-top:16px;letter-spacing:
 <div class="wrap">
 <div class="logo">CENTRI<i>GAMES</i><small>BLACK • GOLD • WIN</small></div>
 <p class="sub">Bet on football. Play casino.<br>Win USDT. Cash out anytime.</p>
-
 <div class="tabs"><button id="tabLogin" class="on" onclick="switchTab('login')">LOGIN</button><button id="tabCreate" onclick="switchTab('create')">CREATE ACCOUNT</button></div>
 
-<!-- LOGIN - NOW PHONE + PIN -->
 <div id="loginBox" class="card">
 <h3>Welcome back</h3><p>Login with Phone + PIN</p>
 <label>PHONE NUMBER</label>
@@ -48,7 +46,6 @@ label{font-size:12px;color:#8A8A8A;display:block;margin-top:16px;letter-spacing:
 <p class="hint">Your phone is your account.<br>Username is just a nickname - it can be same as others.</p>
 </div>
 
-<!-- CREATE - USERNAME CAN DUPLICATE, PHONE CANNOT -->
 <div id="createBox" class="card" style="display:none">
 <h3>Create account</h3><p>Nickname + Phone + PIN</p>
 <label>USERNAME / NICKNAME (can be same as others)</label>
@@ -66,7 +63,6 @@ label{font-size:12px;color:#8A8A8A;display:block;margin-top:16px;letter-spacing:
 <p class="hint"><span class="badge">✓ FREE</span> • 1 Phone = 1 account<br>Username can be same as another player.</p>
 </div>
 
-<!-- FORGOT - PHONE + NEW PIN -->
 <div id="forgotBox" class="card" style="display:none">
 <h3>Reset PIN</h3><p>Enter your phone + new PIN</p>
 <label>PHONE NUMBER</label>
@@ -109,16 +105,16 @@ async function doCreate(){
   if(!/^\d{4}$/.test(pin)) return alert('PIN must be 4 digits');
   if(pin!==pin2) return alert('PINs do not match');
   let phone=cleanPhone(code,raw), momo=raw;
-  // ✅ ONLY CHECK PHONE - NOT USERNAME
+  // ONLY CHECK PHONE
   let {data:exPhone}=await supabase.from('centri_users').select('momo').eq('momo',momo).single();
   if(exPhone) return alert('This phone already has an account. Tap LOGIN.');
-  // Also check full phone with code, in case old accounts stored +268...
-  let {data:exPhone2}=await supabase.from('centri_users').select('phone').eq('phone',phone).single();
-  if(exPhone2) return alert('This phone already has an account. Tap LOGIN.');
-  let {error}=await supabase.from('centri_users').insert({momo,phone,username:name,pin_hash:await hashPin(pin)});
+  // ✅ FIX: DB username is ALWAYS unique (name + last 4 of phone), display name stays plain
+  let dbUsername = name + '_' + momo.slice(-4);
+  let {error}=await supabase.from('centri_users').insert({momo,phone,username:dbUsername,pin_hash:await hashPin(pin)});
   if(error) return alert(error.message);
+  // Wallet only - NO dice_players insert, that was causing 409
   await supabase.from('dice_wallets').insert({momo,player_name:name,balance:0}).catch(()=>{});
-  await supabase.from('dice_players').insert({momo,username:name,last_seen:new Date().toISOString()}).catch(()=>{});
+  // Save PLAIN name for display, e.g. "suge10" not "suge10_3366"
   localStorage.setItem('centri_login',JSON.stringify({username:name,momo,phone}));
   alert('✅ Welcome '+name+'!'); location.href='index.html';
 }
@@ -129,15 +125,13 @@ async function doLogin(){
   if(!/^\d{7,10}$/.test(raw)) return alert('Enter phone without country code, e.g. 76123456');
   if(!/^\d{4}$/.test(pin)) return alert('Enter 4-digit PIN');
   let phone=cleanPhone(code,raw);
-  // Login by PHONE - username can duplicate, so phone is the ID
   let {data:user}=await supabase.from('centri_users').select('*').eq('momo',raw).single();
-  if(!user){
-    let r2=await supabase.from('centri_users').select('*').eq('phone',phone).single();
-    user=r2.data;
-  }
+  if(!user){ let r2=await supabase.from('centri_users').select('*').eq('phone',phone).single(); user=r2.data; }
   if(!user) return alert('No account for this phone. Tap CREATE ACCOUNT.');
   if(user.pin_hash!==await hashPin(pin)) return alert('Wrong PIN');
-  localStorage.setItem('centri_login',JSON.stringify({username:user.username,momo:user.momo,phone:user.phone||user.momo}));
+  // Display name = strip the _3366 suffix if it exists
+  let displayName = String(user.username||'').replace(/_\d{4}$/,'');
+  localStorage.setItem('centri_login',JSON.stringify({username:displayName,momo:user.momo,phone:user.phone||user.momo}));
   location.href='index.html';
 }
 
