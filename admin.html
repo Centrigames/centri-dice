@@ -1,175 +1,159 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CentriGames Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0B0F14;color:#fff;font-family:Arial,sans-serif;padding:12px}
-.wrap{max-width:640px;margin:0 auto}
-h1{font-size:22px}.logo{color:#FFC600}
-.card{background:#151B24;border:1px solid #2A3545;border-radius:14px;padding:14px;margin-bottom:12px}
-label{font-size:12px;color:#8A94A6;display:block;margin-top:10px}
-input,select{width:100%;padding:11px;border-radius:10px;background:#000;color:#fff;border:1px solid #2A3545;margin-top:4px;font-size:15px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.btn{width:100%;padding:13px;border:0;border-radius:10px;font-weight:900;margin-top:12px;cursor:pointer}
-.btn-gold{background:#FFC600;color:#000}.btn-green{background:#00A651;color:#fff}.btn-red{background:#E11D48;color:#fff}.btn-dark{background:#1C2531;color:#fff;border:1px solid #2A3545}
-.match{border-bottom:1px solid #2A3545;padding:12px 0}
-.match b{font-size:15px}.mut{color:#8A94A6;font-size:12px}
-.badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900;background:#FFC600;color:#000}
-.badge.finished{background:#333;color:#fff}.badge.live{background:#E11D48;color:#fff}
-.score{display:grid;grid-template-columns:1fr 20px 1fr;gap:6px;align-items:center;margin-top:8px}
-</style></head><body>
-<div class="wrap">
-<h1>🔐 CENTRI<span class="logo">GAMES</span> ADMIN</h1>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:Inter,Arial;padding:12px;padding-bottom:40px}
+.wrap{max-width:900px;margin:0 auto}
+.logo{font-weight:900;font-size:22px}.logo i{font-style:normal;color:#C9A96A}
+.card{background:#171717;border:1px solid #262626;border-radius:14px;padding:16px;margin:10px 0}
+input,select{width:100%;padding:12px;border-radius:10px;background:#000;color:#fff;border:1px solid #262626;margin:6px 0;font-size:15px}
+button{padding:11px 16px;border:0;border-radius:99px;font-weight:800;cursor:pointer}
+.btn-g{background:#00C853;color:#fff}.btn-gold{background:#C9A96A;color:#000}.btn-red{background:#E11D48;color:#fff}.btn-grey{background:#222;color:#fff;border:1px solid #333}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.tabs button{background:#171717;color:#ccc;border:1px solid #262626;white-space:nowrap}.tabs button.on{background:#C9A96A;color:#000}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #262626;text-align:left}th{color:#8A8A8A}
+.badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900}.b-owner{background:#C9A96A;color:#000}.b-super{background:#00C853;color:#fff}.b-admin{background:#333;color:#fff}.b-mod{background:#222;color:#C9A96A}.b-blocked{background:#E11D48;color:#fff}.b-ok{background:#1E3A2A;color:#4ADE80}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+small{color:#8A8A8A}
+</style></head><body><div class="wrap">
+<div class="logo">CENTRI<i>GAMES</i> <span style="font-size:12px;color:#8A8A8A">ADMIN</span></div>
 
-<div class="card">
-<h3 style="margin:0">➕ Add Match</h3>
-<label>League</label>
-<select id="league">
-<option>Premier League</option><option>La Liga</option><option>Champions League</option>
-<option>Eswatini Premier League</option><option>Serie A</option><option>Bundesliga</option>
-</select>
-<div class="row"><div><label>Home Team</label><input id="home" placeholder="Man City"></div>
-<div><label>Away Team</label><input id="away" placeholder="Arsenal"></div></div>
-<label>Start Time</label><input id="start" type="datetime-local">
-<div class="row3">
-<div><label>Odds 1 Home</label><input id="oh" type="number" step="0.01" value="2.10"></div>
-<div><label>Odds X Draw</label><input id="od" type="number" step="0.01" value="3.40"></div>
-<div><label>Odds 2 Away</label><input id="oa" type="number" step="0.01" value="3.20"></div>
-</div>
-<div class="row">
-<div><label>Over 2.5</label><input id="over" type="number" step="0.01" value="1.90"></div>
-<div><label>Under 2.5</label><input id="under" type="number" step="0.01" value="1.90"></div>
-</div>
-<button class="btn btn-gold" onclick="addMatch()">ADD MATCH →</button>
+<!-- SETUP OWNER - only shows if no admins exist -->
+<div id="setupBox" class="card" style="display:none;border:1px solid #C9A96A">
+<h3>👑 Create Owner Account - First Time Setup</h3>
+<input id="setupUser" placeholder="Choose owner username e.g. owner" autocapitalize="off">
+<input id="setupPass" placeholder="Choose password min 6 chars" type="password">
+<button class="btn-gold" onclick="setupOwner()" style="width:100%">CREATE OWNER →</button>
 </div>
 
-<div class="card">
-<h3 style="margin:0">⚽ Matches - Settle Here</h3>
-<button class="btn btn-dark" onclick="loadMatches()">↻ REFRESH</button>
-<div id="list">Loading...</div>
+<!-- LOGIN -->
+<div id="loginBox" class="card">
+<h3>Admin Login</h3>
+<input id="aUser" placeholder="Username" autocapitalize="off">
+<input id="aPass" placeholder="Password" type="password">
+<button class="btn-g" onclick="adminLogin()" style="width:100%">LOGIN AS ADMIN →</button>
+<p><small>Username + Password only.</small></p>
 </div>
 
-<div class="card">
-<h3 style="margin:0">🎫 Open Bets</h3>
-<div id="bets">Loading...</div>
+<div id="dash" style="display:none">
+<div class="card"><b id="adminInfo"></b> <span id="roleBadge"></span><br><br><button class="btn-grey" onclick="adminLogout()">↪ Logout</button></div>
+<div class="tabs">
+<button class="on" onclick="show('users',this)">👥 Users</button>
+<button onclick="show('admins',this)">🛡️ Admins</button>
+<button onclick="show('money',this)">💰 Deposits / Withdrawals</button>
+<button onclick="show('balances',this)">💳 Balances</button>
+<button onclick="show('audit',this)">📜 Audit Log</button>
 </div>
+
+<div id="tab-users">
+<div class="card"><h3>🔍 Search Users</h3><div class="row"><input id="searchQ" placeholder="Search by username or phone..." oninput="loadUsers()"><select id="filterBlocked" onchange="loadUsers()"><option value="all">All users</option><option value="blocked">Blocked only</option><option value="active">Active only</option></select></div><div id="usersList"></div></div>
+<div class="card" id="creditCard"><h3>💰 Credit / Debit User <small>(Owner + Super Admin only)</small></h3><div class="row"><input id="cdMomo" placeholder="User phone"><input id="cdAmount" type="number" placeholder="Amount E" value="10"></div><div class="row"><input id="cdReason" placeholder="Reason e.g. Bonus"><button class="btn-g" onclick="creditUser(1)">+ CREDIT</button><button class="btn-red" onclick="creditUser(-1)">- DEBIT</button></div></div>
 </div>
+
+<div id="tab-admins" style="display:none">
+<div class="card" id="createAdminCard"><h3>➕ Create Admin <small>(Owner + Super only)</small></h3><div class="row"><input id="newAdminName" placeholder="Admin username" autocapitalize="off"><input id="newAdminPass" placeholder="Password min 6 chars" type="password"></div><select id="newAdminRole"><option value="admin">Admin - block/unblock, view</option><option value="moderator">Moderator - view only</option><option value="super_admin">Super Admin - + credit/debit, manage admins</option><option value="owner">Owner - full control</option></select><button class="btn-gold" onclick="createAdmin()">CREATE ADMIN →</button><p><small>Admin: block/unblock players, view. Cannot credit/debit. Cannot delete/block admins.<br>Super: + credit/debit + create/block admins (not owner).<br>Owner: everything, cannot be deleted/blocked.</small></p></div>
+<div class="card"><h3>🛡️ All Admins</h3><div id="adminsList"></div></div>
+</div>
+
+<div id="tab-money" style="display:none">
+<div class="card"><h3>💰 Deposits</h3><div id="depositsList"></div></div>
+<div class="card"><h3>💸 Withdrawals</h3><div id="withdrawalsList"></div></div>
+</div>
+
+<div id="tab-balances" style="display:none"><div class="card"><h3>💳 Player Balances</h3><div class="row"><input id="balSearch" placeholder="Search phone / name..." oninput="loadBalances()"><button class="btn-grey" onclick="loadBalances()">Refresh</button></div><div id="balancesList"></div></div></div>
+<div id="tab-audit" style="display:none"><div class="card"><h3>📜 Audit Log</h3><div id="auditList"></div></div></div>
+</div></div>
 
 <script>
 const supabase=window.supabase.createClient("https://dksflktmnmhehmyihvls.supabase.co","sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H");
-// Simple protection - change this password
-const ADMIN_PASS = "centri123";
-if(sessionStorage.getItem('centri_admin')!=='1'){
-  let p=prompt('Admin password:');
-  if(p!==ADMIN_PASS){document.body.innerHTML='<h2 style="text-align:center;margin-top:50px">❌ Wrong password</h2>';throw new Error('blocked')}
-  sessionStorage.setItem('centri_admin','1');
+let me=null;
+async function hashPass(p){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('centri-admin-'+p));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function canCredit(){return me && (me.role==='owner'||me.role==='super_admin')}
+function canManageAdmins(){return me && (me.role==='owner'||me.role==='super_admin')}
+function canBlock(){return me && ['owner','super_admin','admin'].includes(me.role)}
+async function audit(action,target_username,amount,details){await supabase.from('centri_audit_log').insert({admin_username:me.username,action,target_username,amount,details})}
+async function checkSetup(){
+  let {data}=await supabase.from('centri_admins').select('id').limit(1);
+  if(!data || data.length===0){ document.getElementById('setupBox').style.display='block'; document.getElementById('loginBox').style.display='none'; }
 }
-
-async function addMatch(){
-  let home=document.getElementById('home').value.trim(), away=document.getElementById('away').value.trim();
-  let start=document.getElementById('start').value;
-  if(!home||!away||!start) return alert('Fill teams + time');
-  let {error}=await supabase.from('sports_matches').insert({
-    league:document.getElementById('league').value,
-    home_team:home, away_team:away,
-    start_time:new Date(start).toISOString(),
-    status:'upcoming',
-    odds_home:parseFloat(document.getElementById('oh').value),
-    odds_draw:parseFloat(document.getElementById('od').value),
-    odds_away:parseFloat(document.getElementById('oa').value),
-    odds_over:parseFloat(document.getElementById('over').value),
-    odds_under:parseFloat(document.getElementById('under').value)
-  });
+async function setupOwner(){
+  let u=document.getElementById('setupUser').value.trim().toLowerCase(), p=document.getElementById('setupPass').value;
+  if(!u||p.length<6) return alert('Username + password min 6 chars');
+  let {error}=await supabase.from('centri_admins').insert({username:u,password_hash:await hashPass(p),role:'owner',created_by:'system'});
   if(error) return alert(error.message);
-  alert('✅ Match added'); loadMatches();
+  alert('Owner created: '+u+' - Now login below'); location.reload();
 }
-
-async function loadMatches(){
-  let {data}=await supabase.from('sports_matches').select('*').order('start_time',{ascending:false}).limit(30);
-  document.getElementById('list').innerHTML=(data||[]).map(m=>`
-  <div class="match">
-    <span class="badge ${m.status}">${m.status.toUpperCase()}</span>
-    <span class="mut">${m.league} • ${new Date(m.start_time).toLocaleString()}</span><br>
-    <b>${m.home_team} vs ${m.away_team}</b>
-    <span class="mut">Odds ${m.odds_home} / ${m.odds_draw} / ${m.odds_away}</span>
-    ${m.status!=='finished'?`
-    <div class="score">
-      <input id="hs_${m.id}" type="number" value="${m.home_score||0}" placeholder="Home goals">
-      <span style="text-align:center">-</span>
-      <input id="as_${m.id}" type="number" value="${m.away_score||0}" placeholder="Away goals">
-    </div>
-    <div class="row">
-      <button class="btn btn-dark" onclick="setLive('${m.id}')">🔴 SET LIVE</button>
-      <button class="btn btn-green" onclick="settle('${m.id}','${m.home_team}','${m.away_team}')">✅ SETTLE & PAY</button>
-    </div>
-    <button class="btn btn-red" onclick="deleteMatch('${m.id}')">🗑️ DELETE</button>
-    `:`<div class="mut" style="margin-top:6px">Final: ${m.home_score} - ${m.away_score} • Settled</div>`}
-  </div>`).join('')||'No matches';
-  loadBets();
+async function adminLogin(){
+  let user=document.getElementById('aUser').value.trim().toLowerCase(), pass=document.getElementById('aPass').value;
+  if(!user||!pass) return alert('Enter username + password');
+  let {data}=await supabase.from('centri_admins').select('*').ilike('username',user).single();
+  if(!data) return alert('Admin not found');
+  if(data.is_blocked) return alert('This admin is blocked');
+  if(data.password_hash!==await hashPass(pass)) return alert('Wrong password');
+  me=data; localStorage.setItem('centri_admin',JSON.stringify({username:me.username,role:me.role})); showDash();
 }
-
-async function loadBets(){
-  let {data}=await supabase.from('sports_bets').select('*,sports_matches(home_team,away_team)').eq('status','open').order('created_at',{ascending:false}).limit(50);
-  document.getElementById('bets').innerHTML=(data||[]).map(b=>`
-    <div class="match"><b>${b.sports_matches?.home_team} vs ${b.sports_matches?.away_team}</b><br>
-    <span class="mut">${b.momo} • ${b.selection} @ ${b.odds} • Stake E${b.stake} • Win E${b.potential_win}</span></div>
-  `).join('')||'No open bets';
+function showDash(){
+  document.getElementById('loginBox').style.display='none'; document.getElementById('setupBox').style.display='none'; document.getElementById('dash').style.display='block';
+  document.getElementById('adminInfo').innerText='Hello, '+me.username;
+  document.getElementById('roleBadge').innerHTML='<span class="badge b-'+(me.role==='owner'?'owner':me.role==='super_admin'?'super':me.role==='admin'?'admin':'mod')+'">'+me.role.toUpperCase().replace('_',' ')+'</span>';
+  document.getElementById('creditCard').style.display=canCredit()?'block':'none';
+  document.getElementById('createAdminCard').style.display=canManageAdmins()?'block':'none';
+  loadUsers(); loadAdmins(); loadMoney(); loadBalances(); loadAudit();
 }
-
-async function setLive(id){
-  let hs=parseInt(document.getElementById('hs_'+id).value)||0;
-  let as=parseInt(document.getElementById('as_'+id).value)||0;
-  await supabase.from('sports_matches').update({status:'live',home_score:hs,away_score:as}).eq('id',id);
-  alert('🔴 Live updated'); loadMatches();
+function adminLogout(){localStorage.removeItem('centri_admin'); location.reload()}
+function show(t,el){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on')); el.classList.add('on'); ['users','admins','money','balances','audit'].forEach(x=>document.getElementById('tab-'+x).style.display=x===t?'block':'none'); if(t==='users') loadUsers(); if(t==='admins') loadAdmins(); if(t==='money') loadMoney(); if(t==='balances') loadBalances(); if(t==='audit') loadAudit();}
+async function loadUsers(){
+  let q=(document.getElementById('searchQ').value||'').trim().toLowerCase(); let fb=document.getElementById('filterBlocked').value;
+  let {data:users}=await supabase.from('centri_users').select('*').order('created_at',{ascending:false}).limit(200);
+  let {data:wallets}=await supabase.from('dice_wallets').select('momo,balance');
+  let balMap={}; (wallets||[]).forEach(w=>balMap[String(w.momo)]=Number(w.balance||0));
+  let list=(users||[]).filter(u=>{ if(q && !String(u.username).toLowerCase().includes(q) && !String(u.momo).includes(q)) return false; if(fb==='blocked' && !u.is_blocked) return false; if(fb==='active' && u.is_blocked) return false; return true; });
+  document.getElementById('usersList').innerHTML='<table><tr><th>User</th><th>Phone</th><th>Balance</th><th>Status</th><th>Action</th></tr>'+list.map(u=>{let disp=String(u.username||'').replace(/_\d{4}$/,''); return `<tr><td><b>${disp}</b></td><td>${u.momo}</td><td>E${(balMap[String(u.momo)]||0).toFixed(2)}</td><td>${u.is_blocked?'<span class="badge b-blocked">BLOCKED</span>':'<span class="badge b-ok">ACTIVE</span>'}</td><td>${canBlock()?`<button class="${u.is_blocked?'btn-g':'btn-red'}" onclick="${u.is_blocked?`unblockUser('${u.momo}','${disp}')`:`blockUser('${u.momo}','${disp}')`}">${u.is_blocked?'Unblock':'Block'}</button>`:''}</td></tr>`}).join('')+'</table>';
 }
-
-async function deleteMatch(id){
-  if(!confirm('Delete match? Open bets will NOT be refunded automatically.'))return;
-  await supabase.from('sports_matches').delete().eq('id',id);
-  loadMatches();
+async function blockUser(momo,name){ if(!canBlock()) return alert('No permission'); let reason=prompt('Block reason for '+name+':','Fraud / abuse')||'Blocked by admin'; await supabase.from('centri_users').update({is_blocked:true,blocked_reason:reason}).eq('momo',momo); await audit('BLOCK_USER',name,null,reason); alert('Blocked '+name); loadUsers(); loadAudit(); }
+async function unblockUser(momo,name){ if(!canBlock()) return alert('No permission'); await supabase.from('centri_users').update({is_blocked:false,blocked_reason:null}).eq('momo',momo); await audit('UNBLOCK_USER',name,null,'Unblocked'); alert('Unblocked '+name); loadUsers(); loadAudit(); }
+async function creditUser(sign){
+  if(!canCredit()) return alert('Only Owner + Super Admin can credit/debit');
+  let momo=document.getElementById('cdMomo').value.trim(), amt=parseFloat(document.getElementById('cdAmount').value), reason=document.getElementById('cdReason').value||'Admin adjustment';
+  if(!momo||!amt) return alert('Enter phone + amount');
+  let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',momo).single();
+  if(!w) return alert('No wallet for '+momo);
+  let newBal=Number(w.balance||0)+sign*amt; if(newBal<0) return alert('Cannot go below 0');
+  await supabase.from('dice_wallets').update({balance:newBal}).eq('momo',momo);
+  await audit(sign>0?'CREDIT':'DEBIT',w.player_name,sign*amt,reason+' | Phone: '+momo);
+  alert((sign>0?'Credited E':'Debited E')+amt+' | New: E'+newBal.toFixed(2)); loadUsers(); loadBalances(); loadAudit();
 }
-
-async function settle(id,home,away){
-  let hs=parseInt(document.getElementById('hs_'+id).value);
-  let as=parseInt(document.getElementById('as_'+id).value);
-  if(isNaN(hs)||isNaN(as)) return alert('Enter final score');
-  if(!confirm(`Settle ${home} ${hs}-${as} ${away}?\nWinners will be paid automatically.`))return;
-
-  // 1. Claim match - only settle once
-  let {data:claimed}=await supabase.from('sports_matches')
-    .update({status:'finished',home_score:hs,away_score:as})
-    .eq('id',id).neq('status','finished').select();
-  if(!claimed?.length) return alert('Already settled');
-
-  // 2. Work out result
-  let result1x2 = hs>as ? 'home' : hs<as ? 'away' : 'draw';
-  let resultOU = (hs+as) > 2.5 ? 'over' : 'under';
-
-  // 3. Get open bets
-  let {data:bets}=await supabase.from('sports_bets').select('*').eq('match_id',id).eq('status','open');
-  let won=0, lost=0, paid=0;
-
-  for(let b of bets||[]){
-    let isWin = (b.bet_type==='1x2' && b.selection===result1x2) ||
-                (b.bet_type==='over_under' && b.selection===resultOU);
-
-    // Claim bet first - prevents double pay
-    let {data:ok}=await supabase.from('sports_bets')
-      .update({status:isWin?'won':'lost'}).eq('id',b.id).eq('status','open').select();
-    if(!ok?.length) continue;
-
-    if(isWin){
-      won++; paid+=Number(b.potential_win);
-      let {data:w}=await supabase.from('dice_wallets').select('*').eq('momo',b.momo).single();
-      if(w) await supabase.from('dice_wallets')
-        .update({balance:Number(w.balance)+Number(b.potential_win)})
-        .eq('momo',b.momo).eq('balance',w.balance);
-    } else lost++;
-  }
-  alert(`✅ Settled ${hs}-${as}\nWon: ${won} bets (paid E${paid.toFixed(2)})\nLost: ${lost} bets`);
-  loadMatches();
+async function loadAdmins(){
+  let {data}=await supabase.from('centri_admins').select('*').order('created_at',{ascending:false});
+  document.getElementById('adminsList').innerHTML='<table><tr><th>Admin</th><th>Role</th><th>Status</th><th>Action</th></tr>'+(data||[]).map(a=>{let isOwner=a.role==='owner'; let actions=''; if(canManageAdmins() && !isOwner){ actions+=`<button class="${a.is_blocked?'btn-g':'btn-red'}" onclick="${a.is_blocked?`unblockAdmin('${a.username}')`:`blockAdmin('${a.username}')`}">${a.is_blocked?'Unblock':'Block'}</button> `; actions+=`<button class="btn-red" onclick="deleteAdmin('${a.username}')">Delete</button>`; } else if(isOwner){ actions+='<small>Owner - cannot be deleted/blocked</small>'; } return `<tr><td><b>${a.username}</b></td><td><span class="badge b-${a.role==='owner'?'owner':a.role==='super_admin'?'super':a.role==='admin'?'admin':'mod'}">${a.role}</span></td><td>${a.is_blocked?'<span class="badge b-blocked">BLOCKED</span>':'<span class="badge b-ok">ACTIVE</span>'}</td><td>${actions}</td></tr>`}).join('')+'</table>';
 }
-
-loadMatches();
+async function createAdmin(){
+  if(!canManageAdmins()) return alert('Only Owner + Super can create admins');
+  let name=document.getElementById('newAdminName').value.trim().toLowerCase(), pass=document.getElementById('newAdminPass').value, role=document.getElementById('newAdminRole').value;
+  if(!name||pass.length<6) return alert('Enter username + password min 6 chars');
+  if(role==='owner' && me.role!=='owner') return alert('Only Owner can create another Owner');
+  let {error}=await supabase.from('centri_admins').insert({username:name,password_hash:await hashPass(pass),role,created_by:me.username});
+  if(error) return alert(error.message);
+  await audit('CREATE_ADMIN',name,null,'Role: '+role); alert('Admin created: '+name+' ('+role+')'); document.getElementById('newAdminName').value=''; document.getElementById('newAdminPass').value=''; loadAdmins(); loadAudit();
+}
+async function blockAdmin(username){ if(!canManageAdmins()) return alert('No permission'); if(!confirm('Block admin '+username+'?')) return; await supabase.from('centri_admins').update({is_blocked:true}).ilike('username',username); await audit('BLOCK_ADMIN',username,null,'Blocked by '+me.username); loadAdmins(); loadAudit(); }
+async function unblockAdmin(username){ if(!canManageAdmins()) return alert('No permission'); await supabase.from('centri_admins').update({is_blocked:false}).ilike('username',username); await audit('UNBLOCK_ADMIN',username,null,'Unblocked'); loadAdmins(); loadAudit(); }
+async function deleteAdmin(username){ if(!canManageAdmins()) return alert('No permission'); let {data}=await supabase.from('centri_admins').select('role').ilike('username',username).single(); if(data?.role==='owner') return alert('Owner cannot be deleted'); if(!confirm('DELETE admin '+username+' permanently?')) return; await supabase.from('centri_admins').delete().ilike('username',username); await audit('DELETE_ADMIN',username,null,'Deleted by '+me.username); loadAdmins(); loadAudit(); }
+async function loadMoney(){
+  let {data:deps}=await supabase.from('crypto_deposits').select('*').order('created_at',{ascending:false}).limit(50);
+  let {data:wds}=await supabase.from('crypto_withdrawals').select('*').order('created_at',{ascending:false}).limit(50);
+  document.getElementById('depositsList').innerHTML=(deps||[]).map(d=>`<div style="padding:8px;border-bottom:1px solid #262626">${d.momo||d.player_name} • E${d.amount} • ${d.status} • ${new Date(d.created_at).toLocaleString()}</div>`).join('')||'No deposits';
+  document.getElementById('withdrawalsList').innerHTML=(wds||[]).map(w=>`<div style="padding:8px;border-bottom:1px solid #262626">${w.momo||w.player_name} • E${w.amount} • ${w.status} • ${w.to_address||''} • ${new Date(w.created_at).toLocaleString()}</div>`).join('')||'No withdrawals';
+}
+async function loadBalances(){
+  let q=(document.getElementById('balSearch')?.value||'').toLowerCase();
+  let {data:wallets}=await supabase.from('dice_wallets').select('*').order('balance',{ascending:false}).limit(200);
+  document.getElementById('balancesList').innerHTML='<table><tr><th>Player</th><th>Phone</th><th>Balance</th></tr>'+(wallets||[]).filter(w=>!q||String(w.player_name).toLowerCase().includes(q)||String(w.momo).includes(q)).map(w=>`<tr><td>${w.player_name}</td><td>${w.momo}</td><td><b style="color:#D4AF7A">E${Number(w.balance||0).toFixed(2)}</b></td></tr>`).join('')+'</table>';
+}
+async function loadAudit(){
+  let {data}=await supabase.from('centri_audit_log').select('*').order('created_at',{ascending:false}).limit(100);
+  document.getElementById('auditList').innerHTML=(data||[]).map(a=>`<div style="padding:8px;border-bottom:1px solid #262626"><b>${a.action}</b> by ${a.admin_username||'?'} → ${a.target_username||''} ${a.amount?`• E${a.amount}`:''}<br><small>${a.details||''} • ${new Date(a.created_at).toLocaleString()}</small></div>`).join('')||'No actions yet';
+}
+checkSetup();
+let saved=localStorage.getItem('centri_admin'); if(saved){me=JSON.parse(saved); showDash();}
 </script></body></html>
